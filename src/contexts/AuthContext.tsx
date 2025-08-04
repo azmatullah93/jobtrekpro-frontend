@@ -38,20 +38,34 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem("user");
-    if (storedUser) setUser(JSON.parse(storedUser));
-    setLoading(false);
+    try {
+      const storedUser = localStorage.getItem("user");
+      if (storedUser && storedUser !== "null" && storedUser !== "undefined") {
+        setUser(JSON.parse(storedUser));
+      }
+    } catch (error) {
+      console.error("Error parsing stored user:", error);
+      // Clear invalid data
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
-      const res = await axios.post("/auth/login", { email, password });
-      setUser(res.data.user);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      localStorage.setItem("token", res.data.accessToken);
+      const res = await axios.post("/api/auth/login", { email, password });
+      const userData = res.data.data.user;
+      const accessToken = res.data.data.accessToken;
+      
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("token", accessToken);
       return { error: null };
     } catch (error: any) {
-      return { error: error.response?.data || error.message };
+      const errorMessage = error.response?.data?.message || error.response?.data || error.message;
+      return { error: errorMessage };
     }
   };
 
@@ -68,7 +82,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   ) => {
     try {
       console.log("i am calling the signUp function");
-      const res = await axios.post("/auth/register", {
+      const res = await axios.post("/api/auth/register", {
         email,
         password,
         firstName,
@@ -81,19 +95,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       });
       
       // Store user data and token
-      setUser(res.data.user);
-      localStorage.setItem("user", JSON.stringify(res.data.user));
-      localStorage.setItem("token", res.data.accessToken);
+      const userData = res.data.data.user;
+      const accessToken = res.data.data.accessToken;
+      
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+      localStorage.setItem("token", accessToken);
       
       return { error: null };
     } catch (error: any) {
-      return { error: error.response?.data || error.message };
+      const errorMessage = error.response?.data?.message || error.response?.data || error.message;
+      return { error: errorMessage };
     }
   };
 
   const signOut = async () => {
     try {
-      await axios.post("/auth/logout");
+      await axios.post("/api/auth/logout");
     } catch (error) {
       console.error("Logout error:", error);
     } finally {

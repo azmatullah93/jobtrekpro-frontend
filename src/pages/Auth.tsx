@@ -37,7 +37,7 @@ const Auth = () => {
     if (error) {
       toast({
         title: "Sign in failed",
-        description: error.message,
+        description: typeof error === 'string' ? error : error.message || 'Sign in failed',
         variant: "destructive",
       });
     } else {
@@ -78,7 +78,7 @@ const Auth = () => {
     if (error) {
       toast({
         title: "Sign up failed",
-        description: error.message,
+        description: typeof error === 'string' ? error : error.message || 'Sign up failed',
         variant: "destructive",
       });
     } else {
