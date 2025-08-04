@@ -1,21 +1,40 @@
 // src/lib/axios.ts
-// import axios from "axios";
-
-// const api = axios.create({
-//   baseURL: "http://localhost:3002/register", // your backend base URL
-//   withCredentials: true, // send cookies if your backend uses sessions
-// });
-
-// export default api;
-
-
-
-// src/lib/axios.ts
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://192.168.1.28:3000/profile",
+  baseURL: "http://localhost:3000/api", // Gateway URL
   withCredentials: true, // send cookies if your backend uses sessions
+  headers: {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+  },
 });
+
+// Add request interceptor to handle auth tokens
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Add response interceptor to handle errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Handle unauthorized access
+      localStorage.removeItem('token');
+      window.location.href = '/auth';
+    }
+    return Promise.reject(error);
+  }
+);
 
 export default api;

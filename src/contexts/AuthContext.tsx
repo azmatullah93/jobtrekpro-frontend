@@ -1,18 +1,33 @@
-import axios from '@/lib/axios'; // Your axios instance
-import { createContext, useContext, useState, useEffect } from 'react';
+import axios from "@/lib/axios"; // Your axios instance
+import { createContext, useContext, useState, useEffect } from "react";
 
 interface User {
   id: string;
   email: string;
-  fullName: string;
+  firstName: string;
+  lastName: string;
+  mobileNumber: string;
+  companySize: string;
+  industry: string;
   companyName: string;
+  website?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
-  signUp: (email: string, password: string, fullName: string, companyName: string) => Promise<{ error: any }>;
+  signUp: (
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    mobileNumber: string,
+    companySize: string,
+    industry: string,
+    companyName: string,
+    website?: string
+  ) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
 }
 
@@ -23,27 +38,53 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
+    const storedUser = localStorage.getItem("user");
     if (storedUser) setUser(JSON.parse(storedUser));
     setLoading(false);
   }, []);
 
   const signIn = async (email: string, password: string) => {
     try {
-      const res = await axios.post('/login', { email, password });
+      const res = await axios.post("/auth/login", { email, password });
       setUser(res.data.user);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("token", res.data.accessToken);
       return { error: null };
     } catch (error: any) {
       return { error: error.response?.data || error.message };
     }
   };
 
-  const signUp = async (email: string, password: string, fullName: string, companyName: string) => {
+  const signUp = async (
+    email: string,
+    password: string,
+    firstName: string,
+    lastName: string,
+    mobileNumber: string,
+    companySize: string,
+    industry: string,
+    companyName: string,
+    website?: string
+  ) => {
     try {
-      const res = await axios.post('http://192.168.1.28:3001/profile', { email, password, fullName, companyName });
+      console.log("i am calling the signUp function");
+      const res = await axios.post("/auth/register", {
+        email,
+        password,
+        firstName,
+        lastName,
+        mobileNumber,
+        companySize,
+        industry,
+        companyName,
+        website
+      });
+      
+      // Store user data and token
       setUser(res.data.user);
-      localStorage.setItem('user', JSON.stringify(res.data.user));
+      localStorage.setItem("user", JSON.stringify(res.data.user));
+      localStorage.setItem("token", res.data.accessToken);
+      
       return { error: null };
     } catch (error: any) {
       return { error: error.response?.data || error.message };
@@ -51,9 +92,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const signOut = async () => {
-    await axios.post('/logout');
-    setUser(null);
-    localStorage.removeItem('user');
+    try {
+      await axios.post("/auth/logout");
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setUser(null);
+      localStorage.removeItem("user");
+      localStorage.removeItem("token");
+    }
   };
 
   return (
@@ -65,6 +112,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
   return context;
 };

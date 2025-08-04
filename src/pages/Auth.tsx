@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Loader2, Briefcase } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -13,6 +14,10 @@ const Auth = () => {
   const { user, loading, signIn, signUp } = useAuth();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const [signupData, setSignupData] = useState({
+    industry: '',
+    companySize: ''
+  });
 
   // Redirect if already authenticated
   if (user && !loading) {
@@ -35,6 +40,11 @@ const Auth = () => {
         description: error.message,
         variant: "destructive",
       });
+    } else {
+      toast({
+        title: "Sign in successful",
+        description: "Welcome back!",
+      });
     }
     
     setIsLoading(false);
@@ -47,10 +57,23 @@ const Auth = () => {
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
-    const fullName = formData.get('fullName') as string;
+    const firstName = formData.get('firstName') as string;
+    const lastName = formData.get('lastName') as string;
+    const mobileNumber = formData.get('mobileNumber') as string;
     const companyName = formData.get('companyName') as string;
+    const website = formData.get('website') as string;
 
-    const { error } = await signUp(email, password, fullName, companyName);
+    const { error } = await signUp(
+      email, 
+      password, 
+      firstName, 
+      lastName, 
+      mobileNumber, 
+      signupData.companySize, 
+      signupData.industry, 
+      companyName, 
+      website
+    );
     
     if (error) {
       toast({
@@ -58,9 +81,21 @@ const Auth = () => {
         description: error.message,
         variant: "destructive",
       });
+    } else {
+      toast({
+        title: "Account created successfully",
+        description: "Welcome to FieldTrek Pro!",
+      });
     }
     
     setIsLoading(false);
+  };
+
+  const handleSelectChange = (field: 'industry' | 'companySize', value: string) => {
+    setSignupData(prev => ({
+      ...prev,
+      [field]: value
+    }));
   };
 
   if (loading) {
@@ -73,7 +108,7 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center gradient-hero p-4">
-      <Card className="w-full max-w-md glass border-0 shadow-lg-custom">
+      <Card className="w-full max-w-lg glass border-0 shadow-lg-custom">
         <CardHeader className="text-center">
           <div className="inline-block p-3 rounded-full gradient-primary shadow-glow mb-4 mx-auto">
             <Briefcase className="h-8 w-8 text-white" />
@@ -124,29 +159,32 @@ const Auth = () => {
             </TabsContent>
             
             <TabsContent value="signup">
-              <form onSubmit={handleSignUp} className="space-y-6 mt-6">
-                <div className="space-y-2">
-                  <Label htmlFor="signup-fullname" className="text-sm font-medium">Full Name</Label>
-                  <Input
-                    id="signup-fullname"
-                    name="fullName"
-                    type="text"
-                    placeholder="Enter your full name"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
-                  />
+              <form onSubmit={handleSignUp} className="space-y-4 mt-6">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-firstname" className="text-sm font-medium">First Name</Label>
+                    <Input
+                      id="signup-firstname"
+                      name="firstName"
+                      type="text"
+                      placeholder="First name"
+                      className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-lastname" className="text-sm font-medium">Last Name</Label>
+                    <Input
+                      id="signup-lastname"
+                      name="lastName"
+                      type="text"
+                      placeholder="Last name"
+                      className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="signup-company" className="text-sm font-medium">Company Name</Label>
-                  <Input
-                    id="signup-company"
-                    name="companyName"
-                    type="text"
-                    placeholder="Enter your company name"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
-                  />
-                </div>
+                
                 <div className="space-y-2">
                   <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
                   <Input
@@ -158,17 +196,93 @@ const Auth = () => {
                     required
                   />
                 </div>
+                
                 <div className="space-y-2">
                   <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
                   <Input
                     id="signup-password"
                     name="password"
                     type="password"
-                    placeholder="Create a password"
+                    placeholder="Create a password (min 6 characters)"
+                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                    required
+                    minLength={6}
+                  />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="signup-mobile" className="text-sm font-medium">Mobile Number</Label>
+                  <Input
+                    id="signup-mobile"
+                    name="mobileNumber"
+                    type="tel"
+                    placeholder="Enter your mobile number"
                     className="glass border-primary/20 focus:shadow-glow transition-smooth"
                     required
                   />
                 </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="signup-company" className="text-sm font-medium">Company Name</Label>
+                  <Input
+                    id="signup-company"
+                    name="companyName"
+                    type="text"
+                    placeholder="Enter your company name"
+                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-industry" className="text-sm font-medium">Industry</Label>
+                    <Select value={signupData.industry} onValueChange={(value) => handleSelectChange('industry', value)} required>
+                      <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
+                        <SelectValue placeholder="Select industry" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="construction">Construction</SelectItem>
+                        <SelectItem value="plumbing">Plumbing</SelectItem>
+                        <SelectItem value="electrical">Electrical</SelectItem>
+                        <SelectItem value="hvac">HVAC</SelectItem>
+                        <SelectItem value="landscaping">Landscaping</SelectItem>
+                        <SelectItem value="cleaning">Cleaning</SelectItem>
+                        <SelectItem value="security">Security</SelectItem>
+                        <SelectItem value="maintenance">Maintenance</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-size" className="text-sm font-medium">Company Size</Label>
+                    <Select value={signupData.companySize} onValueChange={(value) => handleSelectChange('companySize', value)} required>
+                      <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
+                        <SelectValue placeholder="Select size" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1-5">1-5 employees</SelectItem>
+                        <SelectItem value="6-10">6-10 employees</SelectItem>
+                        <SelectItem value="11-25">11-25 employees</SelectItem>
+                        <SelectItem value="26-50">26-50 employees</SelectItem>
+                        <SelectItem value="51-100">51-100 employees</SelectItem>
+                        <SelectItem value="100+">100+ employees</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="signup-website" className="text-sm font-medium">Website (Optional)</Label>
+                  <Input
+                    id="signup-website"
+                    name="website"
+                    type="url"
+                    placeholder="https://yourcompany.com"
+                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                  />
+                </div>
+                
                 <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Create Account
