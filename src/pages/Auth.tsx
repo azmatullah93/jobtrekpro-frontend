@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ const Auth = () => {
     industry: '',
     companySize: ''
   });
-
+  const navigate = useNavigate();
   // Redirect if already authenticated
   if (user && !loading) {
     return <Navigate to="/dashboard" replace />;
@@ -35,11 +35,19 @@ const Auth = () => {
     const { error } = await signIn(email, password);
     
     if (error) {
-      toast({
-        title: "Sign in failed",
-        description: typeof error === 'string' ? error : error.message || 'Sign in failed',
-        variant: "destructive",
-      });
+      if (error.includes('verify your email')) {
+        toast({
+          title: "Email verification required",
+          description: "Please check your email and click the verification link before signing in.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Sign in failed",
+          description: typeof error === 'string' ? error : error.message || 'Sign in failed',
+          variant: "destructive",
+        });
+      }
     } else {
       toast({
         title: "Sign in successful",
@@ -84,11 +92,15 @@ const Auth = () => {
     } else {
       toast({
         title: "Account created successfully",
-        description: "Welcome to FieldTrek Pro!",
+        description: "Please check your email and verify your account to continue.",
       });
+      // Redirect to verification page
+      window.location.href = '/verify-email';
     }
     
     setIsLoading(false);
+    console.log('redirecting to verify email');
+    navigate('/verify-email');
   };
 
   const handleSelectChange = (field: 'industry' | 'companySize', value: string) => {

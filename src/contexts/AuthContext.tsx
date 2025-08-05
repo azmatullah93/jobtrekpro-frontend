@@ -4,12 +4,13 @@ import { createContext, useContext, useState, useEffect } from "react";
 interface User {
   id: string;
   email: string;
+  emailVerified: boolean;
   firstName: string;
   lastName: string;
-  mobileNumber: string;
+  phone: string;
   companySize: string;
   industry: string;
-  companyName: string;
+  businessName: string;
   website?: string;
 }
 
@@ -22,10 +23,10 @@ interface AuthContextType {
     password: string,
     firstName: string,
     lastName: string,
-    mobileNumber: string,
+    phone: string,
     companySize: string,
     industry: string,
-    companyName: string,
+    businessName: string,
     website?: string
   ) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
@@ -40,8 +41,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     try {
       const storedUser = localStorage.getItem("user");
+      const storedToken = localStorage.getItem("token");
+      
       if (storedUser && storedUser !== "null" && storedUser !== "undefined") {
-        setUser(JSON.parse(storedUser));
+        const userData = JSON.parse(storedUser);
+        setUser(userData);
+        
+        // If user is verified but no token, they need to log in again
+        if (userData.emailVerified && !storedToken) {
+          // Keep user data but don't consider them fully authenticated
+          console.log("User verified but no token - needs to log in");
+        }
       }
     } catch (error) {
       console.error("Error parsing stored user:", error);
@@ -59,6 +69,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const userData = res.data.data.user;
       const accessToken = res.data.data.token;
       
+      // If email is not verified, don't store token
+      if (!userData.emailVerified) {
+        setUser(userData);
+        localStorage.setItem("user", JSON.stringify(userData));
+        return { error: "Please verify your email address before logging in." };
+      }
+      
       setUser(userData);
       localStorage.setItem("user", JSON.stringify(userData));
       localStorage.setItem("token", accessToken);
@@ -74,10 +91,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     password: string,
     firstName: string,
     lastName: string,
-    mobileNumber: string,
+    phone: string,
     companySize: string,
     industry: string,
-    companyName: string,
+    businessName: string,
     website?: string
   ) => {
     try {
@@ -87,17 +104,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         password,
         firstName,
         lastName,
-        businessName: companyName,
-        phone: mobileNumber
+        businessName,
+        phone,
+        companySize,
+        industry,
+        website
       });
       
-      // Store user data and token
+      // Store user data but NOT the token (user needs to verify email first)
       const userData = res.data.data.user;
-      const accessToken = res.data.data.token;
       
       setUser(userData);
       localStorage.setItem("user", JSON.stringify(userData));
-      localStorage.setItem("token", accessToken);
+      // Don't store token until email is verified
       
       return { error: null };
     } catch (error: any) {
