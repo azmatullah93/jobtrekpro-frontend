@@ -25,9 +25,16 @@ const DashboardLayout = () => {
     );
   }
 
-  // Redirect if user not present
-  if (!user) {
+  // Check if user exists and has a valid token
+  const token = localStorage.getItem("token");
+  
+  if (!user || !token) {
     return <Navigate to="/auth" replace />;
+  }
+
+  // Redirect unverified users to verification page
+  if (!user.emailVerified) {
+    return <Navigate to="/verify-email" replace />;
   }
 
   return (
