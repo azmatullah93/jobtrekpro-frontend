@@ -13,7 +13,7 @@ import {
   Route,
   BarChart3
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
 
 interface TechnicianRecommendation {

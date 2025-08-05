@@ -24,7 +24,7 @@ import {
   Edit
 } from 'lucide-react';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import SmartDispatchPanel from './SmartDispatchPanel';
 import JobDetailPanel from './JobDetailPanel';
 import JobBookingModal from './JobBookingModal';
@@ -132,39 +132,20 @@ const SmartCalendar = () => {
 
   const fetchJobs = async () => {
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        console.error('Authentication error:', authError);
-        setLoading(false);
-        return;
-      }
+      const response = await api.get('/jobs');
+      const data = response.data.data;
 
-      const { data, error } = await supabase
-        .from('jobs')
-        .select(`
-          *,
-          clients (
-            name,
-            phone,
-            email
-          )
-        `)
-        .eq('user_id', user.id)
-        .order('scheduled_date', { ascending: true });
-
-      if (error) throw error;
-
-      const formattedJobs = (data || []).map(job => ({
+      const formattedJobs = (data || []).map((job: any) => ({
         id: job.id,
         title: job.title,
         start: new Date(job.scheduled_date),
         end: new Date(new Date(job.scheduled_date).getTime() + (job.duration_minutes || 60) * 60000),
         resource: {
           ...job,
-          client: job.clients,
-          clientName: job.clients?.name || 'Unknown Client',
-          clientPhone: job.clients?.phone || 'No phone',
-          clientEmail: job.clients?.email || 'No email'
+          client: job.client,
+          clientName: job.client?.name || 'Unknown Client',
+          clientPhone: job.client?.phone || 'No phone',
+          clientEmail: job.client?.email || 'No email'
         }
       }));
 
@@ -183,14 +164,10 @@ const SmartCalendar = () => {
 
   const fetchTechnicians = async () => {
     try {
-      const { data, error } = await supabase
-        .from('contractor_profiles')
-        .select('id, first_name, last_name, specializations')
-        .eq('status', 'approved');
+      const response = await api.get('/contractors?status=approved');
+      const data = response.data.data;
 
-      if (error) throw error;
-
-      const formattedTechnicians = data.map(tech => ({
+      const formattedTechnicians = data.map((tech: any) => ({
         id: tech.id,
         name: `${tech.first_name} ${tech.last_name}`,
         specialty: tech.specializations?.[0] || 'General'
@@ -232,12 +209,7 @@ const SmartCalendar = () => {
 
   const handleAssignTechnician = async (technicianId: string) => {
     try {
-      const { error } = await supabase
-        .from('jobs')
-        .update({ assigned_technician_id: technicianId })
-        .eq('id', dispatchJob.id);
-
-      if (error) throw error;
+      await api.put(`/jobs/${dispatchJob.id}`, { assigned_technician_id: technicianId });
 
       toast({
         title: "Technician Assigned",
@@ -248,11 +220,12 @@ const SmartCalendar = () => {
       fetchJobs();
       setShowDispatchPanel(false);
       setDispatchJob(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error assigning technician:', error);
+      const errorMessage = error.response?.data?.message || "Failed to assign technician. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to assign technician. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     }

@@ -19,7 +19,7 @@ import {
   Plus,
   Upload
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import PriceBookSearch from './PriceBookSearch';
 
 interface PriceBookItem {
@@ -87,12 +87,8 @@ const JobBookingModal: React.FC<JobBookingModalProps> = ({
 
   const fetchClients = async () => {
     try {
-      const { data, error } = await supabase
-        .from('clients')
-        .select('id, name, address')
-        .order('name');
-
-      if (error) throw error;
+      const response = await api.get('/clients');
+      const data = response.data.data;
       setClients(data || []);
     } catch (error) {
       console.error('Error fetching clients:', error);
@@ -101,13 +97,8 @@ const JobBookingModal: React.FC<JobBookingModalProps> = ({
 
   const fetchContractors = async () => {
     try {
-      const { data, error } = await supabase
-        .from('contractor_profiles')
-        .select('id, first_name, last_name, specializations')
-        .eq('status', 'approved')
-        .order('first_name');
-
-      if (error) throw error;
+      const response = await api.get('/contractors?status=approved');
+      const data = response.data.data;
       console.log('Contractors loaded:', data);
       setContractors(data || []);
     } catch (error) {
@@ -120,9 +111,6 @@ const JobBookingModal: React.FC<JobBookingModalProps> = ({
     setLoading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
       // Calculate total cost from selected services
       const totalServiceCost = selectedServices.reduce((total, service) => {
         const markup = service.base_price * (service.markup_percentage / 100);
@@ -143,15 +131,10 @@ const JobBookingModal: React.FC<JobBookingModalProps> = ({
         location_address: formData.location_address || selectedClient?.address || '',
         total_cost: totalServiceCost > 0 ? totalServiceCost : (formData.total_cost ? parseFloat(formData.total_cost) : null),
         assigned_technician_id: formData.assigned_technician_id || null,
-        status: formData.status,
-        user_id: user.id
+        status: formData.status
       };
 
-      const { error } = await supabase
-        .from('jobs')
-        .insert(jobData);
-
-      if (error) throw error;
+      const response = await api.post('/jobs', jobData);
 
       toast({
         title: "Job Created",
@@ -161,11 +144,12 @@ const JobBookingModal: React.FC<JobBookingModalProps> = ({
       onJobCreated();
       onClose();
       resetForm();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating job:', error);
+      const errorMessage = error.response?.data?.message || "Failed to create job. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to create job. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

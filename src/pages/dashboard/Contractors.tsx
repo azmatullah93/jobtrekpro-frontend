@@ -9,8 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/lib/axios';
 import {
   User,
   Plus,
@@ -137,56 +137,37 @@ const Contractors = () => {
     setLoading(true);
     
     try {
-      // Check auth first
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      console.log('👤 Current user:', user?.id, authError);
-      
-      if (!user) {
-        console.log('❌ No authenticated user');
-        setLoading(false);
-        return;
-      }
+      const response = await api.get('/contractors');
+      const data = response.data.data;
 
-      const { data, error } = await supabase
-        .from('contractor_profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      console.log('📊 Contractors database response:', { data, error });
-
-      if (error) {
-        console.error('❌ Error loading contractors:', error);
-        setContractors([]);
-      } else {
-        console.log(`✅ Found ${data?.length || 0} contractors in database`);
-        const transformedData = (data || []).map(contractor => ({
-          id: contractor.id,
-          firstName: contractor.first_name,
-          lastName: contractor.last_name,
-          email: contractor.email,
-          phone: contractor.phone || '',
-          dateOfBirth: contractor.date_of_birth || '',
-          specializations: contractor.specializations || [],
-          skillLevel: contractor.skill_level || '',
-          yearsExperience: contractor.years_experience || 0,
-          hourlyRate: contractor.hourly_rate || 0,
-          homeBaseAddress: contractor.home_base_address || '',
-          serviceRadius: contractor.service_radius || 25,
-          serviceAreas: contractor.service_areas || [],
-          hasVehicle: contractor.has_vehicle || false,
-          vehicleType: contractor.vehicle_type || '',
-          ownsTools: contractor.owns_tools || false,
-          licenseNumber: contractor.license_number || '',
-          licenseState: contractor.license_state || '',
-          insuranceProvider: contractor.insurance_provider || '',
-          status: contractor.status as 'pending' | 'approved' | 'rejected' | 'suspended',
-          onboardingCompleted: true,
-          createdAt: contractor.created_at?.split('T')[0] || '',
-          lastActive: contractor.updated_at?.split('T')[0] || ''
-        }));
-        console.log('🔄 Transformed contractors:', transformedData);
-        setContractors(transformedData);
-      }
+      console.log(`✅ Found ${data?.length || 0} contractors in database`);
+      const transformedData = (data || []).map((contractor: any) => ({
+        id: contractor.id,
+        firstName: contractor.first_name,
+        lastName: contractor.last_name,
+        email: contractor.email,
+        phone: contractor.phone || '',
+        dateOfBirth: contractor.date_of_birth || '',
+        specializations: contractor.specializations || [],
+        skillLevel: contractor.skill_level || '',
+        yearsExperience: contractor.years_experience || 0,
+        hourlyRate: contractor.hourly_rate || 0,
+        homeBaseAddress: contractor.home_base_address || '',
+        serviceRadius: contractor.service_radius || 25,
+        serviceAreas: contractor.service_areas || [],
+        hasVehicle: contractor.has_vehicle || false,
+        vehicleType: contractor.vehicle_type || '',
+        ownsTools: contractor.owns_tools || false,
+        licenseNumber: contractor.license_number || '',
+        licenseState: contractor.license_state || '',
+        insuranceProvider: contractor.insurance_provider || '',
+        status: contractor.status as 'pending' | 'approved' | 'rejected' | 'suspended',
+        onboardingCompleted: true,
+        createdAt: contractor.created_at?.split('T')[0] || '',
+        lastActive: contractor.updated_at?.split('T')[0] || ''
+      }));
+      console.log('🔄 Transformed contractors:', transformedData);
+      setContractors(transformedData);
     } catch (error) {
       console.error('💥 Exception in loadContractors:', error);
       setContractors([]);
@@ -213,12 +194,7 @@ const Contractors = () => {
 
   const handleApproveContractor = async (contractorId: string) => {
     try {
-      const { error } = await supabase
-        .from('contractor_profiles')
-        .update({ status: 'approved' })
-        .eq('id', contractorId);
-
-      if (error) throw error;
+      const response = await api.put(`/contractors/${contractorId}`, { status: 'approved' });
 
       // Update local state
       setContractors(contractors.map(c => 
@@ -230,11 +206,12 @@ const Contractors = () => {
         description: "Contractor approved successfully",
         variant: "default"
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error approving contractor:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to approve contractor';
       toast({
         title: "Error",
-        description: "Failed to approve contractor",
+        description: errorMessage,
         variant: "destructive"
       });
     }
@@ -242,12 +219,7 @@ const Contractors = () => {
 
   const handleRejectContractor = async (contractorId: string) => {
     try {
-      const { error } = await supabase
-        .from('contractor_profiles')
-        .update({ status: 'rejected' })
-        .eq('id', contractorId);
-
-      if (error) throw error;
+      const response = await api.put(`/contractors/${contractorId}`, { status: 'rejected' });
 
       // Update local state
       setContractors(contractors.map(c => 
@@ -259,11 +231,12 @@ const Contractors = () => {
         description: "Contractor rejected",
         variant: "default"
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error rejecting contractor:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to reject contractor';
       toast({
         title: "Error",
-        description: "Failed to reject contractor",
+        description: errorMessage,
         variant: "destructive"
       });
     }
@@ -275,12 +248,7 @@ const Contractors = () => {
     }
 
     try {
-      const { error } = await supabase
-        .from('contractor_profiles')
-        .delete()
-        .eq('id', contractorId);
-
-      if (error) throw error;
+      const response = await api.delete(`/contractors/${contractorId}`);
 
       // Update local state
       setContractors(contractors.filter(c => c.id !== contractorId));
@@ -296,11 +264,12 @@ const Contractors = () => {
         setIsDetailsOpen(false);
         setSelectedContractor(null);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting contractor:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to delete contractor';
       toast({
         title: "Error",
-        description: "Failed to delete contractor",
+        description: errorMessage,
         variant: "destructive"
       });
     }
@@ -337,37 +306,8 @@ const Contractors = () => {
       }
       console.log('✅ Validation passed');
       
-      // Check authentication
-      console.log('🔐 Checking authentication...');
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
-      if (sessionError) {
-        console.error('❌ Session error:', sessionError);
-        toast({
-          title: "Authentication Error",
-          description: "Please refresh and try again.",
-          variant: "destructive"
-        });
-        setIsSubmitting(false);
-        return;
-      }
-      
-      if (!session?.user) {
-        console.error('❌ No authenticated user');
-        toast({
-          title: "Authentication Required",
-          description: "You must be logged in to add contractors.",
-          variant: "destructive"
-        });
-        setIsSubmitting(false);
-        return;
-      }
-      
-      console.log('✅ User authenticated:', session.user.id);
-      
       // Prepare contractor data
       const contractorData = {
-        user_id: session.user.id,
         first_name: newContractor.firstName,
         last_name: newContractor.lastName,
         email: newContractor.email,
@@ -394,61 +334,23 @@ const Contractors = () => {
       console.log('💾 Inserting contractor data:', contractorData);
       
       // Insert into database
-      const { data, error } = await supabase
-        .from('contractor_profiles')
-        .insert([contractorData])
-        .select()
-        .single();
-
-      console.log('📊 Database response:', { data, error });
-
-      if (error) {
-        console.error('❌ Database error:', error);
-        toast({
-          title: "Database Error",
-          description: error.message,
-          variant: "destructive"
-        });
-        setIsSubmitting(false);
-        return;
-      }
-
-      if (!data) {
-        console.error('❌ No data returned');
-        toast({
-          title: "Unexpected Error",
-          description: "Insert succeeded but no data returned",
-          variant: "destructive"
-        });
-        setIsSubmitting(false);
-        return;
-      }
+      const response = await api.post('/contractors', contractorData);
+      const data = response.data.data;
 
       console.log('✅ Contractor inserted successfully:', data);
       
-      // Send welcome email (await to ensure it sends)
+      // Send welcome email
       try {
         console.log('📧 Sending welcome email...');
-        const { data: emailData, error: emailError } = await supabase.functions.invoke('send-contractor-welcome', {
-          body: {
-            contractorEmail: newContractor.email,
-            contractorName: `${newContractor.firstName} ${newContractor.lastName}`,
-            specializations: newContractor.specializations
-          }
+        await api.post('/email/send-contractor-welcome', {
+          contractorEmail: newContractor.email,
+          contractorName: `${newContractor.firstName} ${newContractor.lastName}`,
+          specializations: newContractor.specializations
         });
         
-        if (emailError) {
-          console.error('❌ Email error:', emailError);
-          toast({
-            title: "Warning",
-            description: "Contractor onboarded but email failed to send",
-            variant: "destructive"
-          });
-        } else {
-          console.log('✅ Welcome email sent successfully');
-        }
-      } catch (emailError) {
-        console.error('❌ Email sending failed:', emailError);
+        console.log('✅ Welcome email sent successfully');
+      } catch (error: any) {
+        console.error('❌ Email sending failed:', error);
         toast({
           title: "Warning", 
           description: "Contractor onboarded but email failed to send",

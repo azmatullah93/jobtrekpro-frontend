@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CalendarIcon, DollarSign, CreditCard, Clock, RefreshCw, Download, Eye } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import api from "@/lib/axios";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -61,9 +61,8 @@ export default function Payouts() {
   const fetchStripeBalance = async () => {
     setIsBalanceLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("get-stripe-balance");
-      if (error) throw error;
-      setStripeBalance(data);
+      const response = await api.get("/payments/stripe-balance");
+      setStripeBalance(response.data.data);
     } catch (error) {
       console.error("Error fetching Stripe balance:", error);
       toast({
@@ -77,20 +76,9 @@ export default function Payouts() {
   };
 
   const fetchPayments = async () => {
-    if (!user?.id) {
-      console.warn("No user ID available for fetching payments");
-      return;
-    }
-
     try {
-      const { data, error } = await supabase
-        .from("customer_payments")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("payment_date", { ascending: false });
-
-      if (error) throw error;
-      setPayments(data || []);
+      const response = await api.get("/payments");
+      setPayments(response.data.data || []);
     } catch (error) {
       console.error("Error fetching payments:", error);
       toast({

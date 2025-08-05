@@ -7,10 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import ClientProfile from '@/components/clients/ClientProfile';
 import AddClientModal from '@/components/clients/AddClientModal';
+import api from '@/lib/axios';
 import { 
   Plus, 
   Search, 
@@ -86,36 +86,19 @@ const Clients = () => {
     setLoading(true);
     
     try {
-      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
-      if (authError || !authUser) {
-        console.error('Authentication error:', authError);
-        setLoading(false);
-        return;
-      }
-      
       // Fetch clients
-      const { data: clientsData, error: clientsError } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .order('created_at', { ascending: false });
+      const clientsResponse = await api.get('/clients');
+      const clientsData = clientsResponse.data.data;
 
-      if (clientsError) throw clientsError;
-
-      // Fetch all jobs for these clients
-      const { data: jobsData, error: jobsError } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .order('created_at', { ascending: false });
-
-      if (jobsError) throw jobsError;
+      // Fetch all jobs
+      const jobsResponse = await api.get('/jobs');
+      const jobsData = jobsResponse.data.data;
 
       // Combine client and job data
-      const clientsWithJobs = (clientsData || []).map(client => {
-        const clientJobs = (jobsData || []).filter(job => job.client_id === client.id);
-        const totalRevenue = clientJobs.reduce((sum, job) => sum + (job.total_amount || 0), 0);
-        const completedJobs = clientJobs.filter(job => job.status === 'completed');
+      const clientsWithJobs = (clientsData || []).map((client: any) => {
+        const clientJobs = (jobsData || []).filter((job: any) => job.client_id === client.id);
+        const totalRevenue = clientJobs.reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0);
+        const completedJobs = clientJobs.filter((job: any) => job.status === 'completed');
         const lastJob = clientJobs.length > 0 ? clientJobs[0] : null;
         
         return {

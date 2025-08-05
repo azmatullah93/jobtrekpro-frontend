@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
 import { RouteOptimizationEngine } from './RouteOptimizationEngine';
 import { RouteMapView } from './RouteMapView';

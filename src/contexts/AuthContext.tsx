@@ -55,9 +55,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signIn = async (email: string, password: string) => {
     try {
-      const res = await axios.post("/api/auth/login", { email, password });
+      const res = await axios.post("/auth/login", { email, password });
       const userData = res.data.data.user;
-      const accessToken = res.data.data.accessToken;
+      const accessToken = res.data.data.token;
       
       setUser(userData);
       localStorage.setItem("user", JSON.stringify(userData));
@@ -82,21 +82,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   ) => {
     try {
       console.log("i am calling the signUp function");
-      const res = await axios.post("/api/auth/register", {
+      const res = await axios.post("/auth/signup", {
         email,
         password,
         firstName,
         lastName,
-        mobileNumber,
-        companySize,
-        industry,
-        companyName,
-        website
+        businessName: companyName,
+        phone: mobileNumber
       });
       
       // Store user data and token
       const userData = res.data.data.user;
-      const accessToken = res.data.data.accessToken;
+      const accessToken = res.data.data.token;
       
       setUser(userData);
       localStorage.setItem("user", JSON.stringify(userData));
@@ -111,7 +108,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     try {
-      await axios.post("/api/auth/logout");
+      await axios.post("/auth/logout");
     } catch (error) {
       console.error("Logout error:", error);
     } finally {

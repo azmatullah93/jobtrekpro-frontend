@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { format, isToday, addDays, isBefore, isAfter } from 'date-fns';
@@ -73,34 +73,18 @@ const Dashboard = () => {
 
   const fetchDashboardStats = async () => {
     try {
-      // Enhanced mock data for FieldTrek Pro Dashboard
-      const mockClients = [
-        { id: '1', name: 'Acme Corp', created_at: '2024-01-15T10:00:00Z' },
-        { id: '2', name: 'Smith Residence', created_at: '2024-01-10T14:30:00Z' },
-        { id: '3', name: 'Johnson Industries', created_at: '2024-01-08T09:15:00Z' },
-        { id: '4', name: 'Brown Family', created_at: '2024-01-05T16:45:00Z' },
-        { id: '5', name: 'Green Solutions', created_at: '2024-01-20T11:20:00Z' },
-        { id: '6', name: 'Tech Innovations', created_at: '2024-01-22T14:15:00Z' },
-        { id: '7', name: 'Metro Properties', created_at: '2024-01-18T16:30:00Z' },
-        { id: '8', name: 'Elite Ventures', created_at: '2024-01-25T09:45:00Z' },
-      ];
+      // Fetch data from backend API
+      const [jobsResponse, clientsResponse, invoicesResponse] = await Promise.all([
+        api.get('/jobs'),
+        api.get('/clients'),
+        api.get('/invoices')
+      ]);
 
-      const mockJobs = [
-        { id: '1', title: 'HVAC System Installation', client_id: '1', status: 'completed', scheduled_date: '2024-01-14T09:00:00Z', total_amount: 2450, created_at: '2024-01-14T09:00:00Z' },
-        { id: '2', title: 'Emergency Plumbing Repair', client_id: '2', status: 'scheduled', scheduled_date: new Date().toISOString(), total_amount: 380, created_at: '2024-01-14T10:00:00Z' },
-        { id: '3', title: 'Electrical Safety Inspection', client_id: '3', status: 'completed', scheduled_date: '2024-01-13T14:00:00Z', total_amount: 250, created_at: '2024-01-13T14:00:00Z' },
-        { id: '4', title: 'Commercial Carpet Cleaning', client_id: '4', status: 'scheduled', scheduled_date: addDays(new Date(), 1).toISOString(), total_amount: 420, created_at: '2024-01-14T11:00:00Z' },
-        { id: '5', title: 'Office Window Replacement', client_id: '5', status: 'completed', scheduled_date: '2024-01-12T13:00:00Z', total_amount: 1890, created_at: '2024-01-12T13:00:00Z' },
-        { id: '6', title: 'Kitchen Appliance Installation', client_id: '1', status: 'scheduled', scheduled_date: addDays(new Date(), 2).toISOString(), total_amount: 650, created_at: '2024-01-14T12:00:00Z' },
-        { id: '7', title: 'Master Bathroom Renovation', client_id: '2', status: 'completed', scheduled_date: '2024-01-11T10:00:00Z', total_amount: 4200, created_at: '2024-01-11T10:00:00Z' },
-        { id: '8', title: 'Landscaping & Maintenance', client_id: '3', status: 'scheduled', scheduled_date: new Date().toISOString(), total_amount: 185, created_at: '2024-01-14T13:00:00Z' },
-        { id: '9', title: 'HVAC Maintenance Check', client_id: '6', status: 'completed', scheduled_date: '2024-01-15T11:00:00Z', total_amount: 120, created_at: '2024-01-15T11:00:00Z' },
-        { id: '10', title: 'Security System Installation', client_id: '7', status: 'scheduled', scheduled_date: addDays(new Date(), 3).toISOString(), total_amount: 1250, created_at: '2024-01-16T09:30:00Z' },
-        { id: '11', title: 'Fire Safety Inspection', client_id: '8', status: 'completed', scheduled_date: '2024-01-17T14:00:00Z', total_amount: 300, created_at: '2024-01-17T14:00:00Z' },
-        { id: '12', title: 'Pool Maintenance Service', client_id: '4', status: 'scheduled', scheduled_date: new Date().toISOString(), total_amount: 95, created_at: '2024-01-18T10:15:00Z' },
-      ];
+      const jobs = jobsResponse.data.data || [];
+      const clients = clientsResponse.data.data || [];
+      const invoices = invoicesResponse.data.data || [];
 
-      setClients(mockClients);
+      setClients(clients);
 
       const today = new Date();
       const thisWeekStart = new Date(today);
@@ -109,13 +93,13 @@ const Dashboard = () => {
       const threeDaysFromNow = addDays(today, 3);
 
       // Filter today's jobs
-      const todayJobsList = mockJobs.filter(job => {
+      const todayJobsList = jobs.filter((job: any) => {
         if (!job.scheduled_date) return false;
         return isToday(new Date(job.scheduled_date));
       });
 
       // Filter upcoming jobs (next 3 days, excluding today)
-      const upcomingJobsList = mockJobs.filter(job => {
+      const upcomingJobsList = jobs.filter((job: any) => {
         if (!job.scheduled_date) return false;
         const jobDate = new Date(job.scheduled_date);
         return isAfter(jobDate, today) && isBefore(jobDate, threeDaysFromNow);
@@ -124,35 +108,35 @@ const Dashboard = () => {
       setTodayJobs(todayJobsList);
       setUpcomingJobs(upcomingJobsList);
 
-      const completedJobs = mockJobs.filter(job => job.status === 'completed').length;
-      const pendingJobs = mockJobs.filter(job => job.status === 'scheduled').length;
+      const completedJobs = jobs.filter((job: any) => job.status === 'completed').length;
+      const pendingJobs = jobs.filter((job: any) => job.status === 'scheduled').length;
       
-      const totalRevenue = mockJobs.reduce((sum, job) => {
-        return sum + (job.status === 'completed' ? job.total_amount : 0);
+      const totalRevenue = jobs.reduce((sum: number, job: any) => {
+        return sum + (job.status === 'completed' ? (job.total_amount || 0) : 0);
       }, 0);
 
       // Monthly revenue
-      const monthlyRevenue = mockJobs.filter(job => {
+      const monthlyRevenue = jobs.filter((job: any) => {
         if (!job.created_at) return false;
         const jobDate = new Date(job.created_at);
         return jobDate >= thisMonthStart && job.status === 'completed';
-      }).reduce((sum, job) => sum + job.total_amount, 0);
+      }).reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0);
 
       // New clients this week
-      const weeklyNewClients = mockClients.filter(client => {
+      const weeklyNewClients = clients.filter((client: any) => {
         if (!client.created_at) return false;
         const clientDate = new Date(client.created_at);
         return clientDate >= thisWeekStart;
       }).length;
 
       // Open invoices (pending jobs with amounts)
-      const openInvoices = mockJobs.filter(job => 
+      const openInvoices = jobs.filter((job: any) => 
         job.status === 'scheduled' && job.total_amount
       ).length;
 
       setStats({
-        totalJobs: mockJobs.length,
-        totalClients: mockClients.length,
+        totalJobs: jobs.length,
+        totalClients: clients.length,
         todayJobs: todayJobsList.length,
         completedJobs,
         pendingJobs,

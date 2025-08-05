@@ -5,7 +5,7 @@ import { Plus, FileText, DollarSign, Send, Clock, TrendingUp, AlertCircle } from
 import { InvoiceTable } from "@/components/invoices/InvoiceTable";
 import { CreateInvoiceModal } from "@/components/invoices/CreateInvoiceModal";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import api from "@/lib/axios";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -20,12 +20,8 @@ export default function Invoices() {
     queryFn: async () => {
       if (!user?.id) return null;
       
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select("status, total_amount")
-        .eq('user_id', user.id);
-
-      if (error) throw error;
+      const response = await api.get("/invoices");
+      const invoices = response.data.data;
 
       const stats = {
         total: invoices?.length || 0,

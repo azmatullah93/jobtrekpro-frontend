@@ -30,7 +30,7 @@ import {
   X,
   Trash2
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -164,35 +164,27 @@ const EnhancedBookingModal: React.FC<EnhancedBookingModalProps> = ({
 
   const fetchData = async () => {
     try {
-      // Fetch clients
-      const { data: clientsData } = await supabase
-        .from('clients')
-        .select('*')
-        .order('name');
-      
-      // Fetch technicians (from contractor profiles)
-      const { data: techData } = await supabase
-        .from('contractor_profiles')
-        .select('*')
-        .eq('status', 'approved');
-      
-      // Fetch price book
-      const { data: priceData } = await supabase
-        .from('price_book')
-        .select('*')
-        .eq('is_active', true)
-        .order('service_name');
+      // Fetch clients, technicians, and price book in parallel
+      const [clientsResponse, techniciansResponse, priceBookResponse] = await Promise.all([
+        api.get('/clients'),
+        api.get('/contractors?status=approved'),
+        api.get('/pricebook')
+      ]);
 
-      setClients(clientsData || []);
-      setTechnicians(techData?.map(tech => ({
+      const clientsData = clientsResponse.data.data || [];
+      const techData = techniciansResponse.data.data || [];
+      const priceData = priceBookResponse.data.data || [];
+
+      setClients(clientsData);
+      setTechnicians(techData.map((tech: any) => ({
         id: tech.id,
         name: `${tech.first_name} ${tech.last_name}`,
         email: tech.email,
         specializations: tech.specializations || [],
         status: tech.status
-      })) || []);
-      setPriceBook(priceData || []);
-      setFilteredClients(clientsData || []);
+      })));
+      setPriceBook(priceData);
+      setFilteredClients(clientsData);
     } catch (error) {
       console.error('Error fetching data:', error);
       toast({
@@ -258,18 +250,8 @@ const EnhancedBookingModal: React.FC<EnhancedBookingModalProps> = ({
       
       console.log('📦 Client payload:', clientPayload);
 
-      const { data, error } = await supabase
-        .from('clients')
-        .insert([clientPayload])
-        .select()
-        .single();
-
-      console.log('📊 Database response:', { data, error });
-
-      if (error) {
-        console.error('💥 Database error:', error);
-        throw error;
-      }
+      const response = await api.post('/clients', clientPayload);
+      const data = response.data.data;
 
       console.log('✅ Client created successfully:', data);
       setClientData({ ...clientData, id: data.id });
@@ -280,11 +262,12 @@ const EnhancedBookingModal: React.FC<EnhancedBookingModalProps> = ({
         title: "Success",
         description: "New client created successfully"
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error creating client:', error);
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create client";
       toast({
         title: "Error",
-        description: `Failed to create client: ${error.message}`,
+        description: errorMessage,
         variant: "destructive"
       });
     }
@@ -392,26 +375,22 @@ const EnhancedBookingModal: React.FC<EnhancedBookingModalProps> = ({
       const [hours, minutes] = schedulingData.time.split(':');
       scheduledDateTime.setHours(parseInt(hours), parseInt(minutes));
 
-      const { data, error } = await supabase
-        .from('jobs')
-        .insert([{
-          title: jobData.title,
-          description: jobData.description,
-          client_id: clientData.id,
-          assigned_technician_id: schedulingData.technicianId,
-          scheduled_date: scheduledDateTime.toISOString(),
-          duration_minutes: jobData.estimatedDuration,
-          job_type: jobData.serviceType,
-          status: 'scheduled',
-          priority: jobData.priority,
-          location_address: clientData.address,
-          total_amount: pricingData.totalEstimate,
-          payment_status: calculateDepositAmount() > 0 ? 'deposit_pending' : 'pending'
-        }])
-        .select()
-        .single();
+      const response = await api.post('/jobs', {
+        title: jobData.title,
+        description: jobData.description,
+        client_id: clientData.id,
+        assigned_technician_id: schedulingData.technicianId,
+        scheduled_date: scheduledDateTime.toISOString(),
+        duration_minutes: jobData.estimatedDuration,
+        job_type: jobData.serviceType,
+        status: 'scheduled',
+        priority: jobData.priority,
+        location_address: clientData.address,
+        total_amount: pricingData.totalEstimate,
+        payment_status: calculateDepositAmount() > 0 ? 'deposit_pending' : 'pending'
+      });
 
-      if (error) throw error;
+      const data = response.data.data;
 
       toast({
         title: "Success",
@@ -420,11 +399,12 @@ const EnhancedBookingModal: React.FC<EnhancedBookingModalProps> = ({
 
       onBookingComplete(data);
       handleClose();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating booking:', error);
+      const errorMessage = error.response?.data?.message || "Failed to create booking";
       toast({
         title: "Error",
-        description: "Failed to create booking",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

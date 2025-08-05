@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import api from "@/lib/axios";
 import {
   Table,
   TableBody,
@@ -60,13 +60,8 @@ export function InvoiceTable() {
   const { data: invoices, isLoading } = useQuery({
     queryKey: ["invoices"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data as Invoice[];
+      const response = await api.get("/invoices");
+      return response.data.data as Invoice[];
     },
   });
 
@@ -96,23 +91,20 @@ export function InvoiceTable() {
   const handleDelete = async (invoiceId: string) => {
     if (!confirm("Are you sure you want to delete this invoice?")) return;
 
-    const { error } = await supabase
-      .from("invoices")
-      .delete()
-      .eq("id", invoiceId);
-
-    if (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete invoice",
-        variant: "destructive",
-      });
-    } else {
+    try {
+      await api.delete(`/invoices/${invoiceId}`);
       toast({
         title: "Success",
         description: "Invoice deleted successfully",
       });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Failed to delete invoice";
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
     }
   };
 

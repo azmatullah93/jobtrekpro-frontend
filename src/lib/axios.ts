@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000", // Gateway URL without /api
+  baseURL: "http://localhost:3000/api", // Updated to include /api prefix
   withCredentials: true, // send cookies if your backend uses sessions
   headers: {
     'Content-Type': 'application/json',

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { useAuth } from '@/contexts/AuthContext';
 import { format, subDays, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { 
@@ -61,30 +61,17 @@ const Reports = () => {
     try {
       setLoading(true);
       
-      // Mock data for development - REMOVE BEFORE PRODUCTION
-      const mockJobs = [
-        { id: '1', title: 'HVAC Repair', status: 'completed', total_amount: 450, scheduled_date: '2024-01-14T09:00:00Z', created_at: '2024-01-14T09:00:00Z', client_id: '1' },
-        { id: '2', title: 'Plumbing Installation', status: 'scheduled', total_amount: 280, scheduled_date: new Date().toISOString(), created_at: '2024-01-14T10:00:00Z', client_id: '2' },
-        { id: '3', title: 'Electrical Inspection', status: 'completed', total_amount: 150, scheduled_date: '2024-01-13T14:00:00Z', created_at: '2024-01-13T14:00:00Z', client_id: '3' },
-        { id: '4', title: 'Carpet Cleaning', status: 'scheduled', total_amount: 120, scheduled_date: '2024-01-15T11:00:00Z', created_at: '2024-01-14T11:00:00Z', client_id: '4' },
-        { id: '5', title: 'Window Replacement', status: 'completed', total_amount: 890, scheduled_date: '2024-01-12T13:00:00Z', created_at: '2024-01-12T13:00:00Z', client_id: '5' },
-        { id: '6', title: 'Appliance Repair', status: 'scheduled', total_amount: 200, scheduled_date: '2024-01-16T10:00:00Z', created_at: '2024-01-14T12:00:00Z', client_id: '1' },
-        { id: '7', title: 'Bathroom Renovation', status: 'completed', total_amount: 2400, scheduled_date: '2024-01-11T10:00:00Z', created_at: '2024-01-11T10:00:00Z', client_id: '2' },
-        { id: '8', title: 'Lawn Maintenance', status: 'completed', total_amount: 85, scheduled_date: '2024-01-10T13:00:00Z', created_at: '2024-01-10T13:00:00Z', client_id: '3' },
-        { id: '9', title: 'Roof Inspection', status: 'completed', total_amount: 300, scheduled_date: '2024-01-09T09:00:00Z', created_at: '2024-01-09T09:00:00Z', client_id: '4' },
-        { id: '10', title: 'Kitchen Repair', status: 'completed', total_amount: 650, scheduled_date: '2024-01-08T14:00:00Z', created_at: '2024-01-08T14:00:00Z', client_id: '5' },
-      ];
+      // Fetch data from backend API
+      const [jobsResponse, clientsResponse] = await Promise.all([
+        api.get('/jobs'),
+        api.get('/clients')
+      ]);
 
-      const mockClients = [
-        { id: '1', name: 'Acme Corp', created_at: '2024-01-15T10:00:00Z' },
-        { id: '2', name: 'Smith Residence', created_at: '2024-01-10T14:30:00Z' },
-        { id: '3', name: 'Johnson Industries', created_at: '2024-01-08T09:15:00Z' },
-        { id: '4', name: 'Brown Family', created_at: '2024-01-05T16:45:00Z' },
-        { id: '5', name: 'Green Solutions', created_at: '2024-01-20T11:20:00Z' },
-      ];
+      const jobsData = jobsResponse.data.data || [];
+      const clientsData = clientsResponse.data.data || [];
 
-      setJobs(mockJobs);
-      setClients(mockClients);
+      setJobs(jobsData);
+      setClients(clientsData);
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {

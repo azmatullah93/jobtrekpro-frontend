@@ -24,7 +24,7 @@ import {
   Save,
   X
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 
 interface PriceBookItem {
   id: string;
@@ -78,20 +78,8 @@ const PriceBookManager = () => {
     setLoading(true);
     
     try {
-      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
-      if (authError || !authUser) {
-        console.error('Authentication error:', authError);
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('price_book')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .order('service_name');
-
-      if (error) throw error;
+      const response = await api.get('/pricebook');
+      const data = response.data.data;
       setPriceBook(data || []);
     } catch (error) {
       console.error('Error fetching price book:', error);
@@ -166,16 +154,13 @@ const PriceBookManager = () => {
         return;
       }
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
       const newItems = [];
       for (let i = 1; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
 
         const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
-        const item: any = { user_id: user.id };
+        const item: any = {};
         
         console.log(`Processing row ${i}: ${values}`); // Debug log
 
@@ -222,11 +207,7 @@ const PriceBookManager = () => {
         return;
       }
 
-      const { error } = await supabase
-        .from('price_book')
-        .insert(newItems);
-
-      if (error) throw error;
+      await api.post('/pricebook/bulk', newItems);
 
       toast({
         title: "Upload Successful",
@@ -251,9 +232,6 @@ const PriceBookManager = () => {
     e.preventDefault();
     
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
       const itemData = {
         service_name: formData.service_name,
         description: formData.description,
@@ -267,19 +245,11 @@ const PriceBookManager = () => {
         user_id: user.id
       };
 
-      let error;
       if (editingItem) {
-        ({ error } = await supabase
-          .from('price_book')
-          .update(itemData)
-          .eq('id', editingItem.id));
+        await api.put(`/pricebook/${editingItem.id}`, itemData);
       } else {
-        ({ error } = await supabase
-          .from('price_book')
-          .insert(itemData));
+        await api.post('/pricebook', itemData);
       }
-
-      if (error) throw error;
 
       toast({
         title: editingItem ? "Service Updated" : "Service Added",
@@ -316,12 +286,7 @@ const PriceBookManager = () => {
 
   const handleDelete = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('price_book')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
+      await api.delete(`/pricebook/${id}`);
 
       toast({
         title: "Service Deleted",
@@ -329,11 +294,12 @@ const PriceBookManager = () => {
       });
 
       fetchPriceBook();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting service:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to delete service. Please try again.';
       toast({
         title: "Error",
-        description: "Failed to delete service. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     }

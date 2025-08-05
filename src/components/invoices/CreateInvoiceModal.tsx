@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import api from "@/lib/axios";
 import {
   Dialog,
   DialogContent,
@@ -77,13 +77,8 @@ export function CreateInvoiceModal({ open, onOpenChange }: CreateInvoiceModalPro
   const { data: clients } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("clients")
-        .select("id, name, email, phone, address")
-        .order("name");
-      
-      if (error) throw error;
-      return data;
+      const response = await api.get("/clients");
+      return response.data.data;
     },
   });
 
@@ -91,13 +86,8 @@ export function CreateInvoiceModal({ open, onOpenChange }: CreateInvoiceModalPro
   const { data: jobs } = useQuery({
     queryKey: ["jobs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("jobs")
-        .select("id, title, location_address, client_id, clients(name)")
-        .order("created_at", { ascending: false });
-      
-      if (error) throw error;
-      return data;
+      const response = await api.get("/jobs");
+      return response.data.data;
     },
   });
 
@@ -122,63 +112,29 @@ export function CreateInvoiceModal({ open, onOpenChange }: CreateInvoiceModalPro
   const onSubmit = async (data: InvoiceFormData) => {
     setIsLoading(true);
     try {
-      // Get current user
-      const { data: userData, error: userError } = await supabase.auth.getUser();
-      if (userError || !userData.user) {
-        throw new Error("User not authenticated");
-      }
-
-      // Get invoice number
-      const { data: invoiceNumberData, error: numberError } = await supabase
-        .rpc("generate_invoice_number");
-      
-      if (numberError) throw numberError;
-
       // Calculate due date (30 days from now if not specified)
       const dueDate = data.due_date || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
       // Create invoice
-      const { data: invoice, error: invoiceError } = await supabase
-        .from("invoices")
-        .insert({
-          invoice_number: invoiceNumberData,
-          client_id: data.client_id,
-          job_id: data.job_id,
-          client_name: data.client_name,
-          client_email: data.client_email,
-          client_phone: data.client_phone,
-          service_address: data.service_address,
-          job_name: data.job_name,
-          tax_rate: data.tax_rate,
-          subtotal: subtotal,
-          tax_amount: taxAmount,
-          total_amount: total,
-          notes: data.notes,
-          terms: data.terms,
-          due_date: dueDate,
-          user_id: userData.user.id,
-        })
-        .select()
-        .single();
+      const invoiceData = {
+        client_id: data.client_id,
+        job_id: data.job_id,
+        client_name: data.client_name,
+        client_email: data.client_email,
+        client_phone: data.client_phone,
+        service_address: data.service_address,
+        job_name: data.job_name,
+        tax_rate: data.tax_rate,
+        subtotal: subtotal,
+        tax_amount: taxAmount,
+        total_amount: total,
+        notes: data.notes,
+        terms: data.terms,
+        due_date: dueDate,
+        items: data.items
+      };
 
-      if (invoiceError) throw invoiceError;
-
-      // Create invoice items
-      if (data.items.length > 0) {
-        const { error: itemsError } = await supabase
-          .from("invoice_items")
-          .insert(
-            data.items.map(item => ({
-              invoice_id: invoice.id,
-              description: item.description,
-              quantity: item.quantity,
-              rate: item.rate,
-              amount: item.amount,
-            }))
-          );
-
-        if (itemsError) throw itemsError;
-      }
+      const response = await api.post("/invoices", invoiceData);
 
       toast({
         title: "Success",
@@ -190,9 +146,10 @@ export function CreateInvoiceModal({ open, onOpenChange }: CreateInvoiceModalPro
       reset();
       onOpenChange(false);
     } catch (error: any) {
+      const errorMessage = error.response?.data?.message || error.message || "Failed to create invoice";
       toast({
         title: "Error",
-        description: error.message || "Failed to create invoice",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

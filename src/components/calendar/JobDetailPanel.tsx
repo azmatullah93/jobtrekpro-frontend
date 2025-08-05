@@ -23,7 +23,7 @@ import {
   Receipt,
   Send
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 
 interface JobAction {
   id: string;
@@ -53,44 +53,27 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
 
   const fetchJobActions = async () => {
     try {
-      const { data, error } = await supabase
-        .from('job_actions')
-        .select('*')
-        .eq('job_id', job.id)
-        .order('timestamp', { ascending: false });
-
-      if (error) throw error;
-      setActions(data || []);
-    } catch (error) {
+      const response = await api.get(`/job-actions?job_id=${job.id}`);
+      setActions(response.data.data || []);
+    } catch (error: any) {
       console.error('Error fetching job actions:', error);
     }
   };
 
   const handleJobAction = async (actionType: 'on_my_way' | 'start_job' | 'finish_job') => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('User not authenticated');
-
-      const { error } = await supabase
-        .from('job_actions')
-        .insert({
-          job_id: job.id,
-          technician_id: user.id,
-          action_type: actionType,
-          timestamp: new Date().toISOString(),
-        });
-
-      if (error) throw error;
+      await api.post('/job-actions', {
+        job_id: job.id,
+        action_type: actionType,
+        timestamp: new Date().toISOString(),
+      });
 
       // Update job status based on action
       let newStatus = job.status;
       if (actionType === 'start_job') newStatus = 'in_progress';
       if (actionType === 'finish_job') newStatus = 'completed';
 
-      await supabase
-        .from('jobs')
-        .update({ status: newStatus })
-        .eq('id', job.id);
+      await api.put(`/jobs/${job.id}`, { status: newStatus });
 
       // Refresh actions
       fetchJobActions();
@@ -108,11 +91,12 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
         description: actionMessages[actionType],
       });
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error processing job action:', error);
+      const errorMessage = error.response?.data?.message || "Failed to process action. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to process action. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -124,13 +108,10 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
       // Mock payment processing - replace with actual Stripe integration
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      await supabase
-        .from('jobs')
-        .update({ 
-          payment_status: 'paid',
-          paid_amount: job.total_cost 
-        })
-        .eq('id', job.id);
+      await api.put(`/jobs/${job.id}`, { 
+        payment_status: 'paid',
+        paid_amount: job.total_cost 
+      });
 
       onJobUpdate(job.id, { payment_status: 'paid', paid_amount: job.total_cost });
       
@@ -138,10 +119,11 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
         title: "Payment Processed",
         description: `$${job.total_cost} has been charged successfully`,
       });
-    } catch (error) {
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Unable to process payment. Please try again.";
       toast({
         title: "Payment Failed",
-        description: "Unable to process payment. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -155,10 +137,7 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
       // Mock invoice generation - replace with actual invoice service
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      await supabase
-        .from('jobs')
-        .update({ invoice_sent: true })
-        .eq('id', job.id);
+      await api.put(`/jobs/${job.id}`, { invoice_sent: true });
 
       onJobUpdate(job.id, { invoice_sent: true });
       
@@ -166,10 +145,11 @@ const JobDetailPanel: React.FC<JobDetailPanelProps> = ({ job, onClose, onJobUpda
         title: "Invoice Generated",
         description: "Invoice has been sent to customer via email and text",
       });
-    } catch (error) {
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.message || "Unable to generate invoice. Please try again.";
       toast({
         title: "Invoice Failed",
-        description: "Unable to generate invoice. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import * as turf from '@turf/turf';
 
 interface Job {

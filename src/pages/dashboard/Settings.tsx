@@ -7,9 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/lib/axios';
 import PrivacyPolicyModal from '@/components/compliance/PrivacyPolicyModal';
 import DataExportSection from '@/components/compliance/DataExportSection';
 import AccountDeletionSection from '@/components/compliance/AccountDeletionSection';
@@ -90,14 +90,8 @@ const Settings = () => {
     if (!user) return;
 
     try {
-      const { data, error } = await supabase
-        .from('user_consents')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('granted', true)
-        .in('consent_type', ['privacy_policy', 'terms_of_service', 'data_processing']);
-
-      if (error) throw error;
+      const response = await api.get('/profile/consents');
+      const data = response.data.data;
 
       // Check if user has all required consents
       const requiredConsents = ['privacy_policy', 'terms_of_service', 'data_processing'];
@@ -119,23 +113,8 @@ const Settings = () => {
     setLoading(true);
     
     try {
-      const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
-      if (authError || !authUser) {
-        console.error('Authentication error:', authError);
-        setLoading(false);
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', authUser.id)
-        .maybeSingle();
-
-      if (error) {
-        console.error('Supabase error:', error);
-        throw error;
-      }
+      const response = await api.get('/profile');
+      const data = response.data.data;
 
       if (data) {
         setProfile(data);
@@ -196,20 +175,17 @@ const Settings = () => {
       const fileExt = file.name.split('.').pop();
       const filePath = `${user.id}/logo_${Date.now()}.${fileExt}`;
 
-      // Upload to Supabase Storage
-      const { error: uploadError } = await supabase.storage
-        .from('business-assets')
-        .upload(filePath, file, {
-          cacheControl: '3600',
-          upsert: false
-        });
-
-      if (uploadError) throw uploadError;
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('business-assets')
-        .getPublicUrl(filePath);
+      // Upload to backend
+      const formData = new FormData();
+      formData.append('logo', file);
+      
+      const response = await api.post('/profile/upload-logo', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      const publicUrl = response.data.data.logo_url;
 
       // Update form data
       setFormData(prev => ({ ...prev, logo_url: publicUrl }));
@@ -235,15 +211,7 @@ const Settings = () => {
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .upsert({
-          user_id: user.id,
-          ...formData,
-          updated_at: new Date().toISOString()
-        });
-
-      if (error) throw error;
+      const response = await api.put('/profile', formData);
 
       toast({
         title: "Success",
@@ -252,11 +220,12 @@ const Settings = () => {
 
       // Refresh profile data
       fetchProfile();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving profile:', error);
+      const errorMessage = error.response?.data?.message || "Failed to save profile. Please try again.";
       toast({
         title: "Error",
-        description: "Failed to save profile. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

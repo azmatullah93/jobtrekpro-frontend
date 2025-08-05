@@ -14,7 +14,7 @@ import {
   Plus,
   X
 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 
 interface PriceBookItem {
   id: string;

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { supabase } from '@/integrations/supabase/client';
+import api from '@/lib/axios';
 import { useAuth } from '@/contexts/AuthContext';
 import { FileText, Clock, Eye, Edit, Trash2, Plus } from 'lucide-react';
 

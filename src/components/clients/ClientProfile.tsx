@@ -7,8 +7,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/lib/axios';
 import {
   User,
   Phone,
@@ -76,24 +76,14 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
       setLoading(true);
       
       // Fetch client details
-      const { data: clientData, error: clientError } = await supabase
-        .from('clients')
-        .select('*')
-        .eq('id', clientId)
-        .single();
-
-      if (clientError) throw clientError;
+      const clientResponse = await api.get(`/clients/${clientId}`);
+      const clientData = clientResponse.data.data;
       setClient(clientData);
       setEditForm(clientData);
 
       // Fetch client jobs
-      const { data: jobsData, error: jobsError } = await supabase
-        .from('jobs')
-        .select('*')
-        .eq('client_id', clientId)
-        .order('created_at', { ascending: false });
-
-      if (jobsError) throw jobsError;
+      const jobsResponse = await api.get(`/jobs?clientId=${clientId}`);
+      const jobsData = jobsResponse.data.data;
       setJobs(jobsData || []);
 
     } catch (error) {
@@ -110,12 +100,7 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
 
   const handleSaveClient = async () => {
     try {
-      const { error } = await supabase
-        .from('clients')
-        .update(editForm)
-        .eq('id', clientId);
-
-      if (error) throw error;
+      const response = await api.put(`/clients/${clientId}`, editForm);
 
       setClient({ ...client!, ...editForm });
       setEditing(false);
@@ -123,11 +108,12 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
         title: "Success",
         description: "Client information updated successfully",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating client:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to update client information';
       toast({
         title: "Error",
-        description: "Failed to update client information",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -138,12 +124,7 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
     
     try {
       const updatedTags = [...(client.tags || []), newTag.trim()];
-      const { error } = await supabase
-        .from('clients')
-        .update({ tags: updatedTags })
-        .eq('id', clientId);
-
-      if (error) throw error;
+      const response = await api.put(`/clients/${clientId}`, { tags: updatedTags });
 
       setClient({ ...client, tags: updatedTags });
       setNewTag('');
@@ -151,11 +132,12 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
         title: "Success",
         description: "Tag added successfully",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding tag:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to add tag';
       toast({
         title: "Error",
-        description: "Failed to add tag",
+        description: errorMessage,
         variant: "destructive",
       });
     }
@@ -166,23 +148,19 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
     
     try {
       const updatedTags = client.tags.filter(tag => tag !== tagToRemove);
-      const { error } = await supabase
-        .from('clients')
-        .update({ tags: updatedTags })
-        .eq('id', clientId);
-
-      if (error) throw error;
+      const response = await api.put(`/clients/${clientId}`, { tags: updatedTags });
 
       setClient({ ...client, tags: updatedTags });
       toast({
         title: "Success",
         description: "Tag removed successfully",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error removing tag:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to remove tag';
       toast({
         title: "Error",
-        description: "Failed to remove tag",
+        description: errorMessage,
         variant: "destructive",
       });
     }

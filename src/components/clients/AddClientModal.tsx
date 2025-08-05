@@ -5,9 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import api from '@/lib/axios';
 import { Plus, X, Save, User } from 'lucide-react';
 
 interface AddClientModalProps {
@@ -74,14 +74,7 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
 
     setLoading(true);
     try {
-      const { error } = await supabase
-        .from('clients')
-        .insert({
-          ...formData,
-          user_id: user?.id
-        });
-
-      if (error) throw error;
+      const response = await api.post('/clients', formData);
 
       toast({
         title: "Success",
@@ -91,11 +84,12 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
       resetForm();
       onOpenChange(false);
       onClientAdded();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding client:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to add client. Please try again.';
       toast({
         title: "Error",
-        description: "Failed to add client. Please try again.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
