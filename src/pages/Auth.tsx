@@ -1,41 +1,64 @@
 import React, { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, Briefcase } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { Briefcase, Loader2 } from 'lucide-react';
 
-const Auth = () => {
+type SignInForm = {
+  email: string;
+  password: string;
+};
+
+type SignUpForm = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  phone: string;
+  businessName?: string;
+  website?: string;
+  industry: string;
+  companySize: string;
+};
+
+const Auth: React.FC = () => {
   const { user, loading, signIn, signUp } = useAuth();
   const { toast } = useToast();
-  const [isLoading, setIsLoading] = useState(false);
-  const [signupData, setSignupData] = useState({
-    industry: '',
-    companySize: ''
-  });
   const navigate = useNavigate();
-  // Redirect if already authenticated
-  if (user && !loading) {
+
+  const [isLoading, setIsLoading] = useState(false);
+
+  // Redirect only if user exists AND is verified
+  if (user && !loading && user.emailVerified) {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsLoading(true);
+  /* ---------------- Sign In Form (react-hook-form) ---------------- */
+  const {
+    register: registerSignIn,
+    handleSubmit: handleSubmitSignIn,
+    formState: { errors: signInErrors },
+    reset: resetSignIn
+  } = useForm<SignInForm>({
+    defaultValues: { email: '', password: '' }
+  });
 
-    const formData = new FormData(e.currentTarget);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
+  const onSignIn = async (data: SignInForm) => {
+    setIsLoading(true);
+    const { email, password } = data;
 
     const { error } = await signIn(email, password);
 
     if (error) {
-      if (error.includes('verify your email')) {
+      if (typeof error === 'string' && error.toLowerCase().includes('verify your email')) {
         toast({
           title: "Email verification required",
           description: "Please check your email and click the verification link before signing in.",
@@ -53,34 +76,58 @@ const Auth = () => {
         title: "Sign in successful",
         description: "Welcome back!",
       });
+      resetSignIn();
     }
 
     setIsLoading(false);
   };
 
-  const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  /* ---------------- Sign Up Form (react-hook-form + Controller for Selects) ---------------- */
+  const {
+    register: registerSignUp,
+    handleSubmit: handleSubmitSignUp,
+    control,
+    formState: { errors: signUpErrors },
+    reset: resetSignUp
+  } = useForm<SignUpForm>({
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      password: '',
+      phone: '',
+      businessName: '',
+      website: '',
+      industry: '',
+      companySize: ''
+    }
+  });
+
+  const onSignUp = async (data: SignUpForm) => {
     setIsLoading(true);
 
-    const formData = new FormData(e.currentTarget);
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
-    const firstName = formData.get('firstName') as string;
-    const lastName = formData.get('lastName') as string;
-    const mobileNumber = formData.get('mobileNumber') as string;
-    const companyName = formData.get('companyName') as string;
-    const website = formData.get('website') as string;
+    const {
+      email,
+      password,
+      firstName,
+      lastName,
+      phone,
+      companySize,
+      industry,
+      businessName,
+      website
+    } = data;
 
     const { error } = await signUp(
       email,
       password,
       firstName,
       lastName,
-      mobileNumber,
-      signupData.companySize,
-      signupData.industry,
-      companyName,
-      website
+      phone,
+      companySize,
+      industry,
+      businessName || '',
+      website || ''
     );
 
     if (error) {
@@ -94,20 +141,12 @@ const Auth = () => {
         title: "Account created successfully",
         description: "Please check your email and verify your account to continue.",
       });
-      // Redirect to verification page
-      window.location.href = '/verify-email';
+      resetSignUp();
+      // Use react-router navigate (no window.location)
+      navigate('/verify-email', { replace: true });
     }
 
     setIsLoading(false);
-    console.log('redirecting to verify email');
-    navigate('/verify-email');
-  };
-
-  const handleSelectChange = (field: 'industry' | 'companySize', value: string) => {
-    setSignupData(prev => ({
-      ...prev,
-      [field]: value
-    }));
   };
 
   if (loading) {
@@ -132,6 +171,7 @@ const Auth = () => {
             Professional field service management platform
           </CardDescription>
         </CardHeader>
+
         <CardContent>
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2 glass">
@@ -139,30 +179,45 @@ const Auth = () => {
               <TabsTrigger value="signup" className="transition-smooth">Sign Up</TabsTrigger>
             </TabsList>
 
+            {/* ---------------- Sign In Tab ---------------- */}
             <TabsContent value="signin">
-              <form onSubmit={handleSignIn} className="space-y-6 mt-6">
+              <form onSubmit={handleSubmitSignIn(onSignIn)} className="space-y-6 mt-6">
                 <div className="space-y-2">
                   <Label htmlFor="signin-email" className="text-sm font-medium">Email</Label>
                   <Input
                     id="signin-email"
-                    name="email"
+                    {...registerSignIn('email', {
+                      required: 'Email is required',
+                      pattern: {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: 'Enter a valid email'
+                      }
+                    })}
                     type="email"
-                    placeholder="Enter your email"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
+                    placeholder="you@company.com"
+                    aria-invalid={!!signInErrors.email}
                   />
+                  {signInErrors.email && (
+                    <p className="text-xs text-destructive mt-1">{signInErrors.email.message}</p>
+                  )}
                 </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="signin-password" className="text-sm font-medium">Password</Label>
                   <Input
                     id="signin-password"
-                    name="password"
+                    {...registerSignIn('password', {
+                      required: 'Password is required'
+                    })}
                     type="password"
                     placeholder="Enter your password"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
+                    aria-invalid={!!signInErrors.password}
                   />
+                  {signInErrors.password && (
+                    <p className="text-xs text-destructive mt-1">{signInErrors.password.message}</p>
+                  )}
                 </div>
+
                 <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Sign In
@@ -170,30 +225,30 @@ const Auth = () => {
               </form>
             </TabsContent>
 
+            {/* ---------------- Sign Up Tab ---------------- */}
             <TabsContent value="signup">
-              <form onSubmit={handleSignUp} className="space-y-4 mt-6">
+              <form onSubmit={handleSubmitSignUp(onSignUp)} className="space-y-4 mt-6">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-firstname" className="text-sm font-medium">First Name</Label>
                     <Input
                       id="signup-firstname"
-                      name="firstName"
-                      type="text"
-                      placeholder="First name"
-                      className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                      required
+                      {...registerSignUp('firstName', { required: 'First name is required' })}
+                      placeholder="John"
+                      aria-invalid={!!signUpErrors.firstName}
                     />
+                    {signUpErrors.firstName && <p className="text-xs text-destructive mt-1">{signUpErrors.firstName.message}</p>}
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="signup-lastname" className="text-sm font-medium">Last Name</Label>
                     <Input
                       id="signup-lastname"
-                      name="lastName"
-                      type="text"
-                      placeholder="Last name"
-                      className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                      required
+                      {...registerSignUp('lastName', { required: 'Last name is required' })}
+                      placeholder="Doe"
+                      aria-invalid={!!signUpErrors.lastName}
                     />
+                    {signUpErrors.lastName && <p className="text-xs text-destructive mt-1">{signUpErrors.lastName.message}</p>}
                   </div>
                 </div>
 
@@ -201,58 +256,93 @@ const Auth = () => {
                   <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
                   <Input
                     id="signup-email"
-                    name="email"
-                    type="email"
-                    placeholder="Enter your email"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
+                    {...registerSignUp('email', {
+                      required: 'Email is required',
+                      pattern: {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: 'Enter a valid email'
+                      }
+                    })}
+                    placeholder="you@company.com"
+                    aria-invalid={!!signUpErrors.email}
                   />
+                  {signUpErrors.email && <p className="text-xs text-destructive mt-1">{signUpErrors.email.message}</p>}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
                   <Input
                     id="signup-password"
-                    name="password"
+                    {...registerSignUp('password', {
+                      required: 'Password is required',
+                      minLength: { value: 6, message: 'Password must be at least 6 characters' }
+                    })}
                     type="password"
                     placeholder="Create a password (min 6 characters)"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
-                    minLength={6}
+                    aria-invalid={!!signUpErrors.password}
                   />
+                  {signUpErrors.password && <p className="text-xs text-destructive mt-1">{signUpErrors.password.message}</p>}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="signup-mobile" className="text-sm font-medium">Mobile Number</Label>
+                  <Label htmlFor="signup-mobile" className="text-sm font-medium">
+                    Mobile Number
+                  </Label>
                   <Input
                     id="signup-mobile"
-                    name="mobileNumber"
+                    {...registerSignUp('phone', {
+                      required: 'Mobile number is required',
+                      pattern: {
+                        value: /^[0-9]{6,20}$/,
+                        message: 'Enter a valid phone number (digits only)'
+                      }
+                    })}
                     type="tel"
-                    placeholder="Enter your mobile number"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
-                    required
+                    placeholder="Enter your phone number"
+                    aria-invalid={!!signUpErrors.phone}
+                    onInput={(e) => {
+                      const target = e.target as HTMLInputElement;
+                      target.value = target.value.replace(/\D/g, ''); // remove anything not 0-9
+                    }}
                   />
+                  {signUpErrors.phone && (
+                    <p className="text-xs text-destructive mt-1">
+                      {signUpErrors.phone.message}
+                    </p>
+                  )}
                 </div>
 
+
                 <div className="space-y-2">
-                  <Label htmlFor="signup-company" className="text-sm font-medium">Company Name</Label>
+                  <Label htmlFor="signup-company" className="text-sm font-medium">
+                    Company Name
+                  </Label>
                   <Input
                     id="signup-company"
-                    name="companyName"
-                    type="text"
                     placeholder="Enter your company name"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                    {...registerSignUp("businessName", {
+                      required: "Company Name is required"
+                    })}
                   />
+                  {signUpErrors.businessName && (
+                    <p className="text-xs text-destructive mt-1">{signUpErrors.businessName.message}</p>
+                  )}
                 </div>
+
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-industry" className="text-sm font-medium">Industry</Label>
-                    <Select value={signupData.industry} onValueChange={(value) => handleSelectChange('industry', value)} required>
-                      <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
-                        <SelectValue placeholder="Select industry" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white border-primary/20">
+                    <Controller
+                      control={control}
+                      name="industry"
+                      rules={{ required: 'Industry is required' }}
+                      render={({ field }) => (
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select industry" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white border-primary/20">
                             <SelectItem value="air-duct-cleaning" className="focus:bg-primary">Air Duct Cleaning</SelectItem>
                             <SelectItem value="appliances" className="focus:bg-primary">Appliances</SelectItem>
                             <SelectItem value="automotive" className="focus:bg-primary">Automotive</SelectItem>
@@ -269,22 +359,33 @@ const Auth = () => {
                             <SelectItem value="window-exterior-cleaning" className="focus:bg-primary">Window & Exterior Cleaning</SelectItem>
                             <SelectItem value="other" className="focus:bg-primary">Other</SelectItem>
                           </SelectContent>
-                    </Select>
+                        </Select>
+                      )}
+                    />
+                    {signUpErrors.industry && <p className="text-xs text-destructive mt-1">{signUpErrors.industry.message}</p>}
                   </div>
 
                   <div className="space-y-2">
                     <Label htmlFor="signup-size" className="text-sm font-medium">Company Size</Label>
-                    <Select value={signupData.companySize} onValueChange={(value) => handleSelectChange('companySize', value)} required>
-                      <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
-                        <SelectValue placeholder="Select size" />
-                      </SelectTrigger>
-                      <SelectContent className="bg-white border-primary/20">
+                    <Controller
+                      control={control}
+                      name="companySize"
+                      rules={{ required: 'Company size is required' }}
+                      render={({ field }) => (
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
+                            <SelectValue placeholder="Select size" />
+                          </SelectTrigger>
+                          <SelectContent className="bg-white border-primary/20">
                             <SelectItem value="1" className="focus:bg-primary">Owner operator</SelectItem>
                             <SelectItem value="2-5" className="focus:bg-primary">2-5 employees</SelectItem>
                             <SelectItem value="6-10" className="focus:bg-primary">6-10 employees</SelectItem>
                             <SelectItem value="11+" className="focus:bg-primary">11+ employees</SelectItem>
                           </SelectContent>
-                    </Select>
+                        </Select>
+                      )}
+                    />
+                    {signUpErrors.companySize && <p className="text-xs text-destructive mt-1">{signUpErrors.companySize.message}</p>}
                   </div>
                 </div>
 
@@ -292,11 +393,17 @@ const Auth = () => {
                   <Label htmlFor="signup-website" className="text-sm font-medium">Website (Optional)</Label>
                   <Input
                     id="signup-website"
-                    name="website"
-                    type="url"
-                    placeholder="https://yourcompany.com"
-                    className="glass border-primary/20 focus:shadow-glow transition-smooth"
+                    {...registerSignUp('website', {
+                      required: false,
+                      pattern: {
+                        // optional but if present must be a valid URL format (simple check)
+                        value: /^(https?:\/\/)?([\w-]+\.)+[\w-]+(\/[\w-./?%&=]*)?$/i,
+                        message: 'Enter a valid url (include http:// or https:// if possible)'
+                      }
+                    })}
+                    placeholder="https://yourcompany.com (optional)"
                   />
+                  {signUpErrors.website && <p className="text-xs text-destructive mt-1">{signUpErrors.website.message}</p>}
                 </div>
 
                 <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
