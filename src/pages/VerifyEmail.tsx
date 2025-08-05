@@ -120,11 +120,11 @@ const VerifyEmail = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center justify-center gap-2">
             <Mail className="h-6 w-6" />
             Verify Your Email
           </CardTitle>
-          <CardDescription>
+          <CardDescription className='text-center'>
             Please verify your email address to access the dashboard
           </CardDescription>
         </CardHeader>
@@ -138,7 +138,9 @@ const VerifyEmail = () => {
             <p className="text-sm text-muted-foreground">
               Click the link in the email to verify your account. If you don't see the email, check your spam folder.
             </p>
-            <Button onClick={() => navigate('/')} variant="outline">
+            <Button 
+          
+            onClick={() => navigate('/auth')} variant="default">
               Back to Login
             </Button>
           </div>
