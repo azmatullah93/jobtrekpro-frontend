@@ -192,13 +192,13 @@ const Dashboard = () => {
   return (
     <div className="space-y-8">
       {/* Hero Section */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-primary p-8 text-white shadow-xl-custom">
-        <div className="absolute inset-0 bg-black/10"></div>
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-primary p-8 text-muted-foreground">
+        <div className="absolute inset-0 bg-gray-100"></div>
         <div className="relative z-10">
-          <h2 className="text-4xl font-bold tracking-tight mb-2">
+          <h2 className="text-4xl font-bold tracking-tight  mb-2">
             Welcome back! 👋
           </h2>
-          <p className="text-white/90 text-lg">
+          <p className="text-muted-foreground text-lg">
             Here's an overview of your business performance today.
           </p>
         </div>
@@ -210,7 +210,7 @@ const Dashboard = () => {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         {statCards.map((stat, index) => (
           <Card key={stat.title} className="card-hover group relative overflow-hidden border-0 shadow-card">
-            <div className="absolute inset-0 bg-gradient-card opacity-50"></div>
+            <div className="absolute inset-0 bg-gray-200 opacity-50"></div>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {stat.title}
@@ -239,8 +239,6 @@ const Dashboard = () => {
           </Card>
         ))}
       </div>
-
-      {/* Enhanced Job Cards */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="card-hover border-0 shadow-card">
           <CardHeader className="bg-gradient-accent rounded-t-lg">
@@ -319,8 +317,6 @@ const Dashboard = () => {
             )}
           </CardContent>
         </Card>
-
-        {/* Enhanced Upcoming Jobs */}
         <Card className="card-hover border-0 shadow-card">
           <CardHeader className="bg-gradient-accent rounded-t-lg">
             <CardTitle className="flex items-center gap-2 text-foreground">
