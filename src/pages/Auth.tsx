@@ -33,7 +33,7 @@ const Auth = () => {
     const password = formData.get('password') as string;
 
     const { error } = await signIn(email, password);
-    
+
     if (error) {
       if (error.includes('verify your email')) {
         toast({
@@ -54,7 +54,7 @@ const Auth = () => {
         description: "Welcome back!",
       });
     }
-    
+
     setIsLoading(false);
   };
 
@@ -72,17 +72,17 @@ const Auth = () => {
     const website = formData.get('website') as string;
 
     const { error } = await signUp(
-      email, 
-      password, 
-      firstName, 
-      lastName, 
-      mobileNumber, 
-      signupData.companySize, 
-      signupData.industry, 
-      companyName, 
+      email,
+      password,
+      firstName,
+      lastName,
+      mobileNumber,
+      signupData.companySize,
+      signupData.industry,
+      companyName,
       website
     );
-    
+
     if (error) {
       toast({
         title: "Sign up failed",
@@ -97,7 +97,7 @@ const Auth = () => {
       // Redirect to verification page
       window.location.href = '/verify-email';
     }
-    
+
     setIsLoading(false);
     console.log('redirecting to verify email');
     navigate('/verify-email');
@@ -138,7 +138,7 @@ const Auth = () => {
               <TabsTrigger value="signin" className="transition-smooth">Sign In</TabsTrigger>
               <TabsTrigger value="signup" className="transition-smooth">Sign Up</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-6 mt-6">
                 <div className="space-y-2">
@@ -169,7 +169,7 @@ const Auth = () => {
                 </Button>
               </form>
             </TabsContent>
-            
+
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4 mt-6">
                 <div className="grid grid-cols-2 gap-4">
@@ -196,7 +196,7 @@ const Auth = () => {
                     />
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
                   <Input
@@ -208,7 +208,7 @@ const Auth = () => {
                     required
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-password" className="text-sm font-medium">Password</Label>
                   <Input
@@ -221,7 +221,7 @@ const Auth = () => {
                     minLength={6}
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-mobile" className="text-sm font-medium">Mobile Number</Label>
                   <Input
@@ -233,7 +233,7 @@ const Auth = () => {
                     required
                   />
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-company" className="text-sm font-medium">Company Name</Label>
                   <Input
@@ -244,7 +244,7 @@ const Auth = () => {
                     className="glass border-primary/20 focus:shadow-glow transition-smooth"
                   />
                 </div>
-                
+
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-industry" className="text-sm font-medium">Industry</Label>
@@ -265,7 +265,7 @@ const Auth = () => {
                       </SelectContent>
                     </Select>
                   </div>
-                  
+
                   <div className="space-y-2">
                     <Label htmlFor="signup-size" className="text-sm font-medium">Company Size</Label>
                     <Select value={signupData.companySize} onValueChange={(value) => handleSelectChange('companySize', value)} required>
@@ -283,7 +283,7 @@ const Auth = () => {
                     </Select>
                   </div>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="signup-website" className="text-sm font-medium">Website (Optional)</Label>
                   <Input
@@ -294,7 +294,7 @@ const Auth = () => {
                     className="glass border-primary/20 focus:shadow-glow transition-smooth"
                   />
                 </div>
-                
+
                 <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Create Account

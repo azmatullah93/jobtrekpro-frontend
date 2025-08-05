@@ -138,7 +138,7 @@ const VerifyEmail = () => {
             <p className="text-sm text-muted-foreground">
               Click the link in the email to verify your account. If you don't see the email, check your spam folder.
             </p>
-            <Button onClick={() => navigate('/auth')} variant="outline">
+            <Button onClick={() => navigate('/')} variant="outline">
               Back to Login
             </Button>
           </div>
