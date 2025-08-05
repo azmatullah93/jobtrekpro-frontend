@@ -252,17 +252,23 @@ const Auth = () => {
                       <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
                         <SelectValue placeholder="Select industry" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="construction">Construction</SelectItem>
-                        <SelectItem value="plumbing">Plumbing</SelectItem>
-                        <SelectItem value="electrical">Electrical</SelectItem>
-                        <SelectItem value="hvac">HVAC</SelectItem>
-                        <SelectItem value="landscaping">Landscaping</SelectItem>
-                        <SelectItem value="cleaning">Cleaning</SelectItem>
-                        <SelectItem value="security">Security</SelectItem>
-                        <SelectItem value="maintenance">Maintenance</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
+                      <SelectContent className="bg-white border-primary/20">
+                            <SelectItem value="air-duct-cleaning" className="focus:bg-primary">Air Duct Cleaning</SelectItem>
+                            <SelectItem value="appliances" className="focus:bg-primary">Appliances</SelectItem>
+                            <SelectItem value="automotive" className="focus:bg-primary">Automotive</SelectItem>
+                            <SelectItem value="carpet-cleaning" className="focus:bg-primary">Carpet Cleaning</SelectItem>
+                            <SelectItem value="electrical" className="focus:bg-primary">Electrical</SelectItem>
+                            <SelectItem value="garage" className="focus:bg-primary">Garage</SelectItem>
+                            <SelectItem value="general-contractor" className="focus:bg-primary">General Contractor</SelectItem>
+                            <SelectItem value="handyman" className="focus:bg-primary">Handyman</SelectItem>
+                            <SelectItem value="heating-air-conditioning" className="focus:bg-primary">Heating & Air Conditioning</SelectItem>
+                            <SelectItem value="home-cleaning" className="focus:bg-primary">Home Cleaning</SelectItem>
+                            <SelectItem value="landscaping-lawn" className="focus:bg-primary">Landscaping & Lawn</SelectItem>
+                            <SelectItem value="pest-control" className="focus:bg-primary">Pest Control</SelectItem>
+                            <SelectItem value="plumbing" className="focus:bg-primary">Plumbing</SelectItem>
+                            <SelectItem value="window-exterior-cleaning" className="focus:bg-primary">Window & Exterior Cleaning</SelectItem>
+                            <SelectItem value="other" className="focus:bg-primary">Other</SelectItem>
+                          </SelectContent>
                     </Select>
                   </div>
 
@@ -272,14 +278,12 @@ const Auth = () => {
                       <SelectTrigger className="glass border-primary/20 focus:shadow-glow transition-smooth">
                         <SelectValue placeholder="Select size" />
                       </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="1-5">1-5 employees</SelectItem>
-                        <SelectItem value="6-10">6-10 employees</SelectItem>
-                        <SelectItem value="11-25">11-25 employees</SelectItem>
-                        <SelectItem value="26-50">26-50 employees</SelectItem>
-                        <SelectItem value="51-100">51-100 employees</SelectItem>
-                        <SelectItem value="100+">100+ employees</SelectItem>
-                      </SelectContent>
+                      <SelectContent className="bg-white border-primary/20">
+                            <SelectItem value="1" className="focus:bg-primary">Owner operator</SelectItem>
+                            <SelectItem value="2-5" className="focus:bg-primary">2-5 employees</SelectItem>
+                            <SelectItem value="6-10" className="focus:bg-primary">6-10 employees</SelectItem>
+                            <SelectItem value="11+" className="focus:bg-primary">11+ employees</SelectItem>
+                          </SelectContent>
                     </Select>
                   </div>
                 </div>
