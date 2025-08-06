@@ -218,6 +218,17 @@ const Auth: React.FC = () => {
                   )}
                 </div>
 
+                <div className="text-right">
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="text-sm text-primary hover:underline p-0 h-auto"
+                    onClick={() => navigate('/forgot-password')}
+                  >
+                    Forgot Password?
+                  </Button>
+                </div>
+
                 <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Sign In
