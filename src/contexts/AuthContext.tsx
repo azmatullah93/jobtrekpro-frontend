@@ -42,15 +42,18 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const storedUser = localStorage.getItem("user");
       const storedToken = localStorage.getItem("token");
-      
+
       if (storedUser && storedUser !== "null" && storedUser !== "undefined") {
         const userData = JSON.parse(storedUser);
-        setUser(userData);
-        
-        // If user is verified but no token, they need to log in again
-        if (userData.emailVerified && !storedToken) {
-          // Keep user data but don't consider them fully authenticated
-          console.log("User verified but no token - needs to log in");
+
+        // Only set user if they are verified AND have a token
+        if (userData.emailVerified && storedToken) {
+          setUser(userData);
+        } else {
+          // Clear invalid/incomplete auth state
+          localStorage.removeItem("user");
+          localStorage.removeItem("token");
+          setUser(null);
         }
       }
     } catch (error) {
@@ -58,6 +61,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Clear invalid data
       localStorage.removeItem("user");
       localStorage.removeItem("token");
+      setUser(null);
     } finally {
       setLoading(false);
     }
@@ -68,19 +72,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const res = await axios.post("/auth/login", { email, password });
       const userData = res.data.data.user;
       const accessToken = res.data.data.token;
-      
-      // If email is not verified, don't store token
+
+      // Check if email is verified
       if (!userData.emailVerified) {
+        // Store user data but not token for unverified users
         setUser(userData);
         localStorage.setItem("user", JSON.stringify(userData));
+        localStorage.removeItem("token"); // Ensure no token is stored
         return { error: "Please verify your email address before logging in." };
       }
-      
-      setUser(userData);
+
+      // User is verified, store both user and token
       localStorage.setItem("user", JSON.stringify(userData));
       localStorage.setItem("token", accessToken);
+
+      // Set user state AFTER storing in localStorage to ensure consistency
+      setUser(userData);
+
       return { error: null };
     } catch (error: any) {
+      console.error("Sign in error:", error);
       const errorMessage = error.response?.data?.message || error.response?.data || error.message;
       return { error: errorMessage };
     }
@@ -98,7 +109,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     website?: string
   ) => {
     try {
-      console.log("i am calling the signUp function");
+      console.log("Calling signUp function");
       const res = await axios.post("/auth/signup", {
         email,
         password,
@@ -110,16 +121,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         industry,
         website
       });
-      
-      // Store user data but NOT the token (user needs to verify email first)
+
       const userData = res.data.data.user;
-      
+
+      // For signup, store user data but not token (needs email verification)
       setUser(userData);
       localStorage.setItem("user", JSON.stringify(userData));
-      // Don't store token until email is verified
-      
+      localStorage.removeItem("token"); // Ensure no token is stored for unverified users
+
       return { error: null };
     } catch (error: any) {
+      console.error("Sign up error:", error);
       const errorMessage = error.response?.data?.message || error.response?.data || error.message;
       return { error: errorMessage };
     }
@@ -127,10 +139,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     try {
-      await axios.post("/auth/logout");
+      const token = localStorage.getItem("token");
+      if (token) {
+        // Include auth header for logout request
+        await axios.post("/auth/logout", {}, {
+          headers: {
+            Authorization: `Bearer ${token}`
+          }
+        });
+      }
     } catch (error) {
       console.error("Logout error:", error);
+      // Continue with logout even if API call fails
     } finally {
+      // Always clear local state and storage
       setUser(null);
       localStorage.removeItem("user");
       localStorage.removeItem("token");

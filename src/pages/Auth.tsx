@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
 
@@ -36,8 +36,15 @@ const Auth: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Redirect only if user exists AND is verified
-  if (user && !loading && user.emailVerified) {
+  // Handle redirect when user state changes
+  useEffect(() => {
+    if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [user, loading, navigate]);
+
+  // Only redirect if user exists AND is verified AND has token
+  if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -55,31 +62,42 @@ const Auth: React.FC = () => {
     setIsLoading(true);
     const { email, password } = data;
 
-    const { error } = await signIn(email, password);
+    try {
+      const { error } = await signIn(email, password);
 
-    if (error) {
-      if (typeof error === 'string' && error.toLowerCase().includes('verify your email')) {
-        toast({
-          title: "Email verification required",
-          description: "Please check your email and click the verification link before signing in.",
-          variant: "destructive",
-        });
+      if (error) {
+        if (typeof error === 'string' && error.toLowerCase().includes('verify your email')) {
+          toast({
+            title: "Email verification required",
+            description: "Please check your email and click the verification link before signing in.",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Sign in failed",
+            description: typeof error === 'string' ? error : error.message || 'Sign in failed',
+            variant: "destructive",
+          });
+        }
       } else {
         toast({
-          title: "Sign in failed",
-          description: typeof error === 'string' ? error : error.message || 'Sign in failed',
-          variant: "destructive",
+          title: "Sign in successful",
+          description: "Welcome back!",
         });
+        resetSignIn();
+        // Explicitly navigate to dashboard on successful login
+        navigate('/dashboard', { replace: true });
       }
-    } else {
+    } catch (err) {
+      console.error("Unexpected error during sign in:", err);
       toast({
-        title: "Sign in successful",
-        description: "Welcome back!",
+        title: "Sign in failed",
+        description: "An unexpected error occurred. Please try again.",
+        variant: "destructive",
       });
-      resetSignIn();
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   /* ---------------- Sign Up Form (react-hook-form + Controller for Selects) ---------------- */
@@ -106,47 +124,55 @@ const Auth: React.FC = () => {
   const onSignUp = async (data: SignUpForm) => {
     setIsLoading(true);
 
-    const {
-      email,
-      password,
-      firstName,
-      lastName,
-      phone,
-      companySize,
-      industry,
-      businessName,
-      website
-    } = data;
+    try {
+      const {
+        email,
+        password,
+        firstName,
+        lastName,
+        phone,
+        companySize,
+        industry,
+        businessName,
+        website
+      } = data;
 
-    const { error } = await signUp(
-      email,
-      password,
-      firstName,
-      lastName,
-      phone,
-      companySize,
-      industry,
-      businessName || '',
-      website || ''
-    );
+      const { error } = await signUp(
+        email,
+        password,
+        firstName,
+        lastName,
+        phone,
+        companySize,
+        industry,
+        businessName || '',
+        website || ''
+      );
 
-    if (error) {
+      if (error) {
+        toast({
+          title: "Sign up failed",
+          description: typeof error === 'string' ? error : error.message || 'Sign up failed',
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Account created successfully",
+          description: "Please check your email and verify your account to continue.",
+        });
+        resetSignUp();
+        navigate('/verify-email', { replace: true });
+      }
+    } catch (err) {
+      console.error("Unexpected error during sign up:", err);
       toast({
         title: "Sign up failed",
-        description: typeof error === 'string' ? error : error.message || 'Sign up failed',
+        description: "An unexpected error occurred. Please try again.",
         variant: "destructive",
       });
-    } else {
-      toast({
-        title: "Account created successfully",
-        description: "Please check your email and verify your account to continue.",
-      });
-      resetSignUp();
-      // Use react-router navigate (no window.location)
-      navigate('/verify-email', { replace: true });
+    } finally {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   };
 
   if (loading) {
@@ -156,6 +182,9 @@ const Auth: React.FC = () => {
       </div>
     );
   }
+
+  // Show verification message if user exists but is not verified
+  const showVerificationMessage = user && !user.emailVerified;
 
   return (
     <div className="min-h-screen flex items-center justify-center gradient-hero p-4">
@@ -173,6 +202,16 @@ const Auth: React.FC = () => {
         </CardHeader>
 
         <CardContent>
+          {showVerificationMessage && (
+            <div className="mb-6 p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
+              <h3 className="font-semibold text-yellow-800">Email Verification Required</h3>
+              <p className="text-sm text-yellow-700 mt-1">
+                We've sent a verification email to <strong>{user.email}</strong>.
+                Please check your email and click the verification link to activate your account.
+              </p>
+            </div>
+          )}
+
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2 glass">
               <TabsTrigger value="signin" className="transition-smooth">Sign In</TabsTrigger>
@@ -196,6 +235,7 @@ const Auth: React.FC = () => {
                     type="email"
                     placeholder="you@company.com"
                     aria-invalid={!!signInErrors.email}
+                    defaultValue={user?.email || ''} // Pre-populate with user email if exists
                   />
                   {signInErrors.email && (
                     <p className="text-xs text-destructive mt-1">{signInErrors.email.message}</p>
@@ -229,7 +269,11 @@ const Auth: React.FC = () => {
                   </Button>
                 </div>
 
-                <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
+                <Button
+                  type="submit"
+                  className="w-full gradient-primary border-0 hover-lift shadow-glow"
+                  disabled={isLoading}
+                >
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Sign In
                 </Button>
@@ -417,7 +461,11 @@ const Auth: React.FC = () => {
                   {signUpErrors.website && <p className="text-xs text-destructive mt-1">{signUpErrors.website.message}</p>}
                 </div>
 
-                <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
+                <Button
+                  type="submit"
+                  className="w-full gradient-primary border-0 hover-lift shadow-glow"
+                  disabled={isLoading}
+                >
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Create Account
                 </Button>
