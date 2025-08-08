@@ -29,6 +29,7 @@ import {
   Shield,
   Loader2
 } from 'lucide-react';
+import axios from 'axios';
 
 interface UserProfile {
   id: string;
@@ -76,7 +77,14 @@ const Settings = () => {
     license_number: '',
     logo_url: ''
   });
-
+async function getProfile() {
+  try {
+    const response = await axios.get('/api/profile');
+    console.log('Profile data:', response.data);
+  } catch (error) {
+    console.error('Error fetching profile:', error.response?.data || error.message);
+  }
+}
   useEffect(() => {
     if (!authLoading && user) {
       fetchProfile();

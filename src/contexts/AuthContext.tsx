@@ -110,7 +110,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   ) => {
     try {
       console.log("Calling signUp function");
-      const res = await axios.post("/auth/signup", {
+      const res = await axios.post("/profile", {
         email,
         password,
         firstName,

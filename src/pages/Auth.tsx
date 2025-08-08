@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router-dom';
-
+import { GoogleLogin } from "@react-oauth/google";
+import { jwtDecode } from "jwt-decode";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Briefcase, Loader2 } from 'lucide-react';
+import axios from 'axios';
 
 type SignInForm = {
   email: string;
@@ -211,6 +213,58 @@ const Auth: React.FC = () => {
               </p>
             </div>
           )}
+          <GoogleLogin
+            onSuccess={async (credentialResponse) => {
+              if (credentialResponse.credential) {
+                setIsLoading(true);
+
+                                try {
+                  const { data } = await axios.post(
+                    "http://localhost:3000/api/auth/google",
+                    { token: credentialResponse.credential },
+                    { headers: { "Content-Type": "application/json" } }
+                  );
+
+                  if (data.success) {
+                    // Store both token and user data like regular login
+                    localStorage.setItem("token", data.data.token);
+                    localStorage.setItem("user", JSON.stringify(data.data.user));
+                    
+                    toast({
+                      title: "Sign in successful",
+                      description: "Welcome back!",
+                    });
+                    
+                    // Force page reload to update AuthContext
+                    window.location.href = "/dashboard";
+                  } else {
+                    toast({
+                      title: "Sign in failed",
+                      description:
+                        data.message || "Failed to sign in with Google",
+                      variant: "destructive",
+                    });
+                  }
+                } catch (error) {
+                  console.error("Google auth error:", error);
+                  toast({
+                    title: "Sign in failed",
+                    description: "An unexpected error occurred",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setIsLoading(false);
+                }
+              }
+            }}
+            onError={() => {
+              toast({
+                title: "Sign in failed",
+                description: "Google sign in failed",
+                variant: "destructive",
+              });
+            }}
+          />
 
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2 glass">

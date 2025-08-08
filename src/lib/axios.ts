@@ -5,15 +5,15 @@ const api = axios.create({
   baseURL: "http://localhost:3000/api", // Updated to include /api prefix
   withCredentials: true, // send cookies if your backend uses sessions
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    "Content-Type": "application/json",
+    Accept: "application/json",
   },
 });
 
 // Add request interceptor to handle auth tokens
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -30,8 +30,8 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       // Handle unauthorized access
-      localStorage.removeItem('token');
-      window.location.href = '/auth';
+      localStorage.removeItem("token");
+      window.location.href = "/auth";
     }
     return Promise.reject(error);
   }
