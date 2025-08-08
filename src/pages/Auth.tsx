@@ -1,18 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { GoogleLogin } from "@react-oauth/google";
-import { jwtDecode } from "jwt-decode";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { Briefcase, Loader2 } from 'lucide-react';
+import { GoogleLogin } from "@react-oauth/google";
 import axios from 'axios';
+import { Briefcase, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 type SignInForm = {
   email: string;
@@ -20,15 +18,15 @@ type SignInForm = {
 };
 
 type SignUpForm = {
-  firstName: string;
-  lastName: string;
+  // firstName: string;
+  // lastName: string;
   email: string;
   password: string;
-  phone: string;
-  businessName?: string;
-  website?: string;
-  industry: string;
-  companySize: string;
+  // phone: string;
+  // businessName?: string;
+  // website?: string;
+  // industry: string;
+  // companySize: string;
 };
 
 const Auth: React.FC = () => {
@@ -38,16 +36,47 @@ const Auth: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(false);
 
-  // Handle redirect when user state changes
+    // Handle redirect when user state changes
   useEffect(() => {
-    if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
-      navigate('/dashboard', { replace: true });
+    if (user && !loading && user.emailVerified) {
+      const token = localStorage.getItem("token");
+      
+      if (token) {
+        // Check if onboarding is required using profile API
+        const checkOnboardingStatus = async () => {
+          try {
+            const response = await axios.get("/profile", {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            const profile = response.data.data.profile;
+            
+            // Check if profile exists and has required fields
+            if (profile && profile.first_name && profile.last_name && profile.business_name && 
+                profile.phone && profile.company_size && profile.industry) {
+              navigate('/dashboard', { replace: true });
+            } else {
+              navigate('/onboarding', { replace: true });
+            }
+          } catch (error) {
+            console.error("Error checking profile status:", error);
+            navigate('/onboarding', { replace: true });
+          }
+        };
+        checkOnboardingStatus();
+      } else {
+        // No token but verified - redirect to onboarding
+        navigate('/onboarding', { replace: true });
+      }
     }
   }, [user, loading, navigate]);
 
-  // Only redirect if user exists AND is verified AND has token
-  if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
-    return <Navigate to="/dashboard" replace />;
+  // Don't show auth page if user is verified - let the useEffect handle redirect
+  if (user && !loading && user.emailVerified) {
+    return (
+      <div className="min-h-screen flex items-center justify-center gradient-hero">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
   }
 
   /* ---------------- Sign In Form (react-hook-form) ---------------- */
@@ -87,8 +116,27 @@ const Auth: React.FC = () => {
           description: "Welcome back!",
         });
         resetSignIn();
-        // Explicitly navigate to dashboard on successful login
-        navigate('/dashboard', { replace: true });
+                 // Check if onboarding is required and redirect accordingly
+         const token = localStorage.getItem("token");
+         if (token) {
+           try {
+             const response = await axios.get("/profile", {
+               headers: { Authorization: `Bearer ${token}` }
+             });
+             const profile = response.data.data.profile;
+             
+             // Check if profile exists and has required fields
+             if (profile && profile.first_name && profile.last_name && profile.business_name && 
+                 profile.phone && profile.company_size && profile.industry) {
+               navigate('/dashboard', { replace: true });
+             } else {
+               navigate('/onboarding', { replace: true });
+             }
+           } catch (error) {
+             console.error("Error checking profile status:", error);
+             navigate('/onboarding', { replace: true });
+           }
+         }
       }
     } catch (err) {
       console.error("Unexpected error during sign in:", err);
@@ -111,15 +159,15 @@ const Auth: React.FC = () => {
     reset: resetSignUp
   } = useForm<SignUpForm>({
     defaultValues: {
-      firstName: '',
-      lastName: '',
+      // firstName: '',
+      // lastName: '',
       email: '',
       password: '',
-      phone: '',
-      businessName: '',
-      website: '',
-      industry: '',
-      companySize: ''
+      // phone: '',
+      // businessName: '',
+      // website: '',
+      // industry: '',
+      // companySize: ''
     }
   });
 
@@ -130,25 +178,25 @@ const Auth: React.FC = () => {
       const {
         email,
         password,
-        firstName,
-        lastName,
-        phone,
-        companySize,
-        industry,
-        businessName,
-        website
+        // firstName,
+        // lastName,
+        // phone,
+        // companySize,
+        // industry,
+        // businessName,
+        // website
       } = data;
 
       const { error } = await signUp(
         email,
         password,
-        firstName,
-        lastName,
-        phone,
-        companySize,
-        industry,
-        businessName || '',
-        website || ''
+        // firstName,
+        // lastName,
+        // phone,
+        // companySize,
+        // industry,
+        // businessName || '',
+        // website || ''
       );
 
       if (error) {
@@ -218,7 +266,7 @@ const Auth: React.FC = () => {
               if (credentialResponse.credential) {
                 setIsLoading(true);
 
-                                try {
+                try {
                   const { data } = await axios.post(
                     "http://localhost:3000/api/auth/google",
                     { token: credentialResponse.credential },
@@ -229,12 +277,12 @@ const Auth: React.FC = () => {
                     // Store both token and user data like regular login
                     localStorage.setItem("token", data.data.token);
                     localStorage.setItem("user", JSON.stringify(data.data.user));
-                    
+
                     toast({
                       title: "Sign in successful",
                       description: "Welcome back!",
                     });
-                    
+
                     // Force page reload to update AuthContext
                     window.location.href = "/dashboard";
                   } else {
@@ -337,7 +385,7 @@ const Auth: React.FC = () => {
             {/* ---------------- Sign Up Tab ---------------- */}
             <TabsContent value="signup">
               <form onSubmit={handleSubmitSignUp(onSignUp)} className="space-y-4 mt-6">
-                <div className="grid grid-cols-2 gap-4">
+                {/* <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-firstname" className="text-sm font-medium">First Name</Label>
                     <Input
@@ -359,7 +407,7 @@ const Auth: React.FC = () => {
                     />
                     {signUpErrors.lastName && <p className="text-xs text-destructive mt-1">{signUpErrors.lastName.message}</p>}
                   </div>
-                </div>
+                </div> */}
 
                 <div className="space-y-2">
                   <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>
@@ -393,7 +441,7 @@ const Auth: React.FC = () => {
                   {signUpErrors.password && <p className="text-xs text-destructive mt-1">{signUpErrors.password.message}</p>}
                 </div>
 
-                <div className="space-y-2">
+                {/* <div className="space-y-2">
                   <Label htmlFor="signup-mobile" className="text-sm font-medium">
                     Mobile Number
                   </Label>
@@ -436,10 +484,10 @@ const Auth: React.FC = () => {
                   {signUpErrors.businessName && (
                     <p className="text-xs text-destructive mt-1">{signUpErrors.businessName.message}</p>
                   )}
-                </div>
+                </div> */}
 
 
-                <div className="grid grid-cols-2 gap-4">
+                {/* <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="signup-industry" className="text-sm font-medium">Industry</Label>
                     <Controller
@@ -513,7 +561,7 @@ const Auth: React.FC = () => {
                     placeholder="https://yourcompany.com (optional)"
                   />
                   {signUpErrors.website && <p className="text-xs text-destructive mt-1">{signUpErrors.website.message}</p>}
-                </div>
+                </div> */}
 
                 <Button
                   type="submit"
