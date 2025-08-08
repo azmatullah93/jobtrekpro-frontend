@@ -36,47 +36,16 @@ const Auth: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(false);
 
-    // Handle redirect when user state changes
+  // Handle redirect when user state changes
   useEffect(() => {
-    if (user && !loading && user.emailVerified) {
-      const token = localStorage.getItem("token");
-      
-      if (token) {
-        // Check if onboarding is required using profile API
-        const checkOnboardingStatus = async () => {
-          try {
-            const response = await axios.get("/profile", {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            const profile = response.data.data.profile;
-            
-            // Check if profile exists and has required fields
-            if (profile && profile.first_name && profile.last_name && profile.business_name && 
-                profile.phone && profile.company_size && profile.industry) {
-              navigate('/dashboard', { replace: true });
-            } else {
-              navigate('/onboarding', { replace: true });
-            }
-          } catch (error) {
-            console.error("Error checking profile status:", error);
-            navigate('/onboarding', { replace: true });
-          }
-        };
-        checkOnboardingStatus();
-      } else {
-        // No token but verified - redirect to onboarding
-        navigate('/onboarding', { replace: true });
-      }
+    if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
+      navigate('/dashboard', { replace: true });
     }
   }, [user, loading, navigate]);
 
-  // Don't show auth page if user is verified - let the useEffect handle redirect
-  if (user && !loading && user.emailVerified) {
-    return (
-      <div className="min-h-screen flex items-center justify-center gradient-hero">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    );
+  // Only redirect if user exists AND is verified AND has token
+  if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   /* ---------------- Sign In Form (react-hook-form) ---------------- */
@@ -116,27 +85,8 @@ const Auth: React.FC = () => {
           description: "Welcome back!",
         });
         resetSignIn();
-                 // Check if onboarding is required and redirect accordingly
-         const token = localStorage.getItem("token");
-         if (token) {
-           try {
-             const response = await axios.get("/profile", {
-               headers: { Authorization: `Bearer ${token}` }
-             });
-             const profile = response.data.data.profile;
-             
-             // Check if profile exists and has required fields
-             if (profile && profile.first_name && profile.last_name && profile.business_name && 
-                 profile.phone && profile.company_size && profile.industry) {
-               navigate('/dashboard', { replace: true });
-             } else {
-               navigate('/onboarding', { replace: true });
-             }
-           } catch (error) {
-             console.error("Error checking profile status:", error);
-             navigate('/onboarding', { replace: true });
-           }
-         }
+        // Explicitly navigate to dashboard on successful login
+        navigate('/dashboard', { replace: true });
       }
     } catch (err) {
       console.error("Unexpected error during sign in:", err);
