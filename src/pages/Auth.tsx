@@ -30,7 +30,7 @@ type SignUpForm = {
 };
 
 const Auth: React.FC = () => {
-  const { user, loading, signIn, signUp } = useAuth();
+  const { user, loading, isAuthenticated, signIn, signUp } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -38,15 +38,13 @@ const Auth: React.FC = () => {
 
   // Handle redirect when user state changes
   useEffect(() => {
-    if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
+    if (isAuthenticated) {
       navigate('/dashboard', { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [isAuthenticated, navigate]);
 
   // Only redirect if user exists AND is verified AND has token
-  if (user && !loading && user.emailVerified && localStorage.getItem("token")) {
-    return <Navigate to="/dashboard" replace />;
-  }
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   /* ---------------- Sign In Form (react-hook-form) ---------------- */
   const {

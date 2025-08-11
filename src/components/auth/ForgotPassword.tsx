@@ -34,24 +34,25 @@ const ForgotPassword: React.FC = () => {
 
     try {
       const response = await axios.post('/auth/forgot-password', { email });
-      
+
       toast({
         title: "Reset link sent",
-        description: "If an account with that email exists, we've sent a password reset link.",
+        description: response.data?.message || "Password reset link sent successfully.",
       });
-      
+
       setEmailSent(true);
       reset();
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.response?.data?.message || "Failed to send reset link. Please try again.",
+        description: error.response?.data?.message || "Failed to send reset link.",
         variant: "destructive",
       });
     } finally {
       setIsLoading(false);
     }
   };
+
 
   if (emailSent) {
     return (

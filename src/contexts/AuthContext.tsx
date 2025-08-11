@@ -25,6 +25,7 @@ interface AuthContextType {
   user: User | null;
   profileStatus: ProfileStatus | null;
   loading: boolean;
+  isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
@@ -37,36 +38,48 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  // Synchronously read auth state to enable instant redirects in new tabs
+  let initialUser: User | null = null;
+  try {
+    const raw = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
+    if (raw && raw !== "null" && raw !== "undefined" && token) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.emailVerified) {
+        initialUser = parsed;
+      }
+    }
+  } catch (e) {
+    // If parsing fails, clear invalid storage
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+  }
 
+  const [user, setUser] = useState<User | null>(initialUser);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Best-effort validation of stored state (does not block initial render)
   useEffect(() => {
     try {
-      const storedUser = localStorage.getItem("user");
-      const storedToken = localStorage.getItem("token");
-
-      if (storedUser && storedUser !== "null" && storedUser !== "undefined") {
-        const userData = JSON.parse(storedUser);
-
-        // Only set user if they are verified AND have a token
-        if (userData.emailVerified && storedToken) {
-          setUser(userData);
-        } else {
-          // Clear invalid/incomplete auth state
-          localStorage.removeItem("user");
-          localStorage.removeItem("token");
-          setUser(null);
-        }
+      const raw = localStorage.getItem("user");
+      const token = localStorage.getItem("token");
+      if (!raw || !token) {
+        setUser(null);
+        return;
       }
-    } catch (error) {
-      console.error("Error parsing stored user:", error);
-      // Clear invalid data
+      const parsed = JSON.parse(raw);
+      if (!parsed?.emailVerified) {
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        setUser(null);
+      } else if (!user) {
+        setUser(parsed);
+      }
+    } catch (err) {
       localStorage.removeItem("user");
       localStorage.removeItem("token");
       setUser(null);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -200,7 +213,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profileStatus, loading, signIn, signUp, signOut, fetchUserProfile }}>
+    <AuthContext.Provider value={{
+      user,
+      profileStatus,
+      loading,
+      isAuthenticated: !!(user && localStorage.getItem("token")),
+      signIn,
+      signUp,
+      signOut,
+      fetchUserProfile,
+    }}>
       {children}
     </AuthContext.Provider>
   );
