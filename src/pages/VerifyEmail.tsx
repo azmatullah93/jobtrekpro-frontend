@@ -6,15 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import axios from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
+import ProfileCompletionModal from '@/components/profile/ProfileCompletionModal';
 
 
 const VerifyEmail = () => {
-  const { user } = useAuth();
+  const { user, profileStatus, fetchUserProfile } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [verifying, setVerifying] = useState(false);
   const [verificationStatus, setVerificationStatus] = useState<'pending' | 'success' | 'error'>('pending');
+  const [showProfileCompletion, setShowProfileCompletion] = useState(false);
+  const [profileData, setProfileData] = useState<any>(null);
 
   const token = searchParams.get('token');
 
@@ -25,52 +28,77 @@ const VerifyEmail = () => {
   }, [token]);
 
   const verifyEmail = async (verificationToken: string) => {
+    console.log('🔄 Starting email verification with token:', verificationToken);
     setVerifying(true);
     try {
+      console.log('📤 Sending verification request to /auth/verify-email');
       const response = await axios.post('/auth/verify-email', {
         token: verificationToken
       });
 
-      console.log(response.data);
+      console.log('📥 Verification response:', response.data);
 
       if (response.data.success) {
         console.log("Verification successful");
+        setVerificationStatus('success');
         
         // Update user data from verification response
         if (response.data.data && response.data.data.user) {
           const verifiedUser = response.data.data.user;
-          localStorage.setItem("user", JSON.stringify(verifiedUser));
-          console.log("User data updated:", verifiedUser);
+          const profile = response.data.data.profile;
+          const profileStatus = response.data.data.profileStatus;
           
           // Store the token from the response
           if (response.data.data.token) {
             localStorage.setItem("token", response.data.data.token);
             console.log("Token stored from verification response");
           }
+
+          // Merge user and profile data
+          const userWithProfile = {
+            ...verifiedUser,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            phone: profile.phone,
+            companySize: profile.companySize,
+            industry: profile.industry,
+            businessName: profile.businessName,
+            website: profile.website,
+          };
+
+          localStorage.setItem("user", JSON.stringify(userWithProfile));
+          console.log("User data updated:", userWithProfile);
+          
+          // Check if profile needs completion
+          if (profileStatus && !profileStatus.isComplete) {
+            console.log("Profile incomplete, showing completion modal");
+            setProfileData(profile);
+            setShowProfileCompletion(true);
+          } else {
+            // Profile is complete, navigate to dashboard
+            console.log("Profile complete, navigating to dashboard...");
+            setTimeout(() => {
+              window.location.href = '/dashboard';
+            }, 2000);
+          }
         } else if (user) {
           // Fallback: update existing user state
           const updatedUser = { ...user, emailVerified: true };
           localStorage.setItem("user", JSON.stringify(updatedUser));
           console.log("Updated existing user:", updatedUser);
-        }
-        
-        // Add a small delay to ensure state updates are applied
-        setTimeout(() => {
-          console.log("Navigating to dashboard...");
-          navigate('/dashboard', { replace: true });
           
-          // Fallback: if navigation doesn't work, use window.location
+          // Navigate to dashboard as fallback
           setTimeout(() => {
-            if (window.location.pathname !== '/dashboard') {
-              console.log("Navigation failed, using window.location...");
-              window.location.href = '/dashboard';
-            }
-          }, 500);
-        }, 100);
+            window.location.href = '/dashboard';
+          }, 2000);
+        }
       }
     } catch (error: any) {
+      console.error('❌ Verification error:', error);
+      console.error('❌ Error response:', error.response?.data);
       setVerificationStatus('error');
       const errorMessage = error.response?.data?.message || 'Verification failed';
+      console.log('🚨 Error message:', errorMessage);
       toast({
         title: "Verification failed",
         description: errorMessage,
@@ -81,13 +109,89 @@ const VerifyEmail = () => {
     }
   };
 
-  // If user is not logged in but has a token, show minimal loading and redirect
+  const handleProfileCompletion = async () => {
+    // Refresh user data after profile completion
+    await fetchUserProfile();
+    setShowProfileCompletion(false);
+    
+    // Navigate to dashboard
+    setTimeout(() => {
+      navigate('/dashboard', { replace: true });
+    }, 100);
+  };
+
+  // If user is not logged in but has a token, show verification UI
   if (!user && token) {
+    if (verifying) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <div className="text-center">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">Verifying your email...</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (verificationStatus === 'success') {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-center gap-2 text-green-600">
+                <CheckCircle className="h-6 w-6" />
+                Email Verified!
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-center space-y-4">
+              <p className="text-muted-foreground">
+                Your email has been successfully verified. Redirecting you to the dashboard...
+              </p>
+              <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+              <div className="pt-4">
+                <Button 
+                  onClick={() => window.location.href = '/dashboard'}
+                  variant="outline"
+                  size="sm"
+                >
+                  Continue to Dashboard
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
+    if (verificationStatus === 'error') {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center justify-center gap-2 text-red-600">
+                <XCircle className="h-6 w-6" />
+                Verification Failed
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-center space-y-4">
+              <p className="text-muted-foreground">
+                The verification link is invalid or has expired. Please try signing up again or contact support.
+              </p>
+              <Button onClick={() => navigate('/auth')} className="w-full">
+                Back to Sign Up
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
+    // Default loading state when token exists but verification hasn't started yet
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-          <p className="text-muted-foreground">Verifying your email...</p>
+          <p className="text-muted-foreground">Preparing verification...</p>
         </div>
       </div>
     );
@@ -95,7 +199,7 @@ const VerifyEmail = () => {
 
   // If user is not logged in and no token, redirect to auth page
   if (!user && !token) {
-    return <Navigate to="/verify-email" replace />;
+    return <Navigate to="/auth" replace />;
   }
 
   // If user is already verified and no token, redirect to dashboard
@@ -146,6 +250,16 @@ const VerifyEmail = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Profile Completion Modal */}
+      {showProfileCompletion && profileData && profileStatus && (
+        <ProfileCompletionModal
+          open={showProfileCompletion}
+          onComplete={handleProfileCompletion}
+          missingFields={profileStatus.missingFields || []}
+          currentProfile={profileData}
+        />
+      )}
     </div>
   );
 };

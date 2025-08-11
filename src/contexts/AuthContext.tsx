@@ -14,28 +14,31 @@ interface User {
   website?: string;
 }
 
+interface ProfileStatus {
+  isComplete: boolean;
+  missingFields: string[];
+  completionPercentage: number;
+  requiresCompletion: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
+  profileStatus: ProfileStatus | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
-    password: string,
-    // firstName: string,
-    // lastName: string,
-    // phone: string,
-    // companySize: string,
-    // industry: string,
-    // businessName: string,
-    // website?: string
-  ) => Promise<{ error: any }>;
+    password: string
+  ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  fetchUserProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -90,36 +93,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setUser(userData);
 
       return { error: null };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Sign in error:", error);
-      const errorMessage = error.response?.data?.message || error.response?.data || error.message;
+      const errorMessage = error instanceof Error ? error.message : 
+        (error as any)?.response?.data?.message || 
+        (error as any)?.response?.data || 
+        'An error occurred during sign in';
       return { error: errorMessage };
     }
   };
 
   const signUp = async (
     email: string,
-    password: string,
-    // firstName: string,
-    // lastName: string,
-    // phone: string,
-    // companySize: string,
-    // industry: string,
-    // businessName: string,
-    // website?: string
+    password: string
   ) => {
     try {
       console.log("Calling signUp function");
-      const res = await axios.post("/profile", {
+      const res = await axios.post("/auth/signup", {
         email,
-        password,
-        // firstName,
-        // lastName,
-        // businessName,
-        // phone,
-        // companySize,
-        // industry,
-        // website
+        password
       });
 
       const userData = res.data.data.user;
@@ -130,10 +122,57 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.removeItem("token"); // Ensure no token is stored for unverified users
 
       return { error: null };
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Sign up error:", error);
-      const errorMessage = error.response?.data?.message || error.response?.data || error.message;
+      const errorMessage = error instanceof Error ? error.message : 
+        (error as any)?.response?.data?.message || 
+        (error as any)?.response?.data || 
+        'An error occurred during sign up';
       return { error: errorMessage };
+    }
+  };
+
+  const fetchUserProfile = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      if (!token) return;
+
+      const res = await axios.get("/auth/me", {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      if (res.data.success && res.data.data) {
+        const { user: userData, profile, profileStatus: status } = res.data.data;
+        
+        // Merge user and profile data
+        const userWithProfile = {
+          id: userData.id,
+          email: userData.email,
+          emailVerified: userData.emailVerified,
+          firstName: profile.firstName,
+          lastName: profile.lastName,
+          phone: profile.phone,
+          companySize: profile.companySize,
+          industry: profile.industry,
+          businessName: profile.businessName,
+          website: profile.website,
+        };
+
+        setUser(userWithProfile);
+        setProfileStatus(status);
+        localStorage.setItem("user", JSON.stringify(userWithProfile));
+      }
+    } catch (error: unknown) {
+      console.error("Error fetching user profile:", error);
+      // If token is invalid, clear auth state
+      if ((error as any)?.response?.status === 401) {
+        setUser(null);
+        setProfileStatus(null);
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+      }
     }
   };
 
@@ -148,19 +187,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           }
         });
       }
-    } catch (error) {
+    } catch (error: unknown) {
       console.error("Logout error:", error);
       // Continue with logout even if API call fails
     } finally {
       // Always clear local state and storage
       setUser(null);
+      setProfileStatus(null);
       localStorage.removeItem("user");
       localStorage.removeItem("token");
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, profileStatus, loading, signIn, signUp, signOut, fetchUserProfile }}>
       {children}
     </AuthContext.Provider>
   );

@@ -233,8 +233,15 @@ const Auth: React.FC = () => {
                       description: "Welcome back!",
                     });
 
-                    // Force page reload to update AuthContext
-                    window.location.href = "/dashboard";
+                    // Check if profile is complete and redirect accordingly
+                    const profileStatus = data.data.profileStatus;
+                    if (profileStatus && !profileStatus.isComplete) {
+                      // Redirect to profile completion if incomplete
+                      window.location.href = "/dashboard?showProfileModal=true";
+                    } else {
+                      // Redirect to dashboard if profile is complete
+                      window.location.href = "/dashboard";
+                    }
                   } else {
                     toast({
                       title: "Sign in failed",
@@ -335,29 +342,6 @@ const Auth: React.FC = () => {
             {/* ---------------- Sign Up Tab ---------------- */}
             <TabsContent value="signup">
               <form onSubmit={handleSubmitSignUp(onSignUp)} className="space-y-4 mt-6">
-                {/* <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-firstname" className="text-sm font-medium">First Name</Label>
-                    <Input
-                      id="signup-firstname"
-                      {...registerSignUp('firstName', { required: 'First name is required' })}
-                      placeholder="John"
-                      aria-invalid={!!signUpErrors.firstName}
-                    />
-                    {signUpErrors.firstName && <p className="text-xs text-destructive mt-1">{signUpErrors.firstName.message}</p>}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-lastname" className="text-sm font-medium">Last Name</Label>
-                    <Input
-                      id="signup-lastname"
-                      {...registerSignUp('lastName', { required: 'Last name is required' })}
-                      placeholder="Doe"
-                      aria-invalid={!!signUpErrors.lastName}
-                    />
-                    {signUpErrors.lastName && <p className="text-xs text-destructive mt-1">{signUpErrors.lastName.message}</p>}
-                  </div>
-                </div> */}
 
                 <div className="space-y-2">
                   <Label htmlFor="signup-email" className="text-sm font-medium">Email</Label>

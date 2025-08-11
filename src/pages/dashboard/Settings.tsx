@@ -39,15 +39,14 @@ interface UserProfile {
   company_name: string;
   business_name: string;
   business_address: string;
-  business_phone: string;
   business_email: string;
-  business_website: string;
   logo_url: string;
   business_description: string;
   business_type: string;
   tax_id: string;
   license_number: string;
   role: string;
+  website:string;
 }
 
 const Settings = () => {
@@ -64,13 +63,11 @@ const Settings = () => {
     // Personal Information
     full_name: '',
     phone: '',
-    
+    website:'',
     // Business Information
     business_name: '',
     business_address: '',
-    business_phone: '',
     business_email: '',
-    business_website: '',
     business_description: '',
     business_type: '',
     tax_id: '',
@@ -98,7 +95,7 @@ async function getProfile() {
     if (!user) return;
 
     try {
-      const response = await api.get('/profile/consents');
+      const response = await api.get('/profile');
       const data = response.data.data;
 
       // Check if user has all required consents
@@ -131,14 +128,13 @@ async function getProfile() {
           phone: data.phone || '',
           business_name: data.business_name || '',
           business_address: data.business_address || '',
-          business_phone: data.business_phone || '',
           business_email: data.business_email || '',
-          business_website: data.business_website || '',
           business_description: data.business_description || '',
           business_type: data.business_type || '',
           tax_id: data.tax_id || '',
           license_number: data.license_number || '',
-          logo_url: data.logo_url || ''
+          logo_url: data.logo_url || '',
+          website: data.website || '',
         });
       }
     } catch (error) {
@@ -398,13 +394,13 @@ async function getProfile() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_phone">Business Phone</Label>
+                    <Label htmlFor="phone">Business Phone</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="business_phone"
-                        value={formData.business_phone}
-                        onChange={(e) => setFormData({ ...formData, business_phone: e.target.value })}
+                        id="phone"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="(555) 123-4567"
                         className="pl-10 bg-background/50 border-border/50"
                       />
@@ -412,13 +408,13 @@ async function getProfile() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_website">Website</Label>
+                    <Label htmlFor="website">Website</Label>
                     <div className="relative">
                       <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="business_website"
-                        value={formData.business_website}
-                        onChange={(e) => setFormData({ ...formData, business_website: e.target.value })}
+                        id="website"
+                        value={formData.website}
+                        onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                         placeholder="https://yourwebsite.com"
                         className="pl-10 bg-background/50 border-border/50"
                       />
