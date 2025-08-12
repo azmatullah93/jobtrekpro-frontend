@@ -1,19 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useAuth } from '@/contexts/AuthContext';
-import { useToast } from '@/hooks/use-toast';
-import api from '@/lib/axios';
-import PrivacyPolicyModal from '@/components/compliance/PrivacyPolicyModal';
-import DataExportSection from '@/components/compliance/DataExportSection';
-import AccountDeletionSection from '@/components/compliance/AccountDeletionSection';
-import AuditLogsSection from '@/components/compliance/AuditLogsSection';
+import React, { useState, useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
+import PrivacyPolicyModal from "@/components/compliance/PrivacyPolicyModal";
+import DataExportSection from "@/components/compliance/DataExportSection";
+import AccountDeletionSection from "@/components/compliance/AccountDeletionSection";
+import AuditLogsSection from "@/components/compliance/AuditLogsSection";
 import {
   Settings as SettingsIcon,
   Building,
@@ -27,9 +39,9 @@ import {
   MapPin,
   FileText,
   Shield,
-  Loader2
-} from 'lucide-react';
-import axios from 'axios';
+  Loader2,
+} from "lucide-react";
+import axios from "axios";
 
 interface UserProfile {
   id: string;
@@ -42,11 +54,12 @@ interface UserProfile {
   business_email: string;
   logo_url: string;
   business_description: string;
-  business_type: string;
+  industry: string;
+  company_size: string;
   tax_id: string;
   license_number: string;
   role: string;
-  website:string;
+  website: string;
 }
 
 const Settings = () => {
@@ -58,30 +71,34 @@ const Settings = () => {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [hasValidConsent, setHasValidConsent] = useState(false);
-  
+
   const [formData, setFormData] = useState({
     // Personal Information
-    full_name: '',
-    phone: '',
-    website:'',
+    full_name: "",
+    phone: "",
+    website: "",
     // Business Information
-    business_name: '',
-    business_address: '',
-    business_email: '',
-    business_description: '',
-    business_type: '',
-    tax_id: '',
-    license_number: '',
-    logo_url: ''
+    business_name: "",
+    business_address: "",
+    business_email: "",
+    business_description: "",
+    industry: "",
+    company_size: "",
+    tax_id: "",
+    license_number: "",
+    logo_url: "",
   });
-async function getProfile() {
-  try {
-    const response = await axios.get('/api/profile');
-    console.log('Profile data:', response.data);
-  } catch (error) {
-    console.error('Error fetching profile:', error.response?.data || error.message);
+  async function getProfile() {
+    try {
+      const response = await axios.get("/api/profile");
+      console.log("Profile data:", response.data);
+    } catch (error) {
+      console.error(
+        "Error fetching profile:",
+        error.response?.data || error.message,
+      );
+    }
   }
-}
   useEffect(() => {
     if (!authLoading && user) {
       fetchProfile();
@@ -95,13 +112,19 @@ async function getProfile() {
     if (!user) return;
 
     try {
-      const response = await api.get('/profile');
+      const response = await api.get("/profile");
       const data = response.data.data;
 
       // Check if user has all required consents
-      const requiredConsents = ['privacy_policy', 'terms_of_service', 'data_processing'];
-      const grantedConsents = data?.map(c => c.consent_type) || [];
-      const hasAllConsents = requiredConsents.every(consent => grantedConsents.includes(consent));
+      const requiredConsents = [
+        "privacy_policy",
+        "terms_of_service",
+        "data_processing",
+      ];
+      const grantedConsents = data?.map((c) => c.consent_type) || [];
+      const hasAllConsents = requiredConsents.every((consent) =>
+        grantedConsents.includes(consent),
+      );
 
       setHasValidConsent(hasAllConsents);
 
@@ -110,35 +133,37 @@ async function getProfile() {
         setShowPrivacyModal(true);
       }
     } catch (error) {
-      console.error('Error checking consent:', error);
+      console.error("Error checking consent:", error);
     }
   };
 
   const fetchProfile = async () => {
     setLoading(true);
-    
+
     try {
-      const response = await api.get('/profile');
+      const response = await api.get("/profile");
       const data = response.data.data;
+      console.log("Fetched profile data:", data);
 
       if (data) {
         setProfile(data);
         setFormData({
-          full_name: data.full_name || '',
-          phone: data.phone || '',
-          business_name: data.business_name || '',
-          business_address: data.business_address || '',
-          business_email: data.business_email || '',
-          business_description: data.business_description || '',
-          business_type: data.business_type || '',
-          tax_id: data.tax_id || '',
-          license_number: data.license_number || '',
-          logo_url: data.logo_url || '',
-          website: data.website || '',
+          full_name: data.full_name || "",
+          phone: data.phone || "",
+          business_name: data.business_name || "",
+          business_address: data.business_address || "",
+          business_email: data.business_email || "",
+          business_description: data.business_description || "",
+          industry: data.industry || "",
+          company_size: data.company_size || "",
+          tax_id: data.tax_id || "",
+          license_number: data.license_number || "",
+          logo_url: data.logo_url || "",
+          website: data.website || "",
         });
       }
     } catch (error) {
-      console.error('Error fetching profile:', error);
+      console.error("Error fetching profile:", error);
       toast({
         title: "Error",
         description: "Failed to load profile information",
@@ -149,12 +174,14 @@ async function getProfile() {
     }
   };
 
-  const handleLogoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
 
     // Validate file type
-    if (!file.type.startsWith('image/')) {
+    if (!file.type.startsWith("image/")) {
       toast({
         title: "Error",
         description: "Please upload an image file",
@@ -176,30 +203,30 @@ async function getProfile() {
     setUploadingLogo(true);
     try {
       // Create file path with user ID and timestamp
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split(".").pop();
       const filePath = `${user.id}/logo_${Date.now()}.${fileExt}`;
 
       // Upload to backend
       const formData = new FormData();
-      formData.append('logo', file);
-      
-      const response = await api.post('/profile/upload-logo', formData, {
+      formData.append("logo", file);
+
+      const response = await api.post("/profile/upload-logo", formData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
+          "Content-Type": "multipart/form-data",
         },
       });
-      
+
       const publicUrl = response.data.data.logo_url;
 
       // Update form data
-      setFormData(prev => ({ ...prev, logo_url: publicUrl }));
+      setFormData((prev) => ({ ...prev, logo_url: publicUrl }));
 
       toast({
         title: "Success",
         description: "Logo uploaded successfully",
       });
     } catch (error) {
-      console.error('Error uploading logo:', error);
+      console.error("Error uploading logo:", error);
       toast({
         title: "Error",
         description: "Failed to upload logo. Please try again.",
@@ -215,18 +242,24 @@ async function getProfile() {
 
     setSaving(true);
     try {
-      const response = await api.put('/profile', formData);
+      console.log("Sending profile update data:", formData);
+      const response = await api.put("/profile", formData);
+      console.log("Profile update response:", response.data);
+
+      // Update the profile state with the response data
+      if (response.data.data) {
+        setProfile(response.data.data);
+      }
 
       toast({
         title: "Success",
         description: "Profile updated successfully",
       });
-
-      // Refresh profile data
-      fetchProfile();
     } catch (error: any) {
-      console.error('Error saving profile:', error);
-      const errorMessage = error.response?.data?.message || "Failed to save profile. Please try again.";
+      console.error("Error saving profile:", error);
+      const errorMessage =
+        error.response?.data?.message ||
+        "Failed to save profile. Please try again.";
       toast({
         title: "Error",
         description: errorMessage,
@@ -237,17 +270,29 @@ async function getProfile() {
     }
   };
 
-  const businessTypes = [
-    'General Contractor',
-    'HVAC Service',
-    'Plumbing Service',
-    'Electrical Service',
-    'Cleaning Service',
-    'Landscaping',
-    'Home Maintenance',
-    'Appliance Repair',
-    'Handyman Service',
-    'Other'
+  const industryTypes = [
+    "Air Duct Cleaning",
+    "Appliances",
+    "Automotive",
+    "Carpet Cleaning",
+    "Electrical",
+    "Garage",
+    "General Contractor",
+    "Handyman",
+    "Heating & Air Conditioning",
+    "Home Cleaning",
+    "Landscaping & Lawn",
+    "Pest Control",
+    "Plumbing",
+    "Window & Exterior Cleaning",
+    "Other",
+  ];
+
+  const companySizes = [
+    "Owner Operator",
+    "2 - 5 employees",
+    "6 - 10 employees",
+    "11+ employees",
   ];
 
   if (loading) {
@@ -272,8 +317,12 @@ async function getProfile() {
               <SettingsIcon className="h-7 w-7 text-white" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-card-foreground">Account Settings</h1>
-              <p className="text-muted-foreground mt-1">Manage your personal and business information</p>
+              <h1 className="text-3xl font-bold text-card-foreground">
+                Account Settings
+              </h1>
+              <p className="text-muted-foreground mt-1">
+                Manage your personal and business information
+              </p>
             </div>
           </div>
         </div>
@@ -282,13 +331,19 @@ async function getProfile() {
       <div className="animate-fade-in space-y-6 px-6">
         <Tabs defaultValue="business" className="space-y-6">
           <TabsList className="grid w-full grid-cols-3 bg-card/50 backdrop-blur-sm border border-border/50">
-            <TabsTrigger value="business" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="business"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Business Info
             </TabsTrigger>
-            <TabsTrigger value="personal" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="personal"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Personal Info
             </TabsTrigger>
-            <TabsTrigger value="security" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="security"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Security
             </TabsTrigger>
           </TabsList>
@@ -310,13 +365,18 @@ async function getProfile() {
               <CardContent className="space-y-6">
                 {/* Logo Upload */}
                 <div className="space-y-4">
-                  <Label className="text-base font-semibold">Business Logo</Label>
+                  <Label className="text-base font-semibold">
+                    Business Logo
+                  </Label>
                   <div className="flex items-center gap-6">
                     <div className="relative">
                       <Avatar className="w-24 h-24 border-4 border-border">
-                        <AvatarImage src={formData.logo_url} alt="Business Logo" />
+                        <AvatarImage
+                          src={formData.logo_url}
+                          alt="Business Logo"
+                        />
                         <AvatarFallback className="bg-gradient-primary text-white text-xl">
-                          {formData.business_name?.charAt(0) || 'B'}
+                          {formData.business_name?.charAt(0) || "B"}
                         </AvatarFallback>
                       </Avatar>
                       {uploadingLogo && (
@@ -329,12 +389,13 @@ async function getProfile() {
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
-                          onClick={() => document.getElementById('logo-upload')?.click()}
+                          onClick={() =>
+                            document.getElementById("logo-upload")?.click()
+                          }
                           disabled={uploadingLogo}
-                          className="bg-background/50"
-                        >
+                          className="bg-background/50">
                           <Camera className="h-4 w-4 mr-2" />
-                          {uploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                          {uploadingLogo ? "Uploading..." : "Upload Logo"}
                         </Button>
                         <input
                           id="logo-upload"
@@ -354,25 +415,38 @@ async function getProfile() {
                 {/* Business Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="business_name">Business Name *</Label>
+                    <Label htmlFor="business_name">Company Name *</Label>
                     <Input
                       id="business_name"
                       value={formData.business_name}
-                      onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          business_name: e.target.value,
+                        })
+                      }
                       placeholder="Your Business Name"
                       className="bg-background/50 border-border/50"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_type">Business Type</Label>
-                    <Select value={formData.business_type} onValueChange={(value) => setFormData({ ...formData, business_type: value })}>
+                    <Label htmlFor="industry">Industry Type</Label>
+                    <Select
+                      value={formData.industry}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, industry: value })
+                      }>
                       <SelectTrigger className="bg-background/50 border-border/50">
-                        <SelectValue placeholder="Select business type" />
+                        <SelectValue placeholder="Select business type">
+                          {formData.industry}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {businessTypes.map((type) => (
-                          <SelectItem key={type} value={type}>{type}</SelectItem>
+                        {industryTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -386,7 +460,12 @@ async function getProfile() {
                         id="business_email"
                         type="email"
                         value={formData.business_email}
-                        onChange={(e) => setFormData({ ...formData, business_email: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            business_email: e.target.value,
+                          })
+                        }
                         placeholder="business@example.com"
                         className="pl-10 bg-background/50 border-border/50"
                       />
@@ -400,7 +479,9 @@ async function getProfile() {
                       <Input
                         id="phone"
                         value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: e.target.value })
+                        }
                         placeholder="(555) 123-4567"
                         className="pl-10 bg-background/50 border-border/50"
                       />
@@ -414,7 +495,9 @@ async function getProfile() {
                       <Input
                         id="website"
                         value={formData.website}
-                        onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, website: e.target.value })
+                        }
                         placeholder="https://yourwebsite.com"
                         className="pl-10 bg-background/50 border-border/50"
                       />
@@ -428,11 +511,50 @@ async function getProfile() {
                       <Input
                         id="tax_id"
                         value={formData.tax_id}
-                        onChange={(e) => setFormData({ ...formData, tax_id: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, tax_id: e.target.value })
+                        }
                         placeholder="XX-XXXXXXX"
                         className="pl-10 bg-background/50 border-border/50"
                       />
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="industry">Company Size</Label>
+                    <Select
+                      value={formData.company_size}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, company_size: value })
+                      }>
+                      <SelectTrigger className="bg-background/50 border-border/50">
+                        <SelectValue placeholder="Select business type">
+                          {formData.company_size}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {companySizes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="license_number">License Number</Label>
+                    <Input
+                      id="license_number"
+                      value={formData.license_number}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          license_number: e.target.value,
+                        })
+                      }
+                      placeholder="Professional license number"
+                      className="bg-background/50 border-border/50"
+                    />
                   </div>
                 </div>
 
@@ -443,7 +565,12 @@ async function getProfile() {
                     <Textarea
                       id="business_address"
                       value={formData.business_address}
-                      onChange={(e) => setFormData({ ...formData, business_address: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          business_address: e.target.value,
+                        })
+                      }
                       placeholder="Enter your business address"
                       rows={2}
                       className="pl-10 bg-background/50 border-border/50"
@@ -452,24 +579,20 @@ async function getProfile() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="business_description">Business Description</Label>
+                  <Label htmlFor="business_description">
+                    Business Description
+                  </Label>
                   <Textarea
                     id="business_description"
                     value={formData.business_description}
-                    onChange={(e) => setFormData({ ...formData, business_description: e.target.value })}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        business_description: e.target.value,
+                      })
+                    }
                     placeholder="Describe your business and services..."
                     rows={3}
-                    className="bg-background/50 border-border/50"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="license_number">License Number</Label>
-                  <Input
-                    id="license_number"
-                    value={formData.license_number}
-                    onChange={(e) => setFormData({ ...formData, license_number: e.target.value })}
-                    placeholder="Professional license number"
                     className="bg-background/50 border-border/50"
                   />
                 </div>
@@ -498,7 +621,9 @@ async function getProfile() {
                     <Input
                       id="full_name"
                       value={formData.full_name}
-                      onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, full_name: e.target.value })
+                      }
                       placeholder="Your full name"
                       className="bg-background/50 border-border/50"
                     />
@@ -511,7 +636,9 @@ async function getProfile() {
                       <Input
                         id="phone"
                         value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        onChange={(e) =>
+                          setFormData({ ...formData, phone: e.target.value })
+                        }
                         placeholder="(555) 123-4567"
                         className="pl-10 bg-background/50 border-border/50"
                       />
@@ -525,13 +652,14 @@ async function getProfile() {
                       <Input
                         id="email"
                         type="email"
-                        value={user?.email || ''}
+                        value={user?.email || ""}
                         disabled
                         className="pl-10 bg-muted/50 border-border/50 text-muted-foreground"
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Email cannot be changed from here. Contact support if needed.
+                      Email cannot be changed from here. Contact support if
+                      needed.
                     </p>
                   </div>
 
@@ -539,7 +667,7 @@ async function getProfile() {
                     <Label htmlFor="role">Account Role</Label>
                     <Input
                       id="role"
-                      value={profile?.role || 'owner'}
+                      value={profile?.role || "owner"}
                       disabled
                       className="bg-muted/50 border-border/50 text-muted-foreground capitalize"
                     />
@@ -553,10 +681,10 @@ async function getProfile() {
           <TabsContent value="security" className="space-y-6">
             {/* Data Export Section */}
             <DataExportSection />
-            
+
             {/* Audit Logs Section */}
             <AuditLogsSection />
-            
+
             {/* Account Deletion Section */}
             <AccountDeletionSection />
           </TabsContent>
@@ -567,8 +695,7 @@ async function getProfile() {
           <Button
             onClick={handleSave}
             disabled={saving}
-            className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white"
-          >
+            className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
             {saving ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
