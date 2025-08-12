@@ -194,7 +194,7 @@ const Contractors = () => {
 
   const handleApproveContractor = async (contractorId: string) => {
     try {
-      const response = await api.put(`/contractors/${contractorId}`, { status: 'approved' });
+      await api.patch(`/contractors/${contractorId}/approve`);
 
       // Update local state
       setContractors(contractors.map(c => 
@@ -219,7 +219,7 @@ const Contractors = () => {
 
   const handleRejectContractor = async (contractorId: string) => {
     try {
-      const response = await api.put(`/contractors/${contractorId}`, { status: 'rejected' });
+      await api.patch(`/contractors/${contractorId}/reject`);
 
       // Update local state
       setContractors(contractors.map(c => 
@@ -308,29 +308,28 @@ const Contractors = () => {
       
       // Prepare contractor data
       const contractorData = {
-        first_name: newContractor.firstName,
-        last_name: newContractor.lastName,
+        firstName: newContractor.firstName,           // camelCase
+        lastName: newContractor.lastName,             // camelCase
         email: newContractor.email,
         phone: newContractor.phone || null,
-        date_of_birth: newContractor.dateOfBirth || null,
+        dateOfBirth: newContractor.dateOfBirth || null,   // camelCase
         specializations: newContractor.specializations,
-        skill_level: newContractor.skillLevel || null,
-        years_experience: newContractor.yearsExperience || null,
-        hourly_rate: newContractor.hourlyRate || null,
-        home_base_address: newContractor.homeBaseAddress,
-        service_radius: newContractor.serviceRadius || null,
-        service_areas: newContractor.serviceAreas || [],
-        has_vehicle: newContractor.hasVehicle || false,
-        vehicle_type: newContractor.vehicleType || null,
-        owns_tools: newContractor.ownsTools || false,
-        license_number: newContractor.licenseNumber || null,
-        license_state: newContractor.licenseState || null,
-        insurance_provider: newContractor.insuranceProvider || null,
-        emergency_contact_name: newContractor.emergencyContactName || null,
-        emergency_contact_phone: newContractor.emergencyContactPhone || null,
+        skillLevel: newContractor.skillLevel || null,     // camelCase
+        yearsExperience: newContractor.yearsExperience || null,  // camelCase
+        hourlyRate: newContractor.hourlyRate || null,     // camelCase
+        homeBaseAddress: newContractor.homeBaseAddress,   // camelCase
+        serviceRadius: newContractor.serviceRadius || null,  // camelCase
+        serviceAreas: newContractor.serviceAreas || [],   // camelCase
+        hasVehicle: newContractor.hasVehicle || false,    // camelCase
+        vehicleType: newContractor.vehicleType || null,   // camelCase
+        ownsTools: newContractor.ownsTools || false,      // camelCase
+        licenseNumber: newContractor.licenseNumber || null,  // camelCase
+        licenseState: newContractor.licenseState || null,    // camelCase
+        insuranceProvider: newContractor.insuranceProvider || null,  // camelCase
+        emergencyContactName: newContractor.emergencyContactName || null,      // camelCase
+        emergencyContactPhone: newContractor.emergencyContactPhone || null,    // camelCase
         status: 'pending'
-      };
-
+      }
       console.log('💾 Inserting contractor data:', contractorData);
       
       // Insert into database
@@ -338,25 +337,6 @@ const Contractors = () => {
       const data = response.data.data;
 
       console.log('✅ Contractor inserted successfully:', data);
-      
-      // Send welcome email
-      try {
-        console.log('📧 Sending welcome email...');
-        await api.post('/email/send-contractor-welcome', {
-          contractorEmail: newContractor.email,
-          contractorName: `${newContractor.firstName} ${newContractor.lastName}`,
-          specializations: newContractor.specializations
-        });
-        
-        console.log('✅ Welcome email sent successfully');
-      } catch (error: any) {
-        console.error('❌ Email sending failed:', error);
-        toast({
-          title: "Warning", 
-          description: "Contractor onboarded but email failed to send",
-          variant: "destructive"
-        });
-      }
       
       // Success! Don't wait for email
       console.log('🎉 Onboarding completed successfully');
