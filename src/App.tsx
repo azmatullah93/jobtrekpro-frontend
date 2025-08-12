@@ -1,39 +1,43 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { GoogleOAuthProvider } from "@react-oauth/google"; // ✅ import
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 
 // Your pages
-import Index from "./pages/Index";
-import Features from "./pages/Features";
-import Auth from "./pages/Auth";
-import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./components/auth/ForgotPassword";
 import ResetPassword from "./components/auth/ResetPassword";
-import Pricing from "./pages/Pricing";
+import RoleGuard from "./components/auth/RoleGuard";
+import ContractorLayout from "./components/layout/ContractorLayout";
 import DashboardLayout from "./components/layout/DashboardLayout";
-import Dashboard from "./pages/dashboard/Dashboard";
+import Auth from "./pages/Auth";
+import ContractorSettings from "./pages/contractor/Settings";
+import ContractorSignup from "./pages/ContractorSignup";
 import Clients from "./pages/dashboard/Clients";
+import ContractorPortal from "./pages/dashboard/ContractorPortal";
+import Contractors from "./pages/dashboard/Contractors";
+import Dashboard from "./pages/dashboard/Dashboard";
+import Invoices from "./pages/dashboard/Invoices";
+import Payouts from "./pages/dashboard/Payouts";
+import PriceBook from "./pages/dashboard/PriceBook";
 import Reports from "./pages/dashboard/Reports";
-import VADashboard from "./pages/dashboard/VADashboard";
+import Settings from "./pages/dashboard/Settings";
+import SmartCalendar from "./pages/dashboard/SmartCalendar";
+import SmartRouting from "./pages/dashboard/SmartRouting";
 import TaskManagement from "./pages/dashboard/TaskManagement";
 import UserManagement from "./pages/dashboard/UserManagement";
-import SmartRouting from "./pages/dashboard/SmartRouting";
-import Contractors from "./pages/dashboard/Contractors";
-import ContractorPortal from "./pages/dashboard/ContractorPortal";
-import SmartCalendar from "./pages/dashboard/SmartCalendar";
-import PriceBook from "./pages/dashboard/PriceBook";
-import Payouts from "./pages/dashboard/Payouts";
-import Invoices from "./pages/dashboard/Invoices";
-import Settings from "./pages/dashboard/Settings";
+import VADashboard from "./pages/dashboard/VADashboard";
+import Features from "./pages/Features";
+import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
+import Pricing from "./pages/Pricing";
+import VerifyEmail from "./pages/VerifyEmail";
 
 const queryClient = new QueryClient();
 const App = () => (
-  
+
   <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com"> {/* ✅ wrap here */}
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -47,9 +51,22 @@ const App = () => (
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/contractor-signup" element={<ContractorSignup />} />
+              <Route path="/contractor" element={
+                <RoleGuard allowed={["contractor"]} redirectTo="/dashboard">
+                  <ContractorLayout />
+                </RoleGuard>
+              }>
+                <Route index element={<Navigate to="settings" replace />} />
+                <Route path="settings" element={<ContractorSettings />} />
+              </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/dashboard" element={<DashboardLayout />}>
+              <Route path="/dashboard" element={
+                <RoleGuard allowed={["owner", "va_admin", undefined]} redirectTo="/contractor">
+                  <DashboardLayout />
+                </RoleGuard>
+              }>
                 <Route index element={<Dashboard />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />

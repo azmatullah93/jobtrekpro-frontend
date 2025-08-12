@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Navigate, useSearchParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
-import axios from '@/lib/axios';
-import { useToast } from '@/hooks/use-toast';
 import ProfileCompletionModal from '@/components/profile/ProfileCompletionModal';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import axios from '@/lib/axios';
+import { CheckCircle, Loader2, Mail, XCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 
 const VerifyEmail = () => {
@@ -41,13 +41,13 @@ const VerifyEmail = () => {
       if (response.data.success) {
         console.log("Verification successful");
         setVerificationStatus('success');
-        
+
         // Update user data from verification response
         if (response.data.data && response.data.data.user) {
           const verifiedUser = response.data.data.user;
           const profile = response.data.data.profile;
           const profileStatus = response.data.data.profileStatus;
-          
+
           // Store the token from the response
           if (response.data.data.token) {
             localStorage.setItem("token", response.data.data.token);
@@ -64,11 +64,12 @@ const VerifyEmail = () => {
             industry: profile.industry,
             businessName: profile.businessName,
             website: profile.website,
+            role: profile.role,
           };
 
           localStorage.setItem("user", JSON.stringify(userWithProfile));
           console.log("User data updated:", userWithProfile);
-          
+
           // Check if profile needs completion
           if (profileStatus && !profileStatus.isComplete) {
             console.log("Profile incomplete, showing completion modal");
@@ -76,9 +77,10 @@ const VerifyEmail = () => {
             setShowProfileCompletion(true);
           } else {
             // Profile is complete, navigate to dashboard
-            console.log("Profile complete, navigating to dashboard...");
+            console.log("Profile complete, navigating based on role...");
             setTimeout(() => {
-              window.location.href = '/dashboard';
+              const isContractor = (profile.role === 'contractor');
+              window.location.href = isContractor ? '/contractor' : '/dashboard';
             }, 2000);
           }
         } else if (user) {
@@ -86,10 +88,13 @@ const VerifyEmail = () => {
           const updatedUser = { ...user, emailVerified: true };
           localStorage.setItem("user", JSON.stringify(updatedUser));
           console.log("Updated existing user:", updatedUser);
-          
-          // Navigate to dashboard as fallback
+
+          // Navigate based on role as fallback
           setTimeout(() => {
-            window.location.href = '/dashboard';
+            const stored = localStorage.getItem('user');
+            const u = stored ? JSON.parse(stored) : null;
+            const isContractor = u?.role === 'contractor';
+            window.location.href = isContractor ? '/contractor' : '/dashboard';
           }, 2000);
         }
       }
@@ -113,7 +118,7 @@ const VerifyEmail = () => {
     // Refresh user data after profile completion
     await fetchUserProfile();
     setShowProfileCompletion(false);
-    
+
     // Navigate to dashboard
     setTimeout(() => {
       navigate('/dashboard', { replace: true });
@@ -149,7 +154,7 @@ const VerifyEmail = () => {
               </p>
               <Loader2 className="h-4 w-4 animate-spin mx-auto" />
               <div className="pt-4">
-                <Button 
+                <Button
                   onClick={() => window.location.href = '/dashboard'}
                   variant="outline"
                   size="sm"
@@ -207,7 +212,7 @@ const VerifyEmail = () => {
     return <Navigate to="/dashboard" replace />;
   }
 
-    // Show verification status for users with session
+  // Show verification status for users with session
   if (token && user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -242,9 +247,9 @@ const VerifyEmail = () => {
             <p className="text-sm text-muted-foreground">
               Click the link in the email to verify your account. If you don't see the email, check your spam folder.
             </p>
-            <Button 
-          
-            onClick={() => navigate('/auth')} variant="default">
+            <Button
+
+              onClick={() => navigate('/auth')} variant="default">
               Back to Login
             </Button>
           </div>

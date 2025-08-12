@@ -13,7 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
-import { Briefcase, Loader2 } from "lucide-react";
+import { Briefcase, Loader2, Eye, EyeOff } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -26,6 +26,7 @@ type SignInForm = {
 type SignUpForm = {
   email: string;
   password: string;
+  confirmPassword: string;
 };
 
 const Auth: React.FC = () => {
@@ -33,20 +34,25 @@ const Auth: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
+  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      const stored = localStorage.getItem('user');
+      const u = stored ? JSON.parse(stored) : user;
+      const isContractor = u?.role === 'contractor';
+      navigate(isContractor ? "/contractor" : "/dashboard", { replace: true });
     }
-  }, [isAuthenticated, navigate]);
-
-  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  }, [isAuthenticated, navigate, user]);
 
   const {
     register: registerSignIn,
     handleSubmit: handleSubmitSignIn,
     formState: { errors: signInErrors },
     reset: resetSignIn,
+    setError: setSignInError,
   } = useForm<SignInForm>({ defaultValues: { email: "", password: "" } });
 
   const onSignIn = async (data: SignInForm) => {
@@ -56,18 +62,21 @@ const Auth: React.FC = () => {
     try {
       const { error } = await signIn(email, password);
       if (error) {
-        toast({
-          title: "Sign in failed",
-          description:
-            typeof error === "string"
-              ? error
-              : error.message || "Sign in failed",
-          variant: "destructive",
-        });
+        const message = typeof error === "string" ? error : "Sign in failed";
+        // Map specific errors to inline field messages for clarity
+        if (typeof error === 'string' && error.toLowerCase().includes('email not registered')) {
+          setSignInError('email', { type: 'manual', message: 'Email not registered. Please sign up.' });
+        } else if (typeof error === 'string' && error.toLowerCase().includes('invalid credentials')) {
+          setSignInError('password', { type: 'manual', message: 'Invalid email or password' });
+        }
+        toast({ title: "Sign in failed", description: message, variant: "destructive" });
       } else {
         toast({ title: "Sign in successful", description: "Welcome back!" });
         resetSignIn();
-        navigate("/dashboard", { replace: true });
+        const stored = localStorage.getItem('user');
+        const u = stored ? JSON.parse(stored) : user;
+        const isContractor = u?.role === 'contractor';
+        navigate(isContractor ? "/contractor" : "/dashboard", { replace: true });
       }
     } catch (err) {
       console.error("Sign in error:", err);
@@ -86,20 +95,26 @@ const Auth: React.FC = () => {
     handleSubmit: handleSubmitSignUp,
     formState: { errors: signUpErrors },
     reset: resetSignUp,
-  } = useForm<SignUpForm>({ defaultValues: { email: "", password: "" } });
+    watch: watchSignUp,
+  } = useForm<SignUpForm>({ defaultValues: { email: "", password: "", confirmPassword: "" } });
 
   const onSignUp = async (data: SignUpForm) => {
     setIsLoading(true);
     try {
-      const { email, password } = data;
+      const { email, password, confirmPassword } = data;
+      if (password !== confirmPassword) {
+        setIsLoading(false);
+        return toast({
+          title: "Sign up failed",
+          description: "Passwords do not match",
+          variant: "destructive",
+        });
+      }
       const { error } = await signUp(email, password);
       if (error) {
         toast({
           title: "Sign up failed",
-          description:
-            typeof error === "string"
-              ? error
-              : error.message || "Sign up failed",
+          description: typeof error === "string" ? error : "Sign up failed",
           variant: "destructive",
         });
       } else {
@@ -230,10 +245,10 @@ const Auth: React.FC = () => {
 
               {/* Tabs */}
               <Tabs defaultValue="signin" className="w-full mt-6">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="signin">Sign In</TabsTrigger>
-                  <TabsTrigger value="signup">Sign Up</TabsTrigger>
-                </TabsList>
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="signin">Sign In</TabsTrigger>
+                    <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                  </TabsList>
 
                 {/* Sign In */}
                 <TabsContent value="signin">
@@ -255,23 +270,38 @@ const Auth: React.FC = () => {
                       />
                       {signInErrors.email && (
                         <p className="text-xs text-destructive">
-                          {signInErrors.email.message}
+                          {signInErrors.email?.message as string}
                         </p>
                       )}
                     </div>
 
                     <div className="space-y-2">
                       <Label>Password</Label>
-                      <Input
-                        {...registerSignIn("password", {
-                          required: "Password is required",
-                        })}
-                        type="password"
-                        placeholder="Enter your password"
-                      />
+                      <div className="relative">
+                        <Input
+                          {...registerSignIn("password", {
+                            required: "Password is required",
+                          })}
+                          type={showSignInPassword ? "text" : "password"}
+                          placeholder="Enter your password"
+                          className="pr-10"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowSignInPassword((v) => !v)}
+                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
+                        >
+                          {showSignInPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                       {signInErrors.password && (
                         <p className="text-xs text-destructive">
-                          {signInErrors.password.message}
+                          {signInErrors.password?.message as string}
                         </p>
                       )}
                     </div>
@@ -318,27 +348,74 @@ const Auth: React.FC = () => {
                       />
                       {signUpErrors.email && (
                         <p className="text-xs text-destructive">
-                          {signUpErrors.email.message}
+                          {signUpErrors.email?.message as string}
                         </p>
                       )}
                     </div>
 
                     <div className="space-y-2">
                       <Label>Password</Label>
-                      <Input
-                        {...registerSignUp("password", {
-                          required: "Password is required",
-                          minLength: {
-                            value: 8,
-                            message: "Minimum 8 characters",
-                          },
-                        })}
-                        type="password"
-                        placeholder="Create a password"
-                      />
+                      <div className="relative">
+                        <Input
+                          {...registerSignUp("password", {
+                            required: "Password is required",
+                            minLength: {
+                              value: 8,
+                              message: "Minimum 8 characters",
+                            },
+                          })}
+                          type={showSignUpPassword ? "text" : "password"}
+                          placeholder="Create a password"
+                          className="pr-10"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showSignUpPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowSignUpPassword((v) => !v)}
+                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
+                        >
+                          {showSignUpPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                       {signUpErrors.password && (
                         <p className="text-xs text-destructive">
-                          {signUpErrors.password.message}
+                          {signUpErrors.password?.message as string}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Confirm Password</Label>
+                      <div className="relative">
+                        <Input
+                          {...registerSignUp("confirmPassword", {
+                            required: "Please confirm your password",
+                            validate: (value) => value === watchSignUp("password") || "Passwords do not match",
+                          })}
+                          type={showConfirmPassword ? "text" : "password"}
+                          placeholder="Re-enter your password"
+                          className="pr-10"
+                        />
+                        <button
+                          type="button"
+                          aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                          onClick={() => setShowConfirmPassword((v) => !v)}
+                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
+                        >
+                          {showConfirmPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                      {signUpErrors.confirmPassword && (
+                        <p className="text-xs text-destructive">
+                          {signUpErrors.confirmPassword?.message as string}
                         </p>
                       )}
                     </div>

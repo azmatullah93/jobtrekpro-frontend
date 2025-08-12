@@ -12,6 +12,7 @@ interface User {
   industry: string;
   businessName: string;
   website?: string;
+  role?: string;
 }
 
 interface ProfileStatus {
@@ -81,12 +82,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.removeItem("token");
       setUser(null);
     }
-  }, []);
+  }, [user]);
 
   const signIn = async (email: string, password: string) => {
     try {
       const res = await axios.post("/auth/login", { email, password });
       const userData = res.data.data.user;
+      const profile = res.data.data.profile;
       const accessToken = res.data.data.token;
 
       // Check if email is verified
@@ -98,20 +100,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: "Please verify your email address before logging in." };
       }
 
-      // User is verified, store both user and token
-      localStorage.setItem("user", JSON.stringify(userData));
+      // User is verified, store both user and token (include role if available)
+      const userWithRole = { ...userData, role: profile?.role } as User;
+      localStorage.setItem("user", JSON.stringify(userWithRole));
       localStorage.setItem("token", accessToken);
 
       // Set user state AFTER storing in localStorage to ensure consistency
-      setUser(userData);
+      setUser(userWithRole);
 
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign in error:", error);
-      const errorMessage = error instanceof Error ? error.message : 
-        (error as any)?.response?.data?.message || 
-        (error as any)?.response?.data || 
-        'An error occurred during sign in';
+      const axiosErr = error as { response?: { data?: { message?: string } | string } };
+      const errorMessage = axiosErr?.response?.data && typeof axiosErr.response.data === 'object'
+        ? (axiosErr.response.data as { message?: string }).message || 'An error occurred during sign in'
+        : (typeof axiosErr?.response?.data === 'string' ? axiosErr.response.data : 'An error occurred during sign in');
       return { error: errorMessage };
     }
   };
@@ -137,10 +140,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign up error:", error);
-      const errorMessage = error instanceof Error ? error.message : 
-        (error as any)?.response?.data?.message || 
-        (error as any)?.response?.data || 
-        'An error occurred during sign up';
+      const axiosErr = error as { response?: { data?: { message?: string } | string } };
+      const errorMessage = axiosErr?.response?.data && typeof axiosErr.response.data === 'object'
+        ? (axiosErr.response.data as { message?: string }).message || 'An error occurred during sign up'
+        : (typeof axiosErr?.response?.data === 'string' ? axiosErr.response.data : 'An error occurred during sign up');
       return { error: errorMessage };
     }
   };
@@ -160,7 +163,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const { user: userData, profile, profileStatus: status } = res.data.data;
         
         // Merge user and profile data
-        const userWithProfile = {
+        const userWithProfile: User = {
           id: userData.id,
           email: userData.email,
           emailVerified: userData.emailVerified,
@@ -171,6 +174,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           industry: profile.industry,
           businessName: profile.businessName,
           website: profile.website,
+          role: profile.role,
         };
 
         setUser(userWithProfile);
@@ -180,7 +184,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error: unknown) {
       console.error("Error fetching user profile:", error);
       // If token is invalid, clear auth state
-      if ((error as any)?.response?.status === 401) {
+      const axiosErr = error as { response?: { status?: number } };
+      if (axiosErr?.response?.status === 401) {
         setUser(null);
         setProfileStatus(null);
         localStorage.removeItem("user");

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -106,9 +106,9 @@ const Settings = () => {
     } else if (!authLoading && !user) {
       setLoading(false);
     }
-  }, [user, authLoading]);
+  }, [user, authLoading, /* eslint-disable-line react-hooks/exhaustive-deps */]);
 
-  const checkConsent = async () => {
+  const checkConsent = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -135,9 +135,9 @@ const Settings = () => {
     } catch (error) {
       console.error("Error checking consent:", error);
     }
-  };
+  }, [user]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -172,7 +172,7 @@ const Settings = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   const handleLogoUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -216,9 +216,11 @@ const Settings = () => {
         },
       });
 
-      const publicUrl = response.data.data.logo_url;
+      const { logoUrl, logo_url, logoPath } = response.data?.data || {};
+      const publicUrl =
+        logoUrl || (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
 
-      // Update form data
+      // Update form data with a displayable URL
       setFormData((prev) => ({ ...prev, logo_url: publicUrl }));
 
       toast({
@@ -255,11 +257,18 @@ const Settings = () => {
         title: "Success",
         description: "Profile updated successfully",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error saving profile:", error);
-      const errorMessage =
-        error.response?.data?.message ||
-        "Failed to save profile. Please try again.";
+      let errorMessage = "Failed to save profile. Please try again.";
+      if (typeof error === 'object' && error !== null) {
+        const maybeResp = (error as { response?: { data?: unknown } }).response;
+        const data = maybeResp?.data as unknown;
+        if (typeof data === 'string') errorMessage = data;
+        else if (typeof data === 'object' && data && 'message' in (data as Record<string, unknown>)) {
+          const msg = (data as Record<string, unknown>).message;
+          if (typeof msg === 'string') errorMessage = msg;
+        }
+      }
       toast({
         title: "Error",
         description: errorMessage,

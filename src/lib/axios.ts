@@ -1,9 +1,10 @@
 // src/lib/axios.ts
 import axios from "axios";
 
+// Prefer configurable API base URL via Vite env, fallback to local dev default
 const api = axios.create({
-  baseURL: "http://localhost:3000/api", // Updated to include /api prefix
-  withCredentials: true, // send cookies if your backend uses sessions
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -29,9 +30,26 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Handle unauthorized access
+      const requestUrl: string = error.config?.url || "";
+      const isAuthRoute =
+        requestUrl.includes("/auth/login") ||
+        requestUrl.includes("/auth/signup") ||
+        requestUrl.includes("/auth/forgot-password") ||
+        requestUrl.includes("/auth/reset-password");
+
+      // If we're already on the auth page or this 401 came from an auth route,
+      // let the caller handle it so toasts/messages can be shown without reload
+      const onAuthPage =
+        typeof window !== "undefined" && window.location.pathname === "/auth";
+      if (isAuthRoute || onAuthPage) {
+        return Promise.reject(error);
+      }
+
+      // Otherwise, treat as session expired and redirect to auth
       localStorage.removeItem("token");
-      window.location.href = "/auth";
+      if (typeof window !== "undefined") {
+        window.location.href = "/auth";
+      }
     }
     return Promise.reject(error);
   }

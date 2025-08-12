@@ -91,8 +91,11 @@ const ResetPassword: React.FC = () => {
           title: "Welcome back!",
           description: "You have been successfully logged in with your new password.",
         });
-        // Redirect to dashboard
-        navigate('/dashboard');
+        // Redirect based on role
+        const stored = localStorage.getItem('user');
+        const u = stored ? JSON.parse(stored) : null;
+        const isContractor = u?.role === 'contractor';
+        navigate(isContractor ? '/contractor' : '/dashboard');
       }
     } catch (error: any) {
       toast({
