@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,16 +23,21 @@ const ForgotPassword: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-  const [emailSent, setEmailSent] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [submittedEmail, setSubmittedEmail] = useState("");
 
   const {
     register,
     handleSubmit,
     formState: { errors },
+    control,
     reset,
   } = useForm<ForgotPasswordForm>({
     defaultValues: { email: "" },
   });
+
+  const email = useWatch({ control, name: "email" });
 
   const onSubmit = async (data: ForgotPasswordForm) => {
     setIsLoading(true);
@@ -40,92 +45,20 @@ const ForgotPassword: React.FC = () => {
 
     try {
       const response = await axios.post("/auth/forgot-password", { email });
-
-      toast({
-        title: "Reset link sent",
-        description:
-          response.data?.message || "Password reset link sent successfully.",
-      });
-
-      setEmailSent(true);
+      setSubmittedEmail(email);
+      setIsSuccess(true);
+      setError(null);
       reset();
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description:
-          error.response?.data?.message || "Failed to send reset link.",
-        variant: "destructive",
-      });
+      setError(
+        error.response?.data?.message ||
+          "Failed to send reset link. Please try again.",
+      );
+      setIsSuccess(false);
     } finally {
       setIsLoading(false);
     }
   };
-
-  if (emailSent) {
-    return (
-      <div className="min-h-screen flex h-screen overflow-hidden">
-        {/* Left Side - Form */}
-        <div className="w-1/2 bg-white flex items-center justify-center p-12 overflow-y-auto">
-          <div className="max-w-md w-full">
-            {/* Logo */}
-            <div className="mb-8 flex flex-col items-center">
-              <img
-                src="/assets/images/Group.svg"
-                alt="JobTrek Logo"
-                className="h-[35px] w-[36px] block mb-2"
-              />
-              <img
-                src="/assets/images/Group1.svg"
-                alt="JobTrek"
-                className="h-[16px] w-[83px]"
-              />
-            </div>
-
-            <Card className="w-full border-0 shadow-none">
-              <CardHeader className="text-center">
-                <CardTitle className="w-full text-center text-black text-5xl font-bold font-['Hellix'] leading-[63px] mb-4">
-                  Check Your Email
-                </CardTitle>
-                <CardDescription className="self-stretch text-center text-black text-lg font-normal font-['Hellix']">
-                  We've sent a password reset link to your email address
-                </CardDescription>
-              </CardHeader>
-
-              <CardContent className="space-y-6">
-                <p className="text-center text-gray-600">
-                  If you don't see the email, check your spam folder. The link
-                  will expire in 1 hour.
-                </p>
-
-                <Button
-                  onClick={() => navigate("/auth")}
-                  variant="outline"
-                  className="w-full h-12 rounded-[10px]">
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back to Sign In
-                </Button>
-
-                <Button
-                  onClick={() => setEmailSent(false)}
-                  className="w-full h-12 bg-[#0051FE] hover:bg-[#0046d9] text-white rounded-[10px]">
-                  Send Another Link
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Right Side - Logo */}
-        <div className="w-1/2 bg-[#0051FE] flex items-center justify-center overflow-hidden">
-          <img
-            src="/assets/images/right-logo.png"
-            alt="Large Logo"
-            className="h-full w-auto object-cover"
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex h-screen overflow-hidden">
@@ -159,42 +92,45 @@ const ForgotPassword: React.FC = () => {
 
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div className="space-y-2">
-                  {/* <Label
-                    htmlFor="email"
-                    className="text-sm font-medium text-gray-700">
-                    Email
-                  </Label> */}
-                  <Input
-                    id="email"
-                    {...register("email", {
-                      required: "Email is required",
-                      pattern: {
-                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                        message: "Enter a valid email",
-                      },
-                    })}
-                    type="email"
-                    placeholder="Email Address"
-                    className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
-                    aria-invalid={!!errors.email}
-                  />
-                  {errors.email && (
-                    <p className="text-xs text-destructive mt-1">
-                      {errors.email.message}
-                    </p>
-                  )}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Input
+                      id="email"
+                      {...register("email", {
+                        required: "Email is required",
+                        pattern: {
+                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                          message: "Enter a valid email",
+                        },
+                      })}
+                      type="email"
+                      placeholder="Email Address"
+                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      aria-invalid={!!errors.email}
+                      disabled={isSuccess}
+                    />
+                    {errors.email && (
+                      <p className="text-xs text-destructive mt-1">
+                        {errors.email.message}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex justify-center">
+                <div className="flex justify-center pt-5">
                   <Button
                     type="submit"
                     className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046d9] text-white rounded-[10px]"
-                    disabled={isLoading}>
+                    disabled={isLoading || isSuccess}>
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Sending...
+                      </>
+                    ) : isSuccess ? (
+                      <>
+                        <Mail className="mr-2 h-4 w-4" />
+                        Link Sent
                       </>
                     ) : (
                       "Send Reset Link"
@@ -202,7 +138,7 @@ const ForgotPassword: React.FC = () => {
                   </Button>
                 </div>
 
-                <div className="pt-4 text-center">
+                <div className=" text-center">
                   <a
                     onClick={() => navigate("/auth")}
                     className="text-[#0051FE] text-base font-bold font-['Hellix'] cursor-pointer flex items-center justify-center">
@@ -214,6 +150,32 @@ const ForgotPassword: React.FC = () => {
                     Return to Login
                   </a>
                 </div>
+
+                {isSuccess ? (
+                  <div className="p-3 bg-[#02B25F] border  rounded-lg mt-4 flex items-start gap-3">
+                    <img
+                      src="/assets/images/Check.svg"
+                      alt="Success"
+                      className="w-10 h-10 mt-0.5 bg-white rounded-md"
+                    />
+                    <p className="text-white text-md">
+                      We sent you an email to{" "}
+                      <span className="font-semibold">{submittedEmail}</span>{" "}
+                      with instructions to reset your password.
+                    </p>
+                  </div>
+                ) : (
+                  error && (
+                    <div className="p-3 bg-red-500 border  rounded-lg mt-4 flex items-start gap-3">
+                      <img
+                        src="/assets/images/cross.png"
+                        alt="Error"
+                        className="w-10 h-10 mt-0.5 bg-white rounded-md"
+                      />
+                      <p className="text-white text-md">{error}</p>
+                    </div>
+                  )
+                )}
               </form>
             </CardContent>
           </Card>

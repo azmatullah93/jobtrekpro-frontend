@@ -243,8 +243,8 @@ const Auth: React.FC = () => {
                 {!isSignUp && (
                   <form
                     onSubmit={handleSubmitSignIn(onSignIn)}
-                    className="space-y-6 mt-6">
-                    <div className="space-y-2">
+                    className="space-y-4 mt-4">
+                    <div className="space-y-2 pb-2">
                       {/* <Label>Email</Label> */}
                       <Input
                         {...registerSignIn("email", {
@@ -265,7 +265,7 @@ const Auth: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-2 ">
                       {/* <Label>Password</Label> */}
                       <Input
                         {...registerSignIn("password", {
@@ -292,9 +292,9 @@ const Auth: React.FC = () => {
                       </Button>
                     </div> */}
 
-                    <div className="w-full inline-flex justify-between items-center">
+                    <div className="w-full inline-flex justify-between items-center ">
                       <div className="flex justify-start items-center gap-2.5">
-                        <Checkbox className="rounded-none" />
+                        <Checkbox className="rounded-none border-2" />
                         <div className="justify-center text-gray-500 text-base font-medium font-['Hellix']">
                           Remember me
                         </div>
