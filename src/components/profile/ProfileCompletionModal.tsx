@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import axios from "@/lib/axios";
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle, Loader2, Camera } from "lucide-react";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Textarea } from "../ui/textarea";
@@ -27,7 +28,7 @@ interface ProfileCompletionData {
   lastName: string;
   businessName: string;
   phone: string;
-  companySize: string;
+  company_size: string;
   website?: string;
   businessAddress?: string;
   businessEmail?: string;
@@ -43,7 +44,14 @@ interface ProfileCompletionModalProps {
   open: boolean;
   onComplete: () => void;
   missingFields: string[];
-  currentProfile: any;
+  currentProfile: {
+    firstName?: string;
+    lastName?: string;
+    businessName?: string;
+    company_size?: string;
+    website?: string;
+    [key: string]: unknown;
+  };
 }
 
 const COMPANY_SIZES = [
@@ -79,6 +87,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 }) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [tempLogoObjectUrl, setTempLogoObjectUrl] = useState<string | null>(null);
+  const [tempAvatarObjectUrl, setTempAvatarObjectUrl] = useState<string | null>(null);
+  const [businessLogoUrl, setBusinessLogoUrl] = useState<string | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   const {
     register,
@@ -91,8 +103,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       firstName: currentProfile?.firstName || "",
       lastName: currentProfile?.lastName || "",
       businessName: currentProfile?.businessName || "",
-      phone: currentProfile?.phone || "",
-      companySize: currentProfile?.companySize || "",
+      // personal phone removed; use businessPhone instead
+      company_size: currentProfile?.company_size || "",
       website: currentProfile?.website || "",
     },
   });
@@ -118,8 +130,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           last_name: data.lastName,
           full_name: `${data.firstName} ${data.lastName}`,
           business_name: data.businessName,
-          phone: data.phone,
-          company_size: data.companySize,
+          // remove personal phone field
+          company_size: data.company_size,
           website: emptyToNull(data.website),
           business_address: emptyToNull(data.businessAddress),
           business_email: emptyToNull(data.businessEmail),
@@ -144,10 +156,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
         onComplete();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Profile update error:", error);
-      const errorMessage =
-        error.response?.data?.message || "Failed to update profile";
+      const axiosErr = error as { response?: { data?: { message?: string } } };
+      const errorMessage = axiosErr?.response?.data?.message || "Failed to update profile";
       toast({
         title: "Update Failed",
         description: errorMessage,
@@ -158,13 +170,76 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     }
   };
 
+  // Upload handlers for business logo and personal avatar
+  const onUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Show immediate local preview
+    const objectUrl = URL.createObjectURL(file);
+    if (tempLogoObjectUrl) URL.revokeObjectURL(tempLogoObjectUrl);
+    setTempLogoObjectUrl(objectUrl);
+    setBusinessLogoUrl(objectUrl);
+
+    const form = new FormData();
+    form.append("logo", file);
+    try {
+      const res = await axios.post("/profile/upload-logo", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const { logoUrl, logo_url, logoPath } = res.data?.data || {};
+      const baseUrl =
+        logoUrl || (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
+      const cacheBustedUrl = baseUrl
+        ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : baseUrl;
+      setBusinessLogoUrl(cacheBustedUrl || null);
+      if (tempLogoObjectUrl) {
+        URL.revokeObjectURL(tempLogoObjectUrl);
+        setTempLogoObjectUrl(null);
+      }
+      toast({ title: "Logo uploaded" });
+    } catch {
+      toast({ title: "Upload failed", description: "Could not upload logo", variant: "destructive" });
+    }
+  };
+
+  const onUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Show immediate local preview
+    const objectUrl = URL.createObjectURL(file);
+    if (tempAvatarObjectUrl) URL.revokeObjectURL(tempAvatarObjectUrl);
+    setTempAvatarObjectUrl(objectUrl);
+    setAvatarUrl(objectUrl);
+
+    const form = new FormData();
+    form.append("avatar", file);
+    try {
+      const res = await axios.post("/profile/upload-avatar", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const { avatarUrl: uploaded } = res.data?.data || {};
+      const cacheBustedUrl = uploaded
+        ? `${uploaded}${uploaded.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : uploaded;
+      setAvatarUrl(cacheBustedUrl || null);
+      if (tempAvatarObjectUrl) {
+        URL.revokeObjectURL(tempAvatarObjectUrl);
+        setTempAvatarObjectUrl(null);
+      }
+      toast({ title: "Avatar uploaded" });
+    } catch {
+      toast({ title: "Upload failed", description: "Could not upload avatar", variant: "destructive" });
+    }
+  };
+
   const isFieldMissing = (fieldName: string) => {
     const fieldMapping: Record<string, string> = {
       firstName: "first_name",
       lastName: "last_name",
       businessName: "business_name",
       phone: "phone",
-      companySize: "company_size",
+      company_size: "company_size",
       industry: "industry",
     };
 
@@ -227,22 +302,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label
-                htmlFor="phone"
-                className={isFieldMissing("phone") ? "text-red-500" : ""}>
-                Phone Number {isFieldMissing("phone") && "*"}
-              </Label>
-              <Input
-                id="phone"
-                type="tel"
-                {...register("phone", { required: "Phone number is required" })}
-                className={isFieldMissing("phone") ? "border-red-300" : ""}
-              />
-              {errors.phone && (
-                <p className="text-sm text-red-500">{errors.phone.message}</p>
-              )}
-            </div>
+            {/* Personal phone removed; only businessPhone is kept */}
             <div className="space-y-2">
               <Label
                 htmlFor="businessName"
@@ -266,22 +326,52 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                 </p>
               )}
             </div>
+
+            {/* Uploads: Business Logo and Personal Avatar (with previews) */}
+            <div className="space-y-2">
+              <Label>Images</Label>
+              <div className="flex items-center gap-6">
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-16 h-16 border">
+                    <AvatarImage src={businessLogoUrl || ""} alt="Business Logo" />
+                    <AvatarFallback>BL</AvatarFallback>
+                  </Avatar>
+                  <div className="space-y-1">
+                    <Button type="button" variant="outline" onClick={() => document.getElementById("pc-logo")?.click()}>
+                      <Camera className="h-4 w-4 mr-2" /> Upload Business Logo
+                    </Button>
+                    <input id="pc-logo" type="file" accept="image/*" onChange={onUploadLogo} className="hidden" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Avatar className="w-16 h-16 border">
+                    <AvatarImage src={avatarUrl || ""} alt="Personal Avatar" />
+                    <AvatarFallback>PA</AvatarFallback>
+                  </Avatar>
+                  <div className="space-y-1">
+                    <Button type="button" variant="outline" onClick={() => document.getElementById("pc-avatar")?.click()}>
+                      <Camera className="h-4 w-4 mr-2" /> Upload Personal Avatar
+                    </Button>
+                    <input id="pc-avatar" type="file" accept="image/*" onChange={onUploadAvatar} className="hidden" />
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label
-                htmlFor="companySize"
-                className={isFieldMissing("companySize") ? "text-red-500" : ""}>
-                Company Size {isFieldMissing("companySize") && "*"}
+                htmlFor="company_size"
+                className={isFieldMissing("company_size") ? "text-red-500" : ""}>
+                Company Size {isFieldMissing("company_size") && "*"}
               </Label>
+              <input type="hidden" {...register("company_size", { required: "Company size is required" })} />
               <Select
-                value={watch("companySize")}
-                onValueChange={(value) => setValue("companySize", value)}>
+                value={watch("company_size")}
+                onValueChange={(value) => setValue("company_size", value, { shouldValidate: true })}>
                 <SelectTrigger
-                  className={
-                    isFieldMissing("companySize") ? "border-red-300" : ""
-                  }>
+                  className={`${isFieldMissing("company_size") || errors.company_size ? "border-red-300" : ""}`}>
                   <SelectValue placeholder="Select company size" />
                 </SelectTrigger>
                 <SelectContent>
@@ -292,9 +382,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   ))}
                 </SelectContent>
               </Select>
-              {errors.companySize && (
+              {errors.company_size && (
                 <p className="text-sm text-red-500">
-                  {errors.companySize.message}
+                  {errors.company_size.message}
                 </p>
               )}
             </div>
@@ -305,13 +395,12 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                 className={isFieldMissing("industry") ? "text-red-500" : ""}>
                 Industry Type {isFieldMissing("industry") && "*"}
               </Label>
+              <input type="hidden" {...register("industry", { required: "Industry is required" })} />
               <Select
                 value={watch("industry")}
-                onValueChange={(value) => setValue("industry", value)}>
+                onValueChange={(value) => setValue("industry", value, { shouldValidate: true })}>
                 <SelectTrigger
-                  className={
-                    isFieldMissing("industry") ? "border-red-300" : ""
-                  }>
+                  className={`${isFieldMissing("industry") || errors.industry ? "border-red-300" : ""}`}>
                   <SelectValue placeholder="Select your Industry Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -333,15 +422,34 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="businessPhone">Business Phone</Label>
-              <Input id="businessPhone" {...register("businessPhone")} />
+              <Input
+                id="businessPhone"
+                {...register("businessPhone", {
+                  required: "Business phone is required",
+                })}
+                className={errors.businessPhone ? "border-red-300" : ""}
+              />
+              {errors.businessPhone && (
+                <p className="text-sm text-red-500">{errors.businessPhone.message as string}</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="businessEmail">Business Email</Label>
               <Input
                 id="businessEmail"
                 type="email"
-                {...register("businessEmail")}
+                {...register("businessEmail", {
+                  required: "Business email is required",
+                  pattern: {
+                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    message: "Enter a valid email",
+                  },
+                })}
+                className={errors.businessEmail ? "border-red-300" : ""}
               />
+              {errors.businessEmail && (
+                <p className="text-sm text-red-500">{errors.businessEmail.message as string}</p>
+              )}
             </div>
           </div>
 
@@ -378,7 +486,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               id="businessAddress"
               {...register("businessAddress")}
               placeholder="Enter your business address"
-              className="pl-10"
               rows={3}
             />
           </div>
@@ -389,7 +496,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               id="businessDescription"
               {...register("businessDescription")}
               placeholder="Enter your business address"
-              className="pl-10"
               rows={3}
             />
           </div>
