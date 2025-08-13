@@ -6,17 +6,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
-import { Briefcase, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 type SignInForm = {
   email: string;
@@ -34,9 +33,7 @@ const Auth: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
-  const [showSignInPassword, setShowSignInPassword] = useState(false);
-  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -93,10 +90,12 @@ const Auth: React.FC = () => {
   const {
     register: registerSignUp,
     handleSubmit: handleSubmitSignUp,
-    formState: { errors: signUpErrors },
+    formState: { errors: signUpErrors, isValid },
     reset: resetSignUp,
-    watch: watchSignUp,
-  } = useForm<SignUpForm>({ defaultValues: { email: "", password: "", confirmPassword: "" } });
+  } = useForm<SignUpForm>({
+    defaultValues: { email: "", password: "", confirmPassword: "" },
+    mode: "onChange",
+  });
 
   const onSignUp = async (data: SignUpForm) => {
     setIsLoading(true);
@@ -148,19 +147,19 @@ const Auth: React.FC = () => {
   const showVerificationMessage = user && !user.emailVerified;
 
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen flex h-screen overflow-hidden">
       {/* Left Side - Form */}
-      <div className="w-1/2 flex items-center justify-center bg-white p-8">
+      <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
         <div className="max-w-md w-full">
           {/* Small top logo */}
-          <div className="">
+          <div className="mb-[8px] flex justify-center">
             <img
               src="/assets/images/Group.svg"
               alt="JobTrek Logo"
-              className="h-[35px] w-[36px] justify-center"
+              className="h-[35px] w-[36px] block"
             />
           </div>
-          <div className="mb-6">
+          <div className=" flex justify-center">
             <img
               src="/assets/images/Group1.svg"
               alt="JobTrek Logo1"
@@ -170,11 +169,13 @@ const Auth: React.FC = () => {
 
           <Card className="w-full border-0 shadow-none">
             <CardHeader className="text-center">
-              <CardTitle className="text-3xl font-bold">
-                Welcome back!
+              <CardTitle className="w-full text-center text-black text-5xl font-bold font-['Hellix'] leading-[63px] whitespace-nowrap">
+                {isSignUp ? "Register Your Agency" : "Welcome back!"}
               </CardTitle>
-              <CardDescription>
-                Please, enter your email & password
+              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal font-['Hellix']">
+                {isSignUp
+                  ? "Create your account to manage your team & jobs."
+                  : "Please, enter your email & password"}
               </CardDescription>
             </CardHeader>
 
@@ -192,71 +193,68 @@ const Auth: React.FC = () => {
                 </div>
               )}
 
-              {/* Google Login */}
-              <GoogleLogin
-                onSuccess={async (credentialResponse) => {
-                  if (credentialResponse.credential) {
-                    setIsLoading(true);
-                    try {
-                      const { data } = await axios.post(
-                        "http://localhost:3000/api/auth/google",
-                        { token: credentialResponse.credential },
-                        { headers: { "Content-Type": "application/json" } },
-                      );
-
-                      if (data.success) {
-                        localStorage.setItem("token", data.data.token);
-                        localStorage.setItem(
-                          "user",
-                          JSON.stringify(data.data.user),
+              {/* Form Container */}
+              <div className="w-full mt-6">
+                {/* Google Login */}
+                <GoogleLogin
+                  text={isSignUp ? "signup_with" : "signin_with"}
+                  onSuccess={async (credentialResponse) => {
+                    if (credentialResponse.credential) {
+                      setIsLoading(true);
+                      try {
+                        const { data } = await axios.post(
+                          "http://localhost:3000/api/auth/google",
+                          { token: credentialResponse.credential },
+                          { headers: { "Content-Type": "application/json" } },
                         );
-                        toast({
-                          title: "Sign in successful",
-                          description: "Welcome back!",
-                        });
-                        window.location.href = "/dashboard";
-                      } else {
+
+                        if (data.success) {
+                          localStorage.setItem("token", data.data.token);
+                          localStorage.setItem(
+                            "user",
+                            JSON.stringify(data.data.user),
+                          );
+                          toast({
+                            title: "Sign in successful",
+                            description: "Welcome back!",
+                          });
+                          window.location.href = "/dashboard";
+                        } else {
+                          toast({
+                            title: "Sign in failed",
+                            description:
+                              data.message || "Google sign in failed",
+                            variant: "destructive",
+                          });
+                        }
+                      } catch (error) {
+                        console.error("Google auth error:", error);
                         toast({
                           title: "Sign in failed",
-                          description: data.message || "Google sign in failed",
+                          description: "An unexpected error occurred",
                           variant: "destructive",
                         });
+                      } finally {
+                        setIsLoading(false);
                       }
-                    } catch (error) {
-                      console.error("Google auth error:", error);
-                      toast({
-                        title: "Sign in failed",
-                        description: "An unexpected error occurred",
-                        variant: "destructive",
-                      });
-                    } finally {
-                      setIsLoading(false);
                     }
-                  }
-                }}
-                onError={() => {
-                  toast({
-                    title: "Sign in failed",
-                    description: "Google sign in failed",
-                    variant: "destructive",
-                  });
-                }}
-              />
+                  }}
+                  onError={() => {
+                    toast({
+                      title: "Sign in failed",
+                      description: "Google sign in failed",
+                      variant: "destructive",
+                    });
+                  }}
+                />
 
-              {/* Tabs */}
-              <Tabs defaultValue="signin" className="w-full mt-6">
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="signin">Sign In</TabsTrigger>
-                    <TabsTrigger value="signup">Sign Up</TabsTrigger>
-                  </TabsList>
-
-                {/* Sign In */}
-                <TabsContent value="signin">
+                {/* Sign In Form */}
+                {!isSignUp && (
                   <form
                     onSubmit={handleSubmitSignIn(onSignIn)}
                     className="space-y-6 mt-6">
                     <div className="space-y-2">
-                      <Label>Email</Label>
+                      {/* <Label>Email</Label> */}
                       <Input
                         {...registerSignIn("email", {
                           required: "Email is required",
@@ -266,7 +264,8 @@ const Auth: React.FC = () => {
                           },
                         })}
                         type="email"
-                        placeholder="you@company.com"
+                        placeholder="Email Address"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
                       />
                       {signInErrors.email && (
                         <p className="text-xs text-destructive">
@@ -276,29 +275,15 @@ const Auth: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Password</Label>
-                      <div className="relative">
-                        <Input
-                          {...registerSignIn("password", {
-                            required: "Password is required",
-                          })}
-                          type={showSignInPassword ? "text" : "password"}
-                          placeholder="Enter your password"
-                          className="pr-10"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showSignInPassword ? "Hide password" : "Show password"}
-                          onClick={() => setShowSignInPassword((v) => !v)}
-                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
-                        >
-                          {showSignInPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
+                      {/* <Label>Password</Label> */}
+                      <Input
+                        {...registerSignIn("password", {
+                          required: "Password is required",
+                        })}
+                        type="password"
+                        placeholder="Password"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      />
                       {signInErrors.password && (
                         <p className="text-xs text-destructive">
                           {signInErrors.password?.message as string}
@@ -306,35 +291,74 @@ const Auth: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="text-right">
+                    {/* <div className="text-right">
                       <Button
                         type="button"
                         variant="link"
-                        className="text-sm p-0"
+                        className="justify-center text-blue-600 text-base font-semibold font-['Hellix']"
                         onClick={() => navigate("/forgot-password")}>
                         Forgot Password?
                       </Button>
+                    </div> */}
+
+                    <div className="w-full inline-flex justify-between items-center">
+                      <div className="flex justify-start items-center gap-2.5">
+                        <Checkbox className="rounded-none" />
+                        <div className="justify-center text-gray-500 text-base font-medium font-['Hellix']">
+                          Remember me
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => navigate("/forgot-password")}
+                        className="justify-center text-blue-600 text-base font-semibold font-['Hellix']">
+                        Forget Password
+                      </Button>
                     </div>
 
-                    <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={isLoading}>
+                    {/* <Button type="submit" className="" disabled={isLoading}>
                       {isLoading && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
-                      Sign In
-                    </Button>
-                  </form>
-                </TabsContent>
+                      Login In
+                    </Button> */}
 
-                {/* Sign Up */}
-                <TabsContent value="signup">
+                    <div className=" flex flex-col justify-start items-center gap-2">
+                      <div className="w-36 h-12 relative">
+                        <Button
+                          type="submit"
+                          disabled={isLoading}
+                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          {isLoading && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Login
+                        </Button>
+                      </div>
+                      <div className="self-stretch text-center justify-start">
+                        <span className="text-black text-base font-normal font-['Hellix']">
+                          Don’t have an account?
+                        </span>
+                        <span className="text-black text-base font-medium font-['Hellix']">
+                          {" "}
+                        </span>
+                        <span
+                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          onClick={() => setIsSignUp(true)}>
+                          Signup
+                        </span>
+                      </div>
+                    </div>
+                  </form>
+                )}
+
+                {/* Sign Up Form */}
+                {isSignUp && (
                   <form
                     onSubmit={handleSubmitSignUp(onSignUp)}
                     className="space-y-6 mt-6">
                     <div className="space-y-2">
-                      <Label>Email</Label>
                       <Input
                         {...registerSignUp("email", {
                           required: "Email is required",
@@ -344,7 +368,8 @@ const Auth: React.FC = () => {
                           },
                         })}
                         type="email"
-                        placeholder="you@company.com"
+                        placeholder="Email Address"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
                       />
                       {signUpErrors.email && (
                         <p className="text-xs text-destructive">
@@ -354,33 +379,18 @@ const Auth: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Password</Label>
-                      <div className="relative">
-                        <Input
-                          {...registerSignUp("password", {
-                            required: "Password is required",
-                            minLength: {
-                              value: 8,
-                              message: "Minimum 8 characters",
-                            },
-                          })}
-                          type={showSignUpPassword ? "text" : "password"}
-                          placeholder="Create a password"
-                          className="pr-10"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showSignUpPassword ? "Hide password" : "Show password"}
-                          onClick={() => setShowSignUpPassword((v) => !v)}
-                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
-                        >
-                          {showSignUpPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
+                      <Input
+                        {...registerSignUp("password", {
+                          required: "Password is required",
+                          minLength: {
+                            value: 8,
+                            message: "Minimum 8 characters",
+                          },
+                        })}
+                        type="password"
+                        placeholder="Create a password"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      />
                       {signUpErrors.password && (
                         <p className="text-xs text-destructive">
                           {signUpErrors.password?.message as string}
@@ -388,61 +398,80 @@ const Auth: React.FC = () => {
                       )}
                     </div>
 
+
+
                     <div className="space-y-2">
-                      <Label>Confirm Password</Label>
-                      <div className="relative">
-                        <Input
-                          {...registerSignUp("confirmPassword", {
-                            required: "Please confirm your password",
-                            validate: (value) => value === watchSignUp("password") || "Passwords do not match",
-                          })}
-                          type={showConfirmPassword ? "text" : "password"}
-                          placeholder="Re-enter your password"
-                          className="pr-10"
-                        />
-                        <button
-                          type="button"
-                          aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          className="absolute inset-y-0 right-0 px-3 flex items-center text-muted-foreground"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff className="h-4 w-4" />
-                          ) : (
-                            <Eye className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
+                      <Input
+                        {...registerSignUp("confirmPassword", {
+                          required: "Please confirm your password",
+                          validate: (value, formValues) => {
+                            return (
+                              value === formValues.password ||
+                              "Passwords do not match"
+                            );
+                          },
+                        })}
+                        type="password"
+                        placeholder="Confirm your password"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      />
                       {signUpErrors.confirmPassword && (
                         <p className="text-xs text-destructive">
-                          {signUpErrors.confirmPassword?.message as string}
+                          {signUpErrors.confirmPassword.message}
                         </p>
                       )}
                     </div>
 
-                    <Button
+                    {/* <Button
                       type="submit"
                       className="w-full"
-                      disabled={isLoading}>
+                      disabled={isLoading || !isValid}>
                       {isLoading && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
                       Create Account
-                    </Button>
+                    </Button> */}
+
+                    <div className=" flex flex-col justify-start items-center gap-2">
+                      <div className="w-36 h-12 relative">
+                        <Button
+                          type="submit"
+                          disabled={isLoading}
+                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          {isLoading && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Create Account
+                        </Button>
+                      </div>
+                      <div className="self-stretch text-center justify-start">
+                        <span className="text-black text-base font-normal font-['Hellix']">
+                          Already have an account?
+                        </span>
+                        <span className="text-black text-base font-medium font-['Hellix']">
+                          {" "}
+                        </span>
+                        <span
+                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          onClick={() => setIsSignUp(false)}>
+                          Login
+                        </span>
+                      </div>
+                    </div>
                   </form>
-                </TabsContent>
-              </Tabs>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* Right Side - Logo & Gradient */}
-      <div className="w-1/2 bg-gradient-to-tr from-yellow-400 to-orange-500 flex items-center justify-center">
+      {/* Right Side - Logo */}
+      <div className="w-[40%] flex items-center justify-end overflow-hidden">
         <img
-          src="/assets/images/Group1.svg"
+          src="/assets/images/SAVE.jpg"
           alt="Large Logo"
-          className="max-w-lg w-full"
+          className="h-full w-auto object-cover"
         />
       </div>
     </div>
