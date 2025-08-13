@@ -69,6 +69,7 @@ const Settings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [tempLogoObjectUrl, setTempLogoObjectUrl] = useState<string | null>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [hasValidConsent, setHasValidConsent] = useState(false);
 
@@ -200,6 +201,12 @@ const Settings = () => {
       return;
     }
 
+    // Show immediate local preview
+    const objectUrl = URL.createObjectURL(file);
+    if (tempLogoObjectUrl) URL.revokeObjectURL(tempLogoObjectUrl);
+    setTempLogoObjectUrl(objectUrl);
+    setFormData((prev) => ({ ...prev, logo_url: objectUrl }));
+
     setUploadingLogo(true);
     try {
       // Create file path with user ID and timestamp
@@ -217,11 +224,19 @@ const Settings = () => {
       });
 
       const { logoUrl, logo_url, logoPath } = response.data?.data || {};
-      const publicUrl =
-        logoUrl || (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
+      const baseUrl = logoUrl || (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
+      const cacheBustedUrl = baseUrl
+        ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : baseUrl;
 
-      // Update form data with a displayable URL
-      setFormData((prev) => ({ ...prev, logo_url: publicUrl }));
+      // Update form data with a displayable URL and bust cache so it shows immediately
+      setFormData((prev) => ({ ...prev, logo_url: cacheBustedUrl }));
+
+      // Revoke temp object URL
+      if (tempLogoObjectUrl) {
+        URL.revokeObjectURL(tempLogoObjectUrl);
+        setTempLogoObjectUrl(null);
+      }
 
       toast({
         title: "Success",

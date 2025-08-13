@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
 import { Loader2, Lock } from 'lucide-react';
 import React, { useState } from 'react';
@@ -11,6 +12,7 @@ const ContractorSignup: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -33,8 +35,43 @@ const ContractorSignup: React.FC = () => {
     }
     setLoading(true);
     try {
-      await api.post('/contractors/accept-invite', { token, password });
-      // Do not auto-login. Redirect to the shared auth page for login.
+      const res = await api.post('/contractors/accept-invite', { token, password });
+
+      const data = res?.data?.data;
+      const accessToken: string | undefined = data?.token;
+      const acceptedUser = data?.user;
+      const profile = data?.profile;
+
+      if (accessToken && acceptedUser) {
+        // Store token and a minimal user profile with role for routing
+        localStorage.setItem('token', accessToken);
+        const userWithProfile = {
+          id: acceptedUser.id,
+          email: acceptedUser.email,
+          emailVerified: true,
+          firstName: profile?.firstName || '',
+          lastName: profile?.lastName || '',
+          phone: '',
+          companySize: '',
+          industry: '',
+          businessName: '',
+          website: '',
+          role: profile?.role || 'contractor',
+        };
+        localStorage.setItem('user', JSON.stringify(userWithProfile));
+
+        toast({
+          title: 'Welcome!',
+          description: 'Your account is ready. Redirecting to your dashboard...',
+        });
+
+        // Redirect based on role (contractors -> contractor portal)
+        const isContractor = (profile?.role === 'contractor');
+        window.location.href = isContractor ? '/contractor' : '/dashboard';
+        return;
+      }
+
+      // Fallback: if response didn't include token, go to login
       navigate('/auth');
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Failed to accept invitation.');
