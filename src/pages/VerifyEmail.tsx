@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Mail, CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import axios from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
-import ProfileCompletionModal from '@/components/profile/ProfileCompletionModal';
+
 
 
 const VerifyEmail = () => {
@@ -71,14 +71,13 @@ const VerifyEmail = () => {
           
           // Check if profile needs completion
           if (profileStatus && !profileStatus.isComplete) {
-            console.log("Profile incomplete, showing completion modal");
-            setProfileData(profile);
-            setShowProfileCompletion(true);
+            console.log("Profile incomplete, redirecting to completion page");
+            navigate('/profile-completion', { replace: true });
           } else {
             // Profile is complete, navigate to dashboard
             console.log("Profile complete, navigating to dashboard...");
             setTimeout(() => {
-              window.location.href = '/dashboard';
+              navigate('/dashboard', { replace: true });
             }, 2000);
           }
         } else if (user) {
@@ -89,7 +88,7 @@ const VerifyEmail = () => {
           
           // Navigate to dashboard as fallback
           setTimeout(() => {
-            window.location.href = '/dashboard';
+            navigate('/dashboard', { replace: true });
           }, 2000);
         }
       }
@@ -250,16 +249,6 @@ const VerifyEmail = () => {
           </div>
         </CardContent>
       </Card>
-
-      {/* Profile Completion Modal */}
-      {showProfileCompletion && profileData && profileStatus && (
-        <ProfileCompletionModal
-          open={showProfileCompletion}
-          onComplete={handleProfileCompletion}
-          missingFields={profileStatus.missingFields || []}
-          currentProfile={profileData}
-        />
-      )}
     </div>
   );
 };

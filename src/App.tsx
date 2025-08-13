@@ -14,6 +14,7 @@ import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./components/auth/ForgotPassword";
 import ResetPassword from "./components/auth/ResetPassword";
 import Pricing from "./pages/Pricing";
+import ProfileCompletion from "./pages/ProfileCompletion";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Dashboard from "./pages/dashboard/Dashboard";
 import Clients from "./pages/dashboard/Clients";
@@ -33,8 +34,9 @@ import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 const App = () => (
-  
-  <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com"> {/* ✅ wrap here */}
+  <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com">
+    {" "}
+    {/* ✅ wrap here */}
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
@@ -49,11 +51,15 @@ const App = () => (
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/profile-completion" element={<ProfileCompletion />} />
               <Route path="/dashboard" element={<DashboardLayout />}>
                 <Route index element={<Dashboard />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />
-                <Route path="contractor-portal" element={<ContractorPortal />} />
+                <Route
+                  path="contractor-portal"
+                  element={<ContractorPortal />}
+                />
                 <Route path="clients" element={<Clients />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="va" element={<VADashboard />} />
