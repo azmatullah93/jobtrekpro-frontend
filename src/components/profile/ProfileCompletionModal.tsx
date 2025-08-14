@@ -18,15 +18,15 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import axios from "@/lib/axios";
 import { AlertCircle, Loader2, Upload, X } from "lucide-react";
-import React, { useState } from "react";
-import { useForm } from "react-hook-form";
+import React, { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useForm, Controller } from "react-hook-form";
 import { Textarea } from "../ui/textarea";
 
 interface ProfileCompletionData {
   firstName: string;
   lastName: string;
   businessName: string;
-  phone: string;
   companySize: string;
   website?: string;
   businessAddress?: string;
@@ -37,6 +37,7 @@ interface ProfileCompletionData {
   licenseNumber?: string;
   taxId?: string;
   logoUrl?: string;
+  mobileNumber?: string;
 }
 
 interface ProfileCompletionModalProps {
@@ -86,27 +87,40 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 }) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [businessLogoPreview, setBusinessLogoPreview] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const steps = ["Business Information", "Personal Information"];
 
   const {
     register,
     handleSubmit,
-    setValue,
-    watch,
+    control,
+    trigger,
     formState: { errors },
   } = useForm<ProfileCompletionData>({
+    mode: "onChange",
+    reValidateMode: "onChange",
     defaultValues: {
       firstName: (currentProfile?.firstName as string) || "",
       lastName: (currentProfile?.lastName as string) || "",
       businessName: (currentProfile?.businessName as string) || "",
-      phone: (currentProfile?.phone as string) || "",
-      companySize: (currentProfile?.company_size as string) || "",
+      companySize: (currentProfile?.company_size as string) || undefined,
       website: (currentProfile?.website as string) || "",
-      industry: (currentProfile?.industry as string) || "",
+      industry: (currentProfile?.industry as string) || undefined,
+      mobileNumber: "",
     },
   });
+
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (open && user?.picture && !avatarPreview) {
+      setAvatarPreview(user.picture);
+    }
+  }, [open, user, avatarPreview]);
 
   const onSubmit = async (data: ProfileCompletionData) => {
     setIsSubmitting(true);
@@ -127,7 +141,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           last_name: data.lastName,
           full_name: `${data.firstName} ${data.lastName}`,
           business_name: data.businessName,
-          phone: data.phone,
           company_size: data.companySize,
           website: emptyToNull(data.website),
           business_address: emptyToNull(data.businessAddress),
@@ -137,7 +150,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           industry: emptyToNull(data.industry),
           license_number: emptyToNull(data.licenseNumber),
           tax_id: emptyToNull(data.taxId),
-          logo_url: emptyToNull(data.logoUrl),
+          mobile_number: emptyToNull(data.mobileNumber),
         },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -167,27 +180,68 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     }
   };
 
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBusinessLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
+    if (!file) return;
+    try {
+      setIsUploadingLogo(true);
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("No authentication token found");
+      const formData = new FormData();
+      formData.append("logo", file);
+      await axios.post("/profile/upload-logo", formData, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" },
+      });
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogoPreview(reader.result as string);
-        setValue("logoUrl", reader.result as string);
-      };
+      reader.onloadend = () => setBusinessLogoPreview(reader.result as string);
       reader.readAsDataURL(file);
+      toast({ title: "Logo uploaded", description: "Business logo updated successfully." });
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast({ title: "Upload failed", description: axiosErr?.response?.data?.message || "Failed to upload logo", variant: "destructive" });
+    } finally {
+      setIsUploadingLogo(false);
     }
   };
 
-  const handleRemoveLogo = () => {
-    setLogoPreview(null);
-    setValue("logoUrl", "");
+  const handleRemoveBusinessLogo = () => {
+    setBusinessLogoPreview(null);
     const fileInput = document.getElementById(
-      "logo-upload",
+      "business-logo-upload",
     ) as HTMLInputElement;
-    if (fileInput) {
-      fileInput.value = "";
+    if (fileInput) fileInput.value = "";
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      setIsUploadingAvatar(true);
+      const token = localStorage.getItem("token");
+      if (!token) throw new Error("No authentication token found");
+      const formData = new FormData();
+      formData.append("avatar", file);
+      await axios.post("/profile/upload-avatar", formData, {
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" },
+      });
+      const reader = new FileReader();
+      reader.onloadend = () => setAvatarPreview(reader.result as string);
+      reader.readAsDataURL(file);
+      toast({ title: "Avatar uploaded", description: "Personal photo updated successfully." });
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast({ title: "Upload failed", description: axiosErr?.response?.data?.message || "Failed to upload avatar", variant: "destructive" });
+    } finally {
+      setIsUploadingAvatar(false);
     }
+  };
+
+  const handleRemoveAvatar = () => {
+    setAvatarPreview(null);
+    const fileInput = document.getElementById(
+      "avatar-upload",
+    ) as HTMLInputElement;
+    if (fileInput) fileInput.value = "";
   };
 
   const isFieldMissing = (fieldName: string) => {
@@ -195,7 +249,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       firstName: "first_name",
       lastName: "last_name",
       businessName: "business_name",
-      phone: "phone",
+      businessEmail: "business_email",
+      businessPhone: "business_phone",
       companySize: "company_size",
       industry: "industry",
     };
@@ -205,9 +260,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none p-0">
-        <div className="flex h-full bg-white">
-          <div className="w-full lg:w-[60%] flex flex-col">
+      <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none p-0 overflow-hidden">
+        <div className="flex h-full min-h-0 bg-white">
+          <div className="w-full lg:w-[60%] flex flex-col min-h-0">
             <DialogHeader className="px-12 pt-8">
               <div className="max-w-md w-full mx-auto">
                 <div className="mb-2 flex justify-center">
@@ -246,40 +301,51 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   {currentStep === 0 && (
                     <>
                       <div className="space-y-2 pb-2">
-                        <Label htmlFor="logo">Company Logo</Label>
+                        <Label htmlFor="business-logo-upload">Company Logo</Label>
                         <div className="flex items-center gap-4">
                           <div className="relative">
                             <label
-                              htmlFor="logo-upload"
+                              htmlFor="business-logo-upload"
                               className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                              {logoPreview ? (
-                                <img
-                                  src={logoPreview}
-                                  alt="Logo preview"
-                                  className="w-full h-full object-cover rounded-lg"
-                                />
+                              {isUploadingLogo ? (
+                                <div className="flex flex-col items-center justify-center w-full h-full">
+                                  <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
+                                  <span className="text-xs text-gray-500 mt-1">Uploading...</span>
+                                </div>
+                              ) : businessLogoPreview ? (
+                                <img src={businessLogoPreview} alt="Logo preview" className="w-full h-full object-cover rounded-lg" />
                               ) : (
                                 <div className="flex flex-col items-center p-2 text-center">
                                   <Upload className="w-6 h-6 text-gray-400" />
-                                  <span className="text-xs text-gray-500 mt-1">
-                                    Upload
-                                  </span>
+                                  <span className="text-xs text-gray-500 mt-1">Upload</span>
                                 </div>
                               )}
                               <input
-                                id="logo-upload"
+                                id="business-logo-upload"
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
-                                onChange={handleLogoChange}
+                                onChange={handleBusinessLogoChange}
                               />
                             </label>
-                            {logoPreview && (
+                            {businessLogoPreview && (
                               <button
                                 type="button"
-                                onClick={handleRemoveLogo}
+                                onClick={async () => {
+                                  try {
+                                    const token = localStorage.getItem("token");
+                                    if (!token) throw new Error("No authentication token found");
+                                    await axios.delete("/profile/logo", { headers: { Authorization: `Bearer ${token}` } });
+                                    setBusinessLogoPreview(null);
+                                    toast({ title: "Logo removed", description: "Business logo removed." });
+                                  } catch (err: unknown) {
+                                    const axiosErr = err as { response?: { data?: { message?: string } } };
+                                    toast({ title: "Remove failed", description: axiosErr?.response?.data?.message || "Failed to remove logo", variant: "destructive" });
+                                  }
+                                }}
                                 className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-                                aria-label="Remove logo">
+                                aria-label="Remove logo"
+                              >
                                 <X className="w-3 h-3" />
                               </button>
                             )}
@@ -334,23 +400,24 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
 
                       <div className="space-y-2 pb-2">
-                        <Select
-                          onValueChange={(value) =>
-                            setValue("companySize", value, {
-                              shouldValidate: true,
-                            })
-                          }
-                          defaultValue={watch("companySize")}
-                          {...register("companySize", {
+                        <Controller
+                          name="companySize"
+                          control={control}
+                          defaultValue={undefined}
+                          rules={{
                             required: "Company size is required",
-                          })}>
-                          <SelectTrigger className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative">
-                            <SelectValue
-                              placeholder="Company Size"
-                              className="w-full"
-                            />
+                            validate: (v) =>
+                              (typeof v === "string" && v.trim().length > 0) ||
+                              "Company size is required",
+                          }}
+                          render={({ field }) => (
+                            <Select value={field.value || undefined} onValueChange={(v) => field.onChange(v)}>
+                              <SelectTrigger
+                                className={`w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative ${errors.companySize ? "outline-red-500" : ""}`}
+                                aria-invalid={Boolean(errors.companySize)}>
+                                <SelectValue placeholder="Select company size" className="w-full" />
                           </SelectTrigger>
-                          <SelectContent>
+                               <SelectContent position="popper">
                             {COMPANY_SIZES.map((size) => (
                               <SelectItem key={size.value} value={size.value}>
                                 {size.label}
@@ -358,6 +425,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                             ))}
                           </SelectContent>
                         </Select>
+                          )}
+                        />
                         {errors.companySize && (
                           <p className="text-sm text-red-500">
                             {errors.companySize.message}
@@ -366,32 +435,33 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
 
                       <div className="space-y-2 pb-2">
-                        <Select
-                          onValueChange={(value) =>
-                            setValue("industry", value, {
-                              shouldValidate: true,
-                            })
-                          }
-                          defaultValue={watch("industry")}
-                          {...register("industry", {
+                        <Controller
+                          name="industry"
+                          control={control}
+                          defaultValue={undefined}
+                          rules={{
                             required: "Industry is required",
-                          })}>
-                          <SelectTrigger className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative">
-                            <SelectValue
-                              placeholder="Industry / Service type"
-                              className="w-full"
-                            />
+                            validate: (v) =>
+                              (typeof v === "string" && v.trim().length > 0) ||
+                              "Industry is required",
+                          }}
+                          render={({ field }) => (
+                            <Select value={field.value || undefined} onValueChange={(v) => field.onChange(v)}>
+                              <SelectTrigger
+                                className={`w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative ${errors.industry ? "outline-red-500" : ""}`}
+                                aria-invalid={Boolean(errors.industry)}>
+                                <SelectValue placeholder="Select industry type" className="w-full" />
                           </SelectTrigger>
-                          <SelectContent>
+                               <SelectContent position="popper">
                             {INDUSTRIES.map((industry) => (
-                              <SelectItem
-                                key={industry.value}
-                                value={industry.value}>
+                                  <SelectItem key={industry.value} value={industry.value}>
                                 {industry.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
+                          )}
+                        />
                         {errors.industry && (
                           <p className="text-sm text-red-500">
                             {errors.industry.message}
@@ -418,9 +488,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div className="space-y-2 pb-2">
                         <Input
                           id="businessAddress"
-                          {...register("businessAddress", {
-                            required: "Business address is required",
-                          })}
+                          {...register("businessAddress")}
                           placeholder="Business Address"
                           className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                         />
@@ -434,9 +502,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div className="space-y-2 pb-2">
                         <Textarea
                           id="businessDescription"
-                          {...register("businessDescription", {
-                            required: "Business description is required",
-                          })}
+                          {...register("businessDescription")}
                           placeholder="Business Description"
                           className="self-stretch h-24 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-start gap-14"
                         />
@@ -450,9 +516,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div className="space-y-2 pb-2">
                         <Input
                           id="website"
-                          {...register("website", {
-                            required: "Website is required",
-                          })}
+                          {...register("website")}
                           placeholder="Your Website Url"
                           className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                         />
@@ -466,9 +530,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div className="space-y-2 pb-2">
                         <Input
                           id="licenseNumber"
-                          {...register("licenseNumber", {
-                            required: "License number is required",
-                          })}
+                          {...register("licenseNumber")}
                           placeholder="License Number"
                           className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                         />
@@ -482,9 +544,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div className="space-y-2 pb-2">
                         <Input
                           id="taxId"
-                          {...register("taxId", {
-                            required: "Tax ID/EIN is required",
-                          })}
+                          {...register("taxId")}
                           placeholder="Tax ID/EIN"
                           className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                         />
@@ -500,40 +560,51 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   {currentStep === 1 && (
                     <>
                       <div className="space-y-2 pb-2">
-                        <Label htmlFor="logo">Profile Photo</Label>
+                        <Label htmlFor="avatar-upload">Profile Photo</Label>
                         <div className="flex items-center gap-4">
                           <div className="relative">
                             <label
-                              htmlFor="logo-upload"
+                              htmlFor="avatar-upload"
                               className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
-                              {logoPreview ? (
-                                <img
-                                  src={logoPreview}
-                                  alt="Logo preview"
-                                  className="w-full h-full object-cover rounded-lg"
-                                />
+                              {isUploadingAvatar ? (
+                                <div className="flex flex-col items-center justify-center w-full h-full">
+                                  <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
+                                  <span className="text-xs text-gray-500 mt-1">Uploading...</span>
+                                </div>
+                              ) : avatarPreview ? (
+                                <img src={avatarPreview} alt="Logo preview" className="w-full h-full object-cover rounded-lg" />
                               ) : (
                                 <div className="flex flex-col items-center p-2 text-center">
                                   <Upload className="w-6 h-6 text-gray-400" />
-                                  <span className="text-xs text-gray-500 mt-1">
-                                    Upload
-                                  </span>
+                                  <span className="text-xs text-gray-500 mt-1">Upload</span>
                                 </div>
                               )}
                               <input
-                                id="logo-upload"
+                                id="avatar-upload"
                                 type="file"
                                 accept="image/*"
                                 className="hidden"
-                                onChange={handleLogoChange}
+                                onChange={handleAvatarChange}
                               />
                             </label>
-                            {logoPreview && (
+                            {avatarPreview && (
                               <button
                                 type="button"
-                                onClick={handleRemoveLogo}
+                                onClick={async () => {
+                                  try {
+                                    const token = localStorage.getItem("token");
+                                    if (!token) throw new Error("No authentication token found");
+                                    await axios.delete("/profile/avatar", { headers: { Authorization: `Bearer ${token}` } });
+                                    setAvatarPreview(null);
+                                    toast({ title: "Avatar removed", description: "Personal photo removed." });
+                                  } catch (err: unknown) {
+                                    const axiosErr = err as { response?: { data?: { message?: string } } };
+                                    toast({ title: "Remove failed", description: axiosErr?.response?.data?.message || "Failed to remove avatar", variant: "destructive" });
+                                  }
+                                }}
                                 className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-                                aria-label="Remove logo">
+                                aria-label="Remove avatar"
+                              >
                                 <X className="w-3 h-3" />
                               </button>
                             )}
@@ -583,23 +654,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
 
                       <div className="space-y-2">
+                         <Label htmlFor="mobileNumber">Personal Phone (Optional)</Label>
                         <Input
-                          id="phone"
-                          {...register("phone", {
-                            required: "Phone number is required",
-                            pattern: {
-                              value: /^[0-9\-()\s+]+$/,
-                              message: "Please enter a valid phone number",
-                            },
-                          })}
-                          placeholder="Phone Number"
+                           id="mobileNumber"
+                           {...register("mobileNumber")}
+                           placeholder="Personal Phone"
                           className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px]"
                         />
-                        {errors.phone && (
-                          <p className="text-sm text-red-500">
-                            {errors.phone.message}
-                          </p>
-                        )}
                       </div>
                     </>
                   )}
@@ -614,7 +675,19 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                               ? "bg-[#2B6C6B]"
                               : "bg-gray-300"
                           }`}
-                          onClick={() => setCurrentStep(index)}
+                          onClick={async () => {
+                            if (index === 1 && currentStep === 0) {
+                              const ok = await trigger([
+                                "businessName",
+                                "businessEmail",
+                                "businessPhone",
+                                "companySize",
+                                "industry",
+                              ]);
+                              if (!ok) return; // stay on step 0 if invalid
+                            }
+                            setCurrentStep(index);
+                          }}
                         />
                       ))}
                     </div>

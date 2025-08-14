@@ -13,6 +13,7 @@ interface User {
   businessName: string;
   website?: string;
   role?: string;
+  picture?: string | null; // Google photo (fallback if no avatar_url)
 }
 
 interface ProfileStatus {
@@ -106,7 +107,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
 
       // User is verified, store both user and token (include role if available)
-      const userWithRole = { ...userData, role: profile?.role } as User;
+      const userWithRole = { ...userData, role: profile?.role, picture: (profile as any)?.avatar_url || (profile as any)?.picture || null } as User;
       localStorage.setItem("user", JSON.stringify(userWithRole));
       localStorage.setItem("token", accessToken);
 
@@ -193,6 +194,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           businessName: profile.businessName,
           website: profile.website,
           role: profile.role,
+          picture: (profile as unknown as { avatar_url?: string | null; picture?: string | null })?.avatar_url || (profile as unknown as { picture?: string | null })?.picture || null,
         };
 
         setUser(userWithProfile);

@@ -41,6 +41,7 @@ import {
   Shield,
   Loader2,
 } from "lucide-react";
+import { X } from "lucide-react";
 import axios from "axios";
 
 interface UserProfile {
@@ -80,10 +81,11 @@ const Settings = () => {
   const [formData, setFormData] = useState({
     // Personal Information
     full_name: "",
+    first_name: "",
+    last_name: "",
     business_phone: "",
     mobile_number: "",
     website: "",
-    phone: "",
     // Business Information
     business_name: "",
     business_address: "",
@@ -156,6 +158,8 @@ const Settings = () => {
         setProfile(data);
         setFormData({
           full_name: data.full_name || "",
+          first_name: data.first_name || "",
+          last_name: data.last_name || "",
           mobile_number: data.mobile_number || "",
           business_phone: data.business_phone || "",
           business_name: data.business_name || "",
@@ -168,7 +172,6 @@ const Settings = () => {
           license_number: data.license_number || "",
           logo_url: data.logo_url || "",
           website: data.website || "",
-          phone: data.phone || "",
         });
       }
     } catch (error) {
@@ -264,6 +267,7 @@ const Settings = () => {
     }
   };
 
+  // Personal avatar upload (moved to Personal tab)
   const handleAvatarUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -294,10 +298,11 @@ const Settings = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const { avatarUrl } = response.data?.data || {};
-      // Immediately show in UI by updating profile state
       setProfile((prev) => {
         if (!prev) return prev;
-        return { ...prev, picture: avatarUrl } as UserProfile;
+        const updated: UserProfile = { ...prev } as UserProfile;
+        (updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || "";
+        return updated;
       });
       toast({ title: "Success", description: "Avatar uploaded successfully" });
     } catch (error) {
@@ -316,7 +321,12 @@ const Settings = () => {
     setSaving(true);
     try {
       console.log("Sending profile update data:", formData);
-      const response = await api.put("/profile", formData);
+      const response = await api.put("/profile", {
+        ...formData,
+        first_name: formData.first_name,
+        last_name: formData.last_name,
+        full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+      });
       console.log("Profile update response:", response.data);
 
       // Update the profile state with the response data
@@ -447,7 +457,7 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Logo Upload */}
+                {/* Business Logo (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base font-semibold">
                     Business Logo
@@ -459,10 +469,28 @@ const Settings = () => {
                           src={formData.logo_url}
                           alt="Business Logo"
                         />
-                        <AvatarFallback className="bg-gradient-primary text-white text-xl">
+                        <AvatarFallback className="bg-primary text-white text-xl">
                           {formData.business_name?.charAt(0) || "B"}
                         </AvatarFallback>
                       </Avatar>
+                      {formData.logo_url && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.delete("/profile/logo");
+                              setFormData((prev) => ({ ...prev, logo_url: "" }));
+                              toast({ title: "Logo removed", description: "Business logo removed." });
+                            } catch (e) {
+                              toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
+                            }
+                          }}
+                          className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                          aria-label="Remove business logo"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
                       {uploadingLogo && (
                         <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
                           <Loader2 className="h-6 w-6 text-white animate-spin" />
@@ -489,58 +517,15 @@ const Settings = () => {
                           className="hidden"
                         />
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        Recommended: Square image, max 5MB (JPG, PNG)
-                      </p>
+                      <div className="text-xs text-muted-foreground">
+                        <p>Recommended size: 200x200px</p>
+                        <p>Max file size: 5MB</p>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Personal Avatar Upload */}
-                <div className="space-y-4">
-                  <Label className="text-base font-semibold">
-                    Personal Avatar
-                  </Label>
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Avatar className="w-24 h-24 border-4 border-border">
-                        <AvatarImage
-                          src={
-                            (profile as unknown as { avatar_url?: string })
-                              ?.avatar_url || ""
-                          }
-                          alt="Personal Avatar"
-                        />
-                        <AvatarFallback className="bg-gradient-primary text-white text-xl">
-                          {formData.full_name?.charAt(0) || "U"}
-                        </AvatarFallback>
-                      </Avatar>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            document.getElementById("avatar-upload")?.click()
-                          }
-                          className="bg-background/50">
-                          <Camera className="h-4 w-4 mr-2" />
-                          Upload Avatar
-                        </Button>
-                        <input
-                          id="avatar-upload"
-                          type="file"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          className="hidden"
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Recommended: Square image, max 5MB (JPG, PNG)
-                      </p>
-                    </div>
-                  </div>
-                </div>
+              
 
                 {/* Business Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -748,34 +733,124 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                <div className="flex justify-end">
+                  <Button
+                    variant="destructive"
+                    onClick={async () => {
+                      if (!confirm("Are you sure you want to delete your profile and account? This action cannot be undone.")) return;
+                      try {
+                        await api.delete("/profile");
+                        toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
+                        // Clear local state and redirect
+                        localStorage.removeItem("user");
+                        localStorage.removeItem("token");
+                        window.location.href = "/auth";
+                      } catch (err) {
+                        toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
+                      }
+                    }}
+                  >
+                    Delete Profile
+                  </Button>
+                </div>
+                {/* Personal Avatar (Upload + Remove) */}
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">Personal Avatar</Label>
+                  <div className="flex items-center gap-6">
+                    <div className="relative">
+                      <Avatar className="w-24 h-24 border-4 border-border">
+                        <AvatarImage
+                          src={(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture || ""}
+                          alt="Personal Avatar"
+                        />
+                        <AvatarFallback className="bg-primary text-white text-xl">
+                          {(formData.first_name || formData.full_name)?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                      {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url) && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await api.delete("/profile/avatar");
+                              setProfile((prev) => {
+                                if (!prev) return prev;
+                                const updated: UserProfile = { ...prev } as UserProfile;
+                                (updated as unknown as { avatar_url?: string }).avatar_url = "";
+                                return updated;
+                              });
+                              toast({ title: "Avatar removed", description: "Personal avatar removed." });
+                            } catch (e) {
+                              toast({ title: "Remove failed", description: "Failed to remove avatar", variant: "destructive" });
+                            }
+                          }}
+                          className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                          aria-label="Remove personal avatar"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => document.getElementById("avatar-upload")?.click()}
+                          className="bg-background/50">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Upload Avatar
+                        </Button>
+                        <input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        <p>Recommended size: 200x200px</p>
+                        <p>Max file size: 5MB</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label htmlFor="full_name">Full Name</Label>
+                    <Label htmlFor="first_name">First Name</Label>
                     <Input
-                      id="full_name"
-                      value={formData.full_name}
+                      id="first_name"
+                      value={formData.first_name}
                       onChange={(e) =>
-                        setFormData({ ...formData, full_name: e.target.value })
+                        setFormData({ ...formData, first_name: e.target.value })
                       }
-                      placeholder="Your full name"
+                      placeholder="First name"
+                      className="bg-background/50 border-border/50"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="last_name">Last Name</Label>
+                    <Input
+                      id="last_name"
+                      value={formData.last_name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, last_name: e.target.value })
+                      }
+                      placeholder="Last name"
                       className="bg-background/50 border-border/50"
                     />
                   </div>
 
+                  {/* Removed generic phone; using mobile_number instead */}
+
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
+                    <Label htmlFor="mobile_number">Personal Phone (Mobile)</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="phone"
-                        value={formData.phone}
+                        id="mobile_number"
+                        value={formData.mobile_number}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            phone: e.target.value,
+                            mobile_number: e.target.value,
                           })
                         }
-                        placeholder="(555) 123-4567"
+                        placeholder="(555) 987-6543"
                         className="pl-10 bg-background/50 border-border/50"
                       />
                     </div>

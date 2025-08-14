@@ -10,6 +10,7 @@ import {
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChevronDown, Loader2, Search, Tally1, User } from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Navigate, Outlet } from 'react-router-dom';
 import { AppSidebar } from './AppSidebar';
 import ProfileGuard from '@/components/auth/ProfileGuard';
@@ -77,9 +78,12 @@ const DashboardLayout = () => {
                   </div>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="flex items-center hover:bg-gray-50 py-2 rounded-lg">
-                      <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                        <User className="w-4 h-4 text-primary-foreground" />
-                      </div>
+                      <Avatar className="w-8 h-8 mr-2">
+                        <AvatarImage src={user?.picture || ""} alt={user?.email || ""} />
+                        <AvatarFallback>
+                          <User className="w-4 h-4" />
+                        </AvatarFallback>
+                      </Avatar>
                       <div className="flex flex-col items-start text-sm">
                         <span className="text-gray-500 text-xs">{user?.email ?? 'demo@fieldtrek.com'}</span>
                         <span className="text-gray-500 text-xs">
