@@ -37,9 +37,9 @@ const Auth: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      const stored = localStorage.getItem('user');
+      const stored = localStorage.getItem("user");
       const u = stored ? JSON.parse(stored) : user;
-      const isContractor = u?.role === 'contractor';
+      const isContractor = u?.role === "contractor";
       navigate(isContractor ? "/contractor" : "/dashboard", { replace: true });
     }
   }, [isAuthenticated, navigate, user]);
@@ -61,19 +61,37 @@ const Auth: React.FC = () => {
       if (error) {
         const message = typeof error === "string" ? error : "Sign in failed";
         // Map specific errors to inline field messages for clarity
-        if (typeof error === 'string' && error.toLowerCase().includes('email not registered')) {
-          setSignInError('email', { type: 'manual', message: 'Email not registered. Please sign up.' });
-        } else if (typeof error === 'string' && error.toLowerCase().includes('invalid credentials')) {
-          setSignInError('password', { type: 'manual', message: 'Invalid email or password' });
+        if (
+          typeof error === "string" &&
+          error.toLowerCase().includes("email not registered")
+        ) {
+          setSignInError("email", {
+            type: "manual",
+            message: "Email not registered. Please sign up.",
+          });
+        } else if (
+          typeof error === "string" &&
+          error.toLowerCase().includes("invalid credentials")
+        ) {
+          setSignInError("password", {
+            type: "manual",
+            message: "Invalid email or password",
+          });
         }
-        toast({ title: "Sign in failed", description: message, variant: "destructive" });
+        toast({
+          title: "Sign in failed",
+          description: message,
+          variant: "destructive",
+        });
       } else {
         toast({ title: "Sign in successful", description: "Welcome back!" });
         resetSignIn();
-        const stored = localStorage.getItem('user');
+        const stored = localStorage.getItem("user");
         const u = stored ? JSON.parse(stored) : user;
-        const isContractor = u?.role === 'contractor';
-        navigate(isContractor ? "/contractor" : "/dashboard", { replace: true });
+        const isContractor = u?.role === "contractor";
+        navigate(isContractor ? "/contractor" : "/dashboard", {
+          replace: true,
+        });
       }
     } catch (err) {
       console.error("Sign in error:", err);
@@ -169,10 +187,10 @@ const Auth: React.FC = () => {
 
           <Card className="w-full border-0 shadow-none">
             <CardHeader className="text-center">
-              <CardTitle className="w-full text-center text-black text-5xl font-bold font-['Hellix'] leading-[63px] whitespace-nowrap">
+              <CardTitle className="w-full text-center text-black text-5xl font-bold  leading-[63px] whitespace-nowrap">
                 {isSignUp ? "Register Your Agency" : "Welcome back!"}
               </CardTitle>
-              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal font-['Hellix']">
+              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal ">
                 {isSignUp
                   ? "Create your account to manage your team & jobs."
                   : "Please, enter your email & password"}
@@ -265,7 +283,7 @@ const Auth: React.FC = () => {
                         })}
                         type="email"
                         placeholder="Email Address"
-                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
                       />
                       {signInErrors.email && (
                         <p className="text-xs text-destructive">
@@ -282,7 +300,7 @@ const Auth: React.FC = () => {
                         })}
                         type="password"
                         placeholder="Password"
-                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
                       />
                       {signInErrors.password && (
                         <p className="text-xs text-destructive">
@@ -303,8 +321,8 @@ const Auth: React.FC = () => {
 
                     <div className="w-full inline-flex justify-between items-center ">
                       <div className="flex justify-start items-center gap-2.5">
-                        <Checkbox className="rounded-none border-2" />
-                        <div className="justify-center text-gray-500 text-base font-medium font-['Hellix']">
+                        <Checkbox className="rounded-[4px] border-2" />
+                        <div className="justify-center text-[#6B7280] text-base font-medium ">
                           Remember me
                         </div>
                       </div>
@@ -312,7 +330,7 @@ const Auth: React.FC = () => {
                         type="button"
                         variant="link"
                         onClick={() => navigate("/forgot-password")}
-                        className="justify-center text-blue-600 text-base font-semibold font-['Hellix']">
+                        className="justify-center text-blue-600 text-base font-semibold ">
                         Forget Password
                       </Button>
                     </div>
@@ -329,7 +347,7 @@ const Auth: React.FC = () => {
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
                           {isLoading && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
@@ -337,14 +355,14 @@ const Auth: React.FC = () => {
                         </Button>
                       </div>
                       <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal font-['Hellix']">
+                        <span className="text-black text-base font-normal ">
                           Don’t have an account?
                         </span>
-                        <span className="text-black text-base font-medium font-['Hellix']">
+                        <span className="text-black text-base font-medium ">
                           {" "}
                         </span>
                         <span
-                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          className="text-[#0051FE] text-base font-medium cursor-pointer hover:underline"
                           onClick={() => setIsSignUp(true)}>
                           Signup
                         </span>
@@ -369,7 +387,7 @@ const Auth: React.FC = () => {
                         })}
                         type="email"
                         placeholder="Email Address"
-                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
                       />
                       {signUpErrors.email && (
                         <p className="text-xs text-destructive">
@@ -389,7 +407,7 @@ const Auth: React.FC = () => {
                         })}
                         type="password"
                         placeholder="Create a password"
-                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
                       />
                       {signUpErrors.password && (
                         <p className="text-xs text-destructive">
@@ -397,8 +415,6 @@ const Auth: React.FC = () => {
                         </p>
                       )}
                     </div>
-
-
 
                     <div className="space-y-2">
                       <Input
@@ -413,13 +429,21 @@ const Auth: React.FC = () => {
                         })}
                         type="password"
                         placeholder="Confirm your password"
-                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                        className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
                       />
                       {signUpErrors.confirmPassword && (
                         <p className="text-xs text-destructive">
                           {signUpErrors.confirmPassword.message}
                         </p>
                       )}
+                    </div>
+                    <div className="w-full inline-flex justify-between items-center ">
+                      <div className="flex justify-start items-center gap-2.5">
+                        <Checkbox className="rounded-[4px] border-2" />
+                        <div className="justify-center text-[#6B7280] text-base font-medium ">
+                          I Agree to the Terms & Conditions
+                        </div>
+                      </div>
                     </div>
 
                     {/* <Button
@@ -437,22 +461,22 @@ const Auth: React.FC = () => {
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
                           {isLoading && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
                           )}
                           Create Account
                         </Button>
                       </div>
                       <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal font-['Hellix']">
+                        <span className="text-black text-base font-normal ">
                           Already have an account?
                         </span>
-                        <span className="text-black text-base font-medium font-['Hellix']">
+                        <span className="text-black text-base font-medium ">
                           {" "}
                         </span>
                         <span
-                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          className="text-blue-600 text-base font-bold cursor-pointer hover:underline"
                           onClick={() => setIsSignUp(false)}>
                           Login
                         </span>

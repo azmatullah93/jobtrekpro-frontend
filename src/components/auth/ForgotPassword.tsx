@@ -13,6 +13,7 @@ import { Loader2, Mail } from "lucide-react";
 import React, { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
+import { ChevronLeft } from "lucide-react";
 type ForgotPasswordForm = {
   email: string;
 };
@@ -45,7 +46,7 @@ const ForgotPassword: React.FC = () => {
     } catch (error: any) {
       setError(
         error.response?.data?.message ||
-        "Failed to send reset link. Please try again.",
+          "Failed to send reset link. Please try again.",
       );
       setIsSuccess(false);
     } finally {
@@ -72,10 +73,10 @@ const ForgotPassword: React.FC = () => {
           </div>
           <Card className="w-full border-0 shadow-none">
             <CardHeader className="text-center">
-              <CardTitle className="self-stretch text-center justify-start text-black text-5xl font-bold font-['Hellix'] leading-[63px]">
+              <CardTitle className="self-stretch text-center justify-start text-black text-[45px] font-bold  leading-[63px]">
                 Forgot Password?
               </CardTitle>
-              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal font-['Hellix']">
+              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-regular">
                 It’s Okay! Enter your account’s email and we’ll send you a link
                 to reset your password.
               </CardDescription>
@@ -95,7 +96,7 @@ const ForgotPassword: React.FC = () => {
                       })}
                       type="email"
                       placeholder="Email Address"
-                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                       aria-invalid={!!errors.email}
                       disabled={isSuccess}
                     />
@@ -109,7 +110,7 @@ const ForgotPassword: React.FC = () => {
                 <div className="flex justify-center pt-5">
                   <Button
                     type="submit"
-                    className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px]"
+                    className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
                     disabled={isLoading || isSuccess}>
                     {isLoading ? (
                       <>
@@ -129,12 +130,13 @@ const ForgotPassword: React.FC = () => {
                 <div className=" text-center">
                   <a
                     onClick={() => navigate("/auth")}
-                    className="text-[#0051FE] text-base font-bold font-['Hellix'] cursor-pointer flex items-center justify-center">
-                    <img
+                    className="text-[#0051FE] text-base font-bold  cursor-pointer flex items-center justify-center">
+                    {/* <img
                       src="/assets/images/Expand_down.svg"
                       alt=""
                       className="mr-1"
-                    />
+                    /> */}
+                    <ChevronLeft className="mr-1" />
                     Return to Login
                   </a>
                 </div>

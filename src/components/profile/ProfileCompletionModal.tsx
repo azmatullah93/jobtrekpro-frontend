@@ -7,7 +7,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -18,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import axios from "@/lib/axios";
-import { AlertCircle, CheckCircle, Loader2, Camera } from "lucide-react";
+import { AlertCircle, Loader2, Upload, X } from "lucide-react";
 import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Textarea } from "../ui/textarea";
@@ -28,7 +27,7 @@ interface ProfileCompletionData {
   lastName: string;
   businessName: string;
   phone: string;
-  company_size: string;
+  companySize: string;
   website?: string;
   businessAddress?: string;
   businessEmail?: string;
@@ -87,10 +86,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 }) => {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [tempLogoObjectUrl, setTempLogoObjectUrl] = useState<string | null>(null);
-  const [tempAvatarObjectUrl, setTempAvatarObjectUrl] = useState<string | null>(null);
-  const [businessLogoUrl, setBusinessLogoUrl] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [currentStep, setCurrentStep] = useState(0);
+  const steps = ["Business Information", "Personal Information"];
 
   const {
     register,
@@ -100,12 +98,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     formState: { errors },
   } = useForm<ProfileCompletionData>({
     defaultValues: {
-      firstName: currentProfile?.firstName || "",
-      lastName: currentProfile?.lastName || "",
-      businessName: currentProfile?.businessName || "",
-      // personal phone removed; use businessPhone instead
-      company_size: currentProfile?.company_size || "",
-      website: currentProfile?.website || "",
+      firstName: (currentProfile?.firstName as string) || "",
+      lastName: (currentProfile?.lastName as string) || "",
+      businessName: (currentProfile?.businessName as string) || "",
+      phone: (currentProfile?.phone as string) || "",
+      companySize: (currentProfile?.company_size as string) || "",
+      website: (currentProfile?.website as string) || "",
+      industry: (currentProfile?.industry as string) || "",
     },
   });
 
@@ -117,12 +116,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
         throw new Error("No authentication token found");
       }
 
-      // Helper function to convert empty strings to null
       const emptyToNull = (value: string | undefined) => {
         return value === "" ? null : value || null;
       };
 
-      // Update profile via API
       const response = await axios.put(
         "/profile/",
         {
@@ -130,8 +127,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           last_name: data.lastName,
           full_name: `${data.firstName} ${data.lastName}`,
           business_name: data.businessName,
-          // remove personal phone field
-          company_size: data.company_size,
+          phone: data.phone,
+          company_size: data.companySize,
           website: emptyToNull(data.website),
           business_address: emptyToNull(data.businessAddress),
           business_email: emptyToNull(data.businessEmail),
@@ -153,13 +150,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           description: "Your profile has been completed successfully!",
           variant: "default",
         });
-
         onComplete();
       }
     } catch (error: unknown) {
       console.error("Profile update error:", error);
       const axiosErr = error as { response?: { data?: { message?: string } } };
-      const errorMessage = axiosErr?.response?.data?.message || "Failed to update profile";
+      const errorMessage =
+        axiosErr?.response?.data?.message || "Failed to update profile";
       toast({
         title: "Update Failed",
         description: errorMessage,
@@ -170,66 +167,26 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     }
   };
 
-  // Upload handlers for business logo and personal avatar
-  const onUploadLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    // Show immediate local preview
-    const objectUrl = URL.createObjectURL(file);
-    if (tempLogoObjectUrl) URL.revokeObjectURL(tempLogoObjectUrl);
-    setTempLogoObjectUrl(objectUrl);
-    setBusinessLogoUrl(objectUrl);
-
-    const form = new FormData();
-    form.append("logo", file);
-    try {
-      const res = await axios.post("/profile/upload-logo", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const { logoUrl, logo_url, logoPath } = res.data?.data || {};
-      const baseUrl =
-        logoUrl || (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
-      const cacheBustedUrl = baseUrl
-        ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
-        : baseUrl;
-      setBusinessLogoUrl(cacheBustedUrl || null);
-      if (tempLogoObjectUrl) {
-        URL.revokeObjectURL(tempLogoObjectUrl);
-        setTempLogoObjectUrl(null);
-      }
-      toast({ title: "Logo uploaded" });
-    } catch {
-      toast({ title: "Upload failed", description: "Could not upload logo", variant: "destructive" });
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogoPreview(reader.result as string);
+        setValue("logoUrl", reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
-  const onUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    // Show immediate local preview
-    const objectUrl = URL.createObjectURL(file);
-    if (tempAvatarObjectUrl) URL.revokeObjectURL(tempAvatarObjectUrl);
-    setTempAvatarObjectUrl(objectUrl);
-    setAvatarUrl(objectUrl);
-
-    const form = new FormData();
-    form.append("avatar", file);
-    try {
-      const res = await axios.post("/profile/upload-avatar", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const { avatarUrl: uploaded } = res.data?.data || {};
-      const cacheBustedUrl = uploaded
-        ? `${uploaded}${uploaded.includes("?") ? "&" : "?"}t=${Date.now()}`
-        : uploaded;
-      setAvatarUrl(cacheBustedUrl || null);
-      if (tempAvatarObjectUrl) {
-        URL.revokeObjectURL(tempAvatarObjectUrl);
-        setTempAvatarObjectUrl(null);
-      }
-      toast({ title: "Avatar uploaded" });
-    } catch {
-      toast({ title: "Upload failed", description: "Could not upload avatar", variant: "destructive" });
+  const handleRemoveLogo = () => {
+    setLogoPreview(null);
+    setValue("logoUrl", "");
+    const fileInput = document.getElementById(
+      "logo-upload",
+    ) as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = "";
     }
   };
 
@@ -239,7 +196,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       lastName: "last_name",
       businessName: "business_name",
       phone: "phone",
-      company_size: "company_size",
+      companySize: "company_size",
       industry: "industry",
     };
 
@@ -248,274 +205,448 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-amber-500" />
-            Complete Your Profile
-          </DialogTitle>
-          <DialogDescription>
-            Please complete the missing information in your profile to access
-            the dashboard.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label
-                htmlFor="firstName"
-                className={isFieldMissing("firstName") ? "text-red-500" : ""}>
-                First Name {isFieldMissing("firstName") && "*"}
-              </Label>
-              <Input
-                id="firstName"
-                {...register("firstName", {
-                  required: "First name is required",
-                })}
-                className={isFieldMissing("firstName") ? "border-red-300" : ""}
-              />
-              {errors.firstName && (
-                <p className="text-sm text-red-500">
-                  {errors.firstName.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label
-                htmlFor="lastName"
-                className={isFieldMissing("lastName") ? "text-red-500" : ""}>
-                Last Name {isFieldMissing("lastName") && "*"}
-              </Label>
-              <Input
-                id="lastName"
-                {...register("lastName", { required: "Last name is required" })}
-                className={isFieldMissing("lastName") ? "border-red-300" : ""}
-              />
-              {errors.lastName && (
-                <p className="text-sm text-red-500">
-                  {errors.lastName.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {/* Personal phone removed; only businessPhone is kept */}
-            <div className="space-y-2">
-              <Label
-                htmlFor="businessName"
-                className={
-                  isFieldMissing("businessName") ? "text-red-500" : ""
-                }>
-                Company Name {isFieldMissing("businessName") && "*"}
-              </Label>
-              <Input
-                id="businessName"
-                {...register("businessName", {
-                  required: "Company name is required",
-                })}
-                className={
-                  isFieldMissing("businessName") ? "border-red-300" : ""
-                }
-              />
-              {errors.businessName && (
-                <p className="text-sm text-red-500">
-                  {errors.businessName.message}
-                </p>
-              )}
-            </div>
-
-            {/* Uploads: Business Logo and Personal Avatar (with previews) */}
-            <div className="space-y-2">
-              <Label>Images</Label>
-              <div className="flex items-center gap-6">
-                <div className="flex items-center gap-3">
-                  <Avatar className="w-16 h-16 border">
-                    <AvatarImage src={businessLogoUrl || ""} alt="Business Logo" />
-                    <AvatarFallback>BL</AvatarFallback>
-                  </Avatar>
-                  <div className="space-y-1">
-                    <Button type="button" variant="outline" onClick={() => document.getElementById("pc-logo")?.click()}>
-                      <Camera className="h-4 w-4 mr-2" /> Upload Business Logo
-                    </Button>
-                    <input id="pc-logo" type="file" accept="image/*" onChange={onUploadLogo} className="hidden" />
-                  </div>
+      <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none p-0">
+        <div className="flex h-full bg-white">
+          <div className="w-full lg:w-[60%] flex flex-col">
+            <DialogHeader className="px-12 pt-8">
+              <div className="max-w-md w-full mx-auto">
+                <div className="mb-2 flex justify-center">
+                  <img
+                    src="/assets/images/Group.svg"
+                    alt="JobTrek Logo"
+                    className="h-[35px] w-[36px] block"
+                  />
                 </div>
-                <div className="flex items-center gap-3">
-                  <Avatar className="w-16 h-16 border">
-                    <AvatarImage src={avatarUrl || ""} alt="Personal Avatar" />
-                    <AvatarFallback>PA</AvatarFallback>
-                  </Avatar>
-                  <div className="space-y-1">
-                    <Button type="button" variant="outline" onClick={() => document.getElementById("pc-avatar")?.click()}>
-                      <Camera className="h-4 w-4 mr-2" /> Upload Personal Avatar
-                    </Button>
-                    <input id="pc-avatar" type="file" accept="image/*" onChange={onUploadAvatar} className="hidden" />
-                  </div>
+                <div className="flex justify-center mb-8">
+                  <img
+                    src="/assets/images/Group1.svg"
+                    alt="JobTrek Logo1"
+                    className="h-[16px] w-[83px]"
+                  />
                 </div>
+                <div className="flex items-center gap-2 mb-6 justify-center pb-6">
+                  <h2 className="text-2xl font-bold text-black">
+                    Onboarding Form
+                  </h2>
+                </div>
+                <div className="flex items-center gap-2 mb-2 justify-center">
+                  <DialogTitle className="text-xl font-bold text-black">
+                    {steps[currentStep]}
+                  </DialogTitle>
+                  <DialogDescription className="sr-only">
+                    Complete the onboarding steps
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <div className="flex-1 overflow-y-auto px-12 pb-8">
+              <div className="max-w-md w-full mx-auto">
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                  {currentStep === 0 && (
+                    <>
+                      <div className="space-y-2 pb-2">
+                        <Label htmlFor="logo">Company Logo</Label>
+                        <div className="flex items-center gap-4">
+                          <div className="relative">
+                            <label
+                              htmlFor="logo-upload"
+                              className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                              {logoPreview ? (
+                                <img
+                                  src={logoPreview}
+                                  alt="Logo preview"
+                                  className="w-full h-full object-cover rounded-lg"
+                                />
+                              ) : (
+                                <div className="flex flex-col items-center p-2 text-center">
+                                  <Upload className="w-6 h-6 text-gray-400" />
+                                  <span className="text-xs text-gray-500 mt-1">
+                                    Upload
+                                  </span>
+                                </div>
+                              )}
+                              <input
+                                id="logo-upload"
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleLogoChange}
+                              />
+                            </label>
+                            {logoPreview && (
+                              <button
+                                type="button"
+                                onClick={handleRemoveLogo}
+                                className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                                aria-label="Remove logo">
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            <p>Recommended size: 200x200px</p>
+                            <p>Max file size: 5MB</p>
+                          </div>
+                        </div>
+                        {errors.logoUrl && (
+                          <p className="text-sm text-red-500 flex items-center gap-1">
+                            <AlertCircle className="w-4 h-4" />
+                            {errors.logoUrl.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="businessName"
+                          {...register("businessName", {
+                            required: "Business name is required",
+                          })}
+                          placeholder="Business Name"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.businessName && (
+                          <p className="text-sm text-red-500">
+                            {errors.businessName.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="businessEmail"
+                          {...register("businessEmail", {
+                            required: "Business email is required",
+                            pattern: {
+                              value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                              message: "Invalid email address",
+                            },
+                          })}
+                          placeholder="Email Address"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.businessEmail && (
+                          <p className="text-sm text-red-500">
+                            {errors.businessEmail.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Select
+                          onValueChange={(value) =>
+                            setValue("companySize", value, {
+                              shouldValidate: true,
+                            })
+                          }
+                          defaultValue={watch("companySize")}
+                          {...register("companySize", {
+                            required: "Company size is required",
+                          })}>
+                          <SelectTrigger className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative">
+                            <SelectValue
+                              placeholder="Company Size"
+                              className="w-full"
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {COMPANY_SIZES.map((size) => (
+                              <SelectItem key={size.value} value={size.value}>
+                                {size.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.companySize && (
+                          <p className="text-sm text-red-500">
+                            {errors.companySize.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Select
+                          onValueChange={(value) =>
+                            setValue("industry", value, {
+                              shouldValidate: true,
+                            })
+                          }
+                          defaultValue={watch("industry")}
+                          {...register("industry", {
+                            required: "Industry is required",
+                          })}>
+                          <SelectTrigger className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative">
+                            <SelectValue
+                              placeholder="Industry / Service type"
+                              className="w-full"
+                            />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {INDUSTRIES.map((industry) => (
+                              <SelectItem
+                                key={industry.value}
+                                value={industry.value}>
+                                {industry.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.industry && (
+                          <p className="text-sm text-red-500">
+                            {errors.industry.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="businessPhone"
+                          {...register("businessPhone", {
+                            required: "Business phone is required",
+                          })}
+                          placeholder="Business Phone"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.businessPhone && (
+                          <p className="text-sm text-red-500">
+                            {errors.businessPhone.message as string}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="businessAddress"
+                          {...register("businessAddress", {
+                            required: "Business address is required",
+                          })}
+                          placeholder="Business Address"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.businessAddress && (
+                          <p className="text-sm text-red-500">
+                            {errors.businessAddress.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Textarea
+                          id="businessDescription"
+                          {...register("businessDescription", {
+                            required: "Business description is required",
+                          })}
+                          placeholder="Business Description"
+                          className="self-stretch h-24 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-start gap-14"
+                        />
+                        {errors.businessDescription && (
+                          <p className="text-sm text-red-500">
+                            {errors.businessDescription.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="website"
+                          {...register("website", {
+                            required: "Website is required",
+                          })}
+                          placeholder="Your Website Url"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.website && (
+                          <p className="text-sm text-red-500">
+                            {errors.website.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="licenseNumber"
+                          {...register("licenseNumber", {
+                            required: "License number is required",
+                          })}
+                          placeholder="License Number"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.licenseNumber && (
+                          <p className="text-sm text-red-500">
+                            {errors.licenseNumber.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 pb-2">
+                        <Input
+                          id="taxId"
+                          {...register("taxId", {
+                            required: "Tax ID/EIN is required",
+                          })}
+                          placeholder="Tax ID/EIN"
+                          className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
+                        />
+                        {errors.taxId && (
+                          <p className="text-sm text-red-500">
+                            {errors.taxId.message}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  {currentStep === 1 && (
+                    <>
+                      <div className="space-y-2 pb-2">
+                        <Label htmlFor="logo">Profile Photo</Label>
+                        <div className="flex items-center gap-4">
+                          <div className="relative">
+                            <label
+                              htmlFor="logo-upload"
+                              className="flex flex-col items-center justify-center w-24 h-24 border-2 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 transition-colors">
+                              {logoPreview ? (
+                                <img
+                                  src={logoPreview}
+                                  alt="Logo preview"
+                                  className="w-full h-full object-cover rounded-lg"
+                                />
+                              ) : (
+                                <div className="flex flex-col items-center p-2 text-center">
+                                  <Upload className="w-6 h-6 text-gray-400" />
+                                  <span className="text-xs text-gray-500 mt-1">
+                                    Upload
+                                  </span>
+                                </div>
+                              )}
+                              <input
+                                id="logo-upload"
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleLogoChange}
+                              />
+                            </label>
+                            {logoPreview && (
+                              <button
+                                type="button"
+                                onClick={handleRemoveLogo}
+                                className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                                aria-label="Remove logo">
+                                <X className="w-3 h-3" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="text-sm text-gray-500">
+                            <p>Recommended size: 200x200px</p>
+                            <p>Max file size: 5MB</p>
+                          </div>
+                        </div>
+                        {errors.logoUrl && (
+                          <p className="text-sm text-red-500 flex items-center gap-1">
+                            <AlertCircle className="w-4 h-4" />
+                            {errors.logoUrl.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Input
+                          id="firstName"
+                          {...register("firstName", {
+                            required: "First name is required",
+                          })}
+                          placeholder="First Name"
+                          className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px]"
+                        />
+                        {errors.firstName && (
+                          <p className="text-sm text-red-500">
+                            {errors.firstName.message}
+                          </p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Input
+                          id="lastName"
+                          {...register("lastName", {
+                            required: "Last name is required",
+                          })}
+                          placeholder="Last Name"
+                          className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px]"
+                        />
+                        {errors.lastName && (
+                          <p className="text-sm text-red-500">
+                            {errors.lastName.message}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Input
+                          id="phone"
+                          {...register("phone", {
+                            required: "Phone number is required",
+                            pattern: {
+                              value: /^[0-9\-()\s+]+$/,
+                              message: "Please enter a valid phone number",
+                            },
+                          })}
+                          placeholder="Phone Number"
+                          className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px]"
+                        />
+                        {errors.phone && (
+                          <p className="text-sm text-red-500">
+                            {errors.phone.message}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  <div className="flex justify-center pt-4 pb-4">
+                    <div className="flex items-center space-x-2">
+                      {steps.map((_, index) => (
+                        <div
+                          key={index}
+                          className={`w-3 h-3 rounded-full cursor-pointer transition-colors ${
+                            index === currentStep
+                              ? "bg-[#2B6C6B]"
+                              : "bg-gray-300"
+                          }`}
+                          onClick={() => setCurrentStep(index)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 flex justify-center items-center">
+                    <Button
+                      type="submit"
+                      className="w-[196px] h-[50px] font-bold"
+                      disabled={isSubmitting}>
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Completing Onboarding...
+                        </>
+                      ) : (
+                        "Complete Onboarding"
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </div>
             </div>
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label
-                htmlFor="company_size"
-                className={isFieldMissing("company_size") ? "text-red-500" : ""}>
-                Company Size {isFieldMissing("company_size") && "*"}
-              </Label>
-              <input type="hidden" {...register("company_size", { required: "Company size is required" })} />
-              <Select
-                value={watch("company_size")}
-                onValueChange={(value) => setValue("company_size", value, { shouldValidate: true })}>
-                <SelectTrigger
-                  className={`${isFieldMissing("company_size") || errors.company_size ? "border-red-300" : ""}`}>
-                  <SelectValue placeholder="Select company size" />
-                </SelectTrigger>
-                <SelectContent>
-                  {COMPANY_SIZES.map((size) => (
-                    <SelectItem key={size.value} value={size.value}>
-                      {size.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.company_size && (
-                <p className="text-sm text-red-500">
-                  {errors.company_size.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label
-                htmlFor="industry"
-                className={isFieldMissing("industry") ? "text-red-500" : ""}>
-                Industry Type {isFieldMissing("industry") && "*"}
-              </Label>
-              <input type="hidden" {...register("industry", { required: "Industry is required" })} />
-              <Select
-                value={watch("industry")}
-                onValueChange={(value) => setValue("industry", value, { shouldValidate: true })}>
-                <SelectTrigger
-                  className={`${isFieldMissing("industry") || errors.industry ? "border-red-300" : ""}`}>
-                  <SelectValue placeholder="Select your Industry Type" />
-                </SelectTrigger>
-                <SelectContent>
-                  {INDUSTRIES.map((industry) => (
-                    <SelectItem key={industry.value} value={industry.value}>
-                      {industry.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.industry && (
-                <p className="text-sm text-red-500">
-                  {errors.industry.message}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="businessPhone">Business Phone</Label>
-              <Input
-                id="businessPhone"
-                {...register("businessPhone", {
-                  required: "Business phone is required",
-                })}
-                className={errors.businessPhone ? "border-red-300" : ""}
-              />
-              {errors.businessPhone && (
-                <p className="text-sm text-red-500">{errors.businessPhone.message as string}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="businessEmail">Business Email</Label>
-              <Input
-                id="businessEmail"
-                type="email"
-                {...register("businessEmail", {
-                  required: "Business email is required",
-                  pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                    message: "Enter a valid email",
-                  },
-                })}
-                className={errors.businessEmail ? "border-red-300" : ""}
-              />
-              {errors.businessEmail && (
-                <p className="text-sm text-red-500">{errors.businessEmail.message as string}</p>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="licenseNumber">License Number</Label>
-              <Input id="licenseNumber" {...register("licenseNumber")} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="taxId">Tax ID</Label>
-              <Input id="taxId" {...register("taxId")} />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="website">Website (Optional)</Label>
-              <Input
-                id="website"
-                type="url"
-                placeholder="https://your-website.com"
-                {...register("website")}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="logoUrl">Logo URL</Label>
-              <Input id="logoUrl" type="url" {...register("logoUrl")} />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="businessAddress">Business Address</Label>
-            <Textarea
-              id="businessAddress"
-              {...register("businessAddress")}
-              placeholder="Enter your business address"
-              rows={3}
+          <div className="hidden lg:flex w-[40%] items-center justify-end overflow-hidden">
+            <img
+              src="/assets/images/SAVE.png"
+              alt="Large Logo"
+              className="h-full w-auto object-cover"
             />
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="businessDescription">Business Description</Label>
-            <Textarea
-              id="businessDescription"
-              {...register("businessDescription")}
-              placeholder="Enter your business address"
-              rows={3}
-            />
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-4">
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="mr-2 h-4 w-4" />
-                  Complete Profile
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   );

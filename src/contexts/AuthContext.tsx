@@ -27,10 +27,13 @@ interface AuthContextType {
   profileStatus: ProfileStatus | null;
   loading: boolean;
   isAuthenticated: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
-    password: string
+    password: string,
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   fetchUserProfile: () => Promise<void>;
@@ -57,7 +60,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }
 
   const [user, setUser] = useState<User | null>(initialUser);
-  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
 
   // Best-effort validation of stored state (does not block initial render)
@@ -111,23 +116,26 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign in error:", error);
-      const axiosErr = error as { response?: { data?: { message?: string } | string } };
-      const errorMessage = axiosErr?.response?.data && typeof axiosErr.response.data === 'object'
-        ? (axiosErr.response.data as { message?: string }).message || 'An error occurred during sign in'
-        : (typeof axiosErr?.response?.data === 'string' ? axiosErr.response.data : 'An error occurred during sign in');
+      const axiosErr = error as {
+        response?: { data?: { message?: string } | string };
+      };
+      const errorMessage =
+        axiosErr?.response?.data && typeof axiosErr.response.data === "object"
+          ? (axiosErr.response.data as { message?: string }).message ||
+            "An error occurred during sign in"
+          : typeof axiosErr?.response?.data === "string"
+          ? axiosErr.response.data
+          : "An error occurred during sign in";
       return { error: errorMessage };
     }
   };
 
-  const signUp = async (
-    email: string,
-    password: string
-  ) => {
+  const signUp = async (email: string, password: string) => {
     try {
       console.log("Calling signUp function");
       const res = await axios.post("/auth/signup", {
         email,
-        password
+        password,
       });
 
       const userData = res.data.data.user;
@@ -140,10 +148,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign up error:", error);
-      const axiosErr = error as { response?: { data?: { message?: string } | string } };
-      const errorMessage = axiosErr?.response?.data && typeof axiosErr.response.data === 'object'
-        ? (axiosErr.response.data as { message?: string }).message || 'An error occurred during sign up'
-        : (typeof axiosErr?.response?.data === 'string' ? axiosErr.response.data : 'An error occurred during sign up');
+      const axiosErr = error as {
+        response?: { data?: { message?: string } | string };
+      };
+      const errorMessage =
+        axiosErr?.response?.data && typeof axiosErr.response.data === "object"
+          ? (axiosErr.response.data as { message?: string }).message ||
+            "An error occurred during sign up"
+          : typeof axiosErr?.response?.data === "string"
+          ? axiosErr.response.data
+          : "An error occurred during sign up";
       return { error: errorMessage };
     }
   };
@@ -155,13 +169,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const res = await axios.get("/auth/me", {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (res.data.success && res.data.data) {
-        const { user: userData, profile, profileStatus: status } = res.data.data;
-        
+        const {
+          user: userData,
+          profile,
+          profileStatus: status,
+        } = res.data.data;
+
         // Merge user and profile data
         const userWithProfile: User = {
           id: userData.id,
@@ -199,11 +217,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const token = localStorage.getItem("token");
       if (token) {
         // Include auth header for logout request
-        await axios.post("/auth/logout", {}, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        await axios.post(
+          "/auth/logout",
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
       }
     } catch (error: unknown) {
       console.error("Logout error:", error);
@@ -218,16 +240,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      profileStatus,
-      loading,
-      isAuthenticated: !!(user && localStorage.getItem("token")),
-      signIn,
-      signUp,
-      signOut,
-      fetchUserProfile,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profileStatus,
+        loading,
+        isAuthenticated: !!(user && localStorage.getItem("token")),
+        signIn,
+        signUp,
+        signOut,
+        fetchUserProfile,
+      }}>
       {children}
     </AuthContext.Provider>
   );
