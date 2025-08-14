@@ -73,31 +73,6 @@ interface ContractorProfile {
   lastActive: string;
 }
 
-const mockContractors: ContractorProfile[] = [
-  {
-    id: "1",
-    firstName: "Sarah",
-    lastName: "Johnson",
-    email: "sarah.johnson@email.com",
-    phone: "(555) 123-4567",
-    specializations: ["plumbing", "electrical"],
-    skillLevel: "expert",
-    yearsExperience: 8,
-    hourlyRate: 85,
-    homeBaseAddress: "123 Main St, Downtown",
-    serviceRadius: 25,
-    serviceAreas: ["Downtown", "Midtown", "Suburbs"],
-    hasVehicle: true,
-    vehicleType: "truck",
-    ownsTools: true,
-    licenseNumber: "PL12345",
-    licenseState: "CA",
-    status: "approved",
-    onboardingCompleted: true,
-    createdAt: "2024-01-15",
-    lastActive: "2024-01-20"
-  },
-];
 
 const Contractors = () => {
   const { toast } = useToast();
@@ -108,6 +83,7 @@ const Contractors = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedContractor, setSelectedContractor] = useState<ContractorProfile | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   
   const [newContractor, setNewContractor] = useState({
     firstName: "",
@@ -115,7 +91,7 @@ const Contractors = () => {
     email: "",
     phone: "",
     dateOfBirth: "",
-    specializations: ["cleaning"],
+    specializations: [],
     skillLevel: "",
     yearsExperience: 0,
     hourlyRate: 0,
@@ -289,25 +265,40 @@ const Contractors = () => {
     }
     
     setIsSubmitting(true);
+    setFieldErrors({});
     console.log('🔄 Setting isSubmitting to true');
     
     try {
-      // Validate required fields
+      // Validate required fields (show one-by-one, stop at the first missing)
       console.log('🔍 Validating fields...');
-      if (!newContractor.firstName || !newContractor.lastName || !newContractor.email || !newContractor.homeBaseAddress.trim()) {
-        console.error('❌ Missing required fields');
-        toast({
-          title: "Missing Required Fields",
-          description: "Please fill in all required fields (First Name, Last Name, Email, and Home Address)",
-          variant: "destructive"
-        });
+      if (!newContractor.firstName) {
+        setFieldErrors({ firstName: 'First name is required' });
+        toast({ title: 'First name is required', variant: 'destructive' });
+        setIsSubmitting(false);
+        return;
+      }
+      if (!newContractor.lastName) {
+        setFieldErrors({ lastName: 'Last name is required' });
+        toast({ title: 'Last name is required', variant: 'destructive' });
+        setIsSubmitting(false);
+        return;
+      }
+      if (!newContractor.email) {
+        setFieldErrors({ email: 'Email is required' });
+        toast({ title: 'Email is required', variant: 'destructive' });
+        setIsSubmitting(false);
+        return;
+      }
+      if (!newContractor.homeBaseAddress.trim()) {
+        setFieldErrors({ homeBaseAddress: 'Home base address is required' });
+        toast({ title: 'Home base address is required', variant: 'destructive' });
         setIsSubmitting(false);
         return;
       }
       console.log('✅ Validation passed');
       
-      // Prepare contractor data
-      const contractorData = {
+       // Prepare contractor data (send nulls for empty optional fields)
+       const contractorData = {
         firstName: newContractor.firstName,           // camelCase
         lastName: newContractor.lastName,             // camelCase
         email: newContractor.email,
@@ -323,8 +314,8 @@ const Contractors = () => {
         hasVehicle: newContractor.hasVehicle || false,    // camelCase
         vehicleType: newContractor.vehicleType || null,   // camelCase
         ownsTools: newContractor.ownsTools || false,      // camelCase
-        licenseNumber: newContractor.licenseNumber || null,  // camelCase
-        licenseState: newContractor.licenseState || null,    // camelCase
+         licenseNumber: newContractor.licenseNumber?.trim() ? newContractor.licenseNumber : null,
+         licenseState: newContractor.licenseState?.trim() ? newContractor.licenseState : null,
         insuranceProvider: newContractor.insuranceProvider || null,  // camelCase
         emergencyContactName: newContractor.emergencyContactName || null,      // camelCase
         emergencyContactPhone: newContractor.emergencyContactPhone || null,    // camelCase
@@ -355,7 +346,7 @@ const Contractors = () => {
         email: "",
         phone: "",
         dateOfBirth: "",
-        specializations: ["cleaning"],
+        specializations: [],
         skillLevel: "",
         yearsExperience: 0,
         hourlyRate: 0,
@@ -377,7 +368,28 @@ const Contractors = () => {
       
     } catch (error: any) {
       console.error('💥 Unexpected error:', error);
-      alert(`Unexpected error: ${error.message || 'Something went wrong'}`);
+      const details: string[] | undefined = error?.response?.data?.data?.details;
+      if (details && details.length) {
+        const parsed: Record<string, string> = {};
+        details.forEach((msg) => {
+          const m = msg.match(/"([^\"]+)"/);
+          const key = m && m[1] ? m[1] : 'form';
+          parsed[key] = msg;
+        });
+        setFieldErrors(parsed);
+        toast({
+          title: 'Please fix the highlighted fields',
+          description: details[0],
+          variant: 'destructive',
+        });
+      } else {
+        const baseMessage: string = error?.response?.data?.message || error?.message || 'Something went wrong';
+        toast({
+          title: 'Error',
+          description: baseMessage,
+          variant: 'destructive',
+        });
+      }
     } finally {
       console.log('🏁 Setting isSubmitting to false');
       setIsSubmitting(false);
@@ -414,25 +426,31 @@ const Contractors = () => {
                       <h3 className="text-lg font-semibold">Personal Information</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="firstName">First Name *</Label>
+                          <Label htmlFor="firstName">First Name <span className="text-destructive">*</span></Label>
                           <Input
                             id="firstName"
                             value={newContractor.firstName}
                             onChange={(e) => setNewContractor({...newContractor, firstName: e.target.value})}
                             placeholder="Enter first name"
                           />
+                          {fieldErrors.firstName && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.firstName}</p>
+                          )}
                         </div>
                         <div>
-                          <Label htmlFor="lastName">Last Name *</Label>
+                          <Label htmlFor="lastName">Last Name <span className="text-destructive">*</span></Label>
                           <Input
                             id="lastName"
                             value={newContractor.lastName}
                             onChange={(e) => setNewContractor({...newContractor, lastName: e.target.value})}
                             placeholder="Enter last name"
                           />
+                          {fieldErrors.lastName && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.lastName}</p>
+                          )}
                         </div>
                         <div>
-                          <Label htmlFor="email">Email *</Label>
+                          <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
                           <Input
                             id="email"
                             type="email"
@@ -440,33 +458,45 @@ const Contractors = () => {
                             onChange={(e) => setNewContractor({...newContractor, email: e.target.value})}
                             placeholder="contractor@email.com"
                           />
+                          {fieldErrors.email && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.email}</p>
+                          )}
                         </div>
                         <div>
-                          <Label htmlFor="phone">Phone Number</Label>
+                          <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
                           <Input
                             id="phone"
                             value={newContractor.phone}
                             onChange={(e) => setNewContractor({...newContractor, phone: e.target.value})}
                             placeholder="(555) 123-4567"
                           />
+                          {fieldErrors.phone && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.phone}</p>
+                          )}
                         </div>
                         <div>
-                          <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                          <Label htmlFor="dateOfBirth">Date of Birth <span className="text-destructive">*</span></Label>
                           <Input
                             id="dateOfBirth"
                             type="date"
                             value={newContractor.dateOfBirth}
                             onChange={(e) => setNewContractor({...newContractor, dateOfBirth: e.target.value})}
                           />
+                          {fieldErrors.dateOfBirth && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.dateOfBirth}</p>
+                          )}
                         </div>
                         <div>
-                          <Label htmlFor="homeBaseAddress">Home Base Address *</Label>
+                          <Label htmlFor="homeBaseAddress">Home Base Address <span className="text-destructive">*</span></Label>
                           <Input
                             id="homeBaseAddress"
                             value={newContractor.homeBaseAddress}
                             onChange={(e) => setNewContractor({...newContractor, homeBaseAddress: e.target.value})}
                             placeholder="123 Main St, City, State, ZIP"
                           />
+                          {fieldErrors.homeBaseAddress && (
+                            <p className="text-sm text-destructive mt-1">{fieldErrors.homeBaseAddress}</p>
+                          )}
                         </div>
                       </div>
                       
@@ -486,7 +516,7 @@ const Contractors = () => {
                         <div>
                           <Label htmlFor="specializations">Specializations</Label>
                           <Select 
-                            value={newContractor.specializations[0]} 
+                            value={newContractor.specializations[0] ?? undefined} 
                             onValueChange={(value) => setNewContractor({...newContractor, specializations: [value]})}
                           >
                             <SelectTrigger>
@@ -506,7 +536,7 @@ const Contractors = () => {
                         </div>
                         
                         <div>
-                          <Label htmlFor="skillLevel">Skill Level</Label>
+                          <Label htmlFor="skillLevel">Skill Level <span className="text-destructive">*</span></Label>
                           <Select 
                             value={newContractor.skillLevel} 
                             onValueChange={(value) => setNewContractor({...newContractor, skillLevel: value})}
@@ -524,7 +554,7 @@ const Contractors = () => {
                         </div>
                         
                         <div>
-                          <Label htmlFor="yearsExperience">Years of Experience</Label>
+                          <Label htmlFor="yearsExperience">Years of Experience <span className="text-destructive">*</span></Label>
                           <Input
                             id="yearsExperience"
                             type="number"
@@ -536,7 +566,7 @@ const Contractors = () => {
                         </div>
                         
                         <div>
-                          <Label htmlFor="hourlyRate">Hourly Rate ($)</Label>
+                          <Label htmlFor="hourlyRate">Hourly Rate ($) <span className="text-destructive">*</span></Label>
                           <Input
                             id="hourlyRate"
                             type="number"
