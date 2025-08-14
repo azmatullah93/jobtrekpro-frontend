@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Card,
   CardContent,
@@ -47,7 +47,7 @@ interface UserProfile {
   id: string;
   user_id: string;
   full_name: string;
-  phone: string;
+  business_phone: string;
   company_name: string;
   business_name: string;
   business_address: string;
@@ -60,6 +60,8 @@ interface UserProfile {
   license_number: string;
   role: string;
   website: string;
+  phone: string;
+  mobile_number: string;
 }
 
 const Settings = () => {
@@ -69,14 +71,19 @@ const Settings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [tempLogoObjectUrl, setTempLogoObjectUrl] = useState<string | null>(
+    null,
+  );
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
   const [hasValidConsent, setHasValidConsent] = useState(false);
 
   const [formData, setFormData] = useState({
     // Personal Information
     full_name: "",
-    phone: "",
+    business_phone: "",
+    mobile_number: "",
     website: "",
+    phone: "",
     // Business Information
     business_name: "",
     business_address: "",
@@ -106,9 +113,9 @@ const Settings = () => {
     } else if (!authLoading && !user) {
       setLoading(false);
     }
-  }, [user, authLoading]);
+  }, [user, authLoading /* eslint-disable-line react-hooks/exhaustive-deps */]);
 
-  const checkConsent = async () => {
+  const checkConsent = useCallback(async () => {
     if (!user) return;
 
     try {
@@ -135,9 +142,9 @@ const Settings = () => {
     } catch (error) {
       console.error("Error checking consent:", error);
     }
-  };
+  }, [user]);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -149,7 +156,8 @@ const Settings = () => {
         setProfile(data);
         setFormData({
           full_name: data.full_name || "",
-          phone: data.phone || "",
+          mobile_number: data.mobile_number || "",
+          business_phone: data.business_phone || "",
           business_name: data.business_name || "",
           business_address: data.business_address || "",
           business_email: data.business_email || "",
@@ -160,6 +168,7 @@ const Settings = () => {
           license_number: data.license_number || "",
           logo_url: data.logo_url || "",
           website: data.website || "",
+          phone: data.phone || "",
         });
       }
     } catch (error) {
@@ -172,7 +181,7 @@ const Settings = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
 
   const handleLogoUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -200,6 +209,12 @@ const Settings = () => {
       return;
     }
 
+    // Show immediate local preview
+    const objectUrl = URL.createObjectURL(file);
+    if (tempLogoObjectUrl) URL.revokeObjectURL(tempLogoObjectUrl);
+    setTempLogoObjectUrl(objectUrl);
+    setFormData((prev) => ({ ...prev, logo_url: objectUrl }));
+
     setUploadingLogo(true);
     try {
       // Create file path with user ID and timestamp
@@ -216,10 +231,22 @@ const Settings = () => {
         },
       });
 
-      const publicUrl = response.data.data.logo_url;
+      const { logoUrl, logo_url, logoPath } = response.data?.data || {};
+      const baseUrl =
+        logoUrl ||
+        (logoPath ? `${window.location.origin}${logoPath}` : logo_url || "");
+      const cacheBustedUrl = baseUrl
+        ? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : baseUrl;
 
-      // Update form data
-      setFormData((prev) => ({ ...prev, logo_url: publicUrl }));
+      // Update form data with a displayable URL and bust cache so it shows immediately
+      setFormData((prev) => ({ ...prev, logo_url: cacheBustedUrl }));
+
+      // Revoke temp object URL
+      if (tempLogoObjectUrl) {
+        URL.revokeObjectURL(tempLogoObjectUrl);
+        setTempLogoObjectUrl(null);
+      }
 
       toast({
         title: "Success",
@@ -234,6 +261,52 @@ const Settings = () => {
       });
     } finally {
       setUploadingLogo(false);
+    }
+  };
+
+  const handleAvatarUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file || !user) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Error",
+        description: "Please upload an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Error",
+        description: "Image size must be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const form = new FormData();
+      form.append("avatar", file);
+      const response = await api.post("/profile/upload-avatar", form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      const { avatarUrl } = response.data?.data || {};
+      // Immediately show in UI by updating profile state
+      setProfile((prev) => {
+        if (!prev) return prev;
+        return { ...prev, picture: avatarUrl } as UserProfile;
+      });
+      toast({ title: "Success", description: "Avatar uploaded successfully" });
+    } catch (error) {
+      console.error("Error uploading avatar:", error);
+      toast({
+        title: "Error",
+        description: "Failed to upload avatar. Please try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -255,11 +328,22 @@ const Settings = () => {
         title: "Success",
         description: "Profile updated successfully",
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error saving profile:", error);
-      const errorMessage =
-        error.response?.data?.message ||
-        "Failed to save profile. Please try again.";
+      let errorMessage = "Failed to save profile. Please try again.";
+      if (typeof error === "object" && error !== null) {
+        const maybeResp = (error as { response?: { data?: unknown } }).response;
+        const data = maybeResp?.data as unknown;
+        if (typeof data === "string") errorMessage = data;
+        else if (
+          typeof data === "object" &&
+          data &&
+          "message" in (data as Record<string, unknown>)
+        ) {
+          const msg = (data as Record<string, unknown>).message;
+          if (typeof msg === "string") errorMessage = msg;
+        }
+      }
       toast({
         title: "Error",
         description: errorMessage,
@@ -412,6 +496,52 @@ const Settings = () => {
                   </div>
                 </div>
 
+                {/* Personal Avatar Upload */}
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">
+                    Personal Avatar
+                  </Label>
+                  <div className="flex items-center gap-6">
+                    <div className="relative">
+                      <Avatar className="w-24 h-24 border-4 border-border">
+                        <AvatarImage
+                          src={
+                            (profile as unknown as { avatar_url?: string })
+                              ?.avatar_url || ""
+                          }
+                          alt="Personal Avatar"
+                        />
+                        <AvatarFallback className="bg-gradient-primary text-white text-xl">
+                          {formData.full_name?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            document.getElementById("avatar-upload")?.click()
+                          }
+                          className="bg-background/50">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Upload Avatar
+                        </Button>
+                        <input
+                          id="avatar-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          className="hidden"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Recommended: Square image, max 5MB (JPG, PNG)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 {/* Business Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -473,14 +603,17 @@ const Settings = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Business Phone</Label>
+                    <Label htmlFor="business_phone">Business Phone</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="phone"
-                        value={formData.phone}
+                        id="business_phone"
+                        value={formData.business_phone}
                         onChange={(e) =>
-                          setFormData({ ...formData, phone: e.target.value })
+                          setFormData({
+                            ...formData,
+                            business_phone: e.target.value,
+                          })
                         }
                         placeholder="(555) 123-4567"
                         className="pl-10 bg-background/50 border-border/50"
@@ -630,14 +763,17 @@ const Settings = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Personal Phone</Label>
+                    <Label htmlFor="phone">Phone Number</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="phone"
                         value={formData.phone}
                         onChange={(e) =>
-                          setFormData({ ...formData, phone: e.target.value })
+                          setFormData({
+                            ...formData,
+                            phone: e.target.value,
+                          })
                         }
                         placeholder="(555) 123-4567"
                         className="pl-10 bg-background/50 border-border/50"

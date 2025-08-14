@@ -1,6 +1,3 @@
-import React, { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,15 +7,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowLeft, Mail } from "lucide-react";
 import axios from "@/lib/axios";
-
+import { Loader2, Mail } from "lucide-react";
+import React, { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft } from "lucide-react";
 type ForgotPasswordForm = {
   email: string;
 };
-
 const ForgotPassword: React.FC = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -26,7 +24,6 @@ const ForgotPassword: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedEmail, setSubmittedEmail] = useState("");
-
   const {
     register,
     handleSubmit,
@@ -36,13 +33,10 @@ const ForgotPassword: React.FC = () => {
   } = useForm<ForgotPasswordForm>({
     defaultValues: { email: "" },
   });
-
   const email = useWatch({ control, name: "email" });
-
   const onSubmit = async (data: ForgotPasswordForm) => {
     setIsLoading(true);
     const { email } = data;
-
     try {
       const response = await axios.post("/auth/forgot-password", { email });
       setSubmittedEmail(email);
@@ -59,7 +53,6 @@ const ForgotPassword: React.FC = () => {
       setIsLoading(false);
     }
   };
-
   return (
     <div className="min-h-screen flex h-screen overflow-hidden">
       {/* Left Side - Form */}
@@ -78,18 +71,16 @@ const ForgotPassword: React.FC = () => {
               className="h-[16px] w-[83px]"
             />
           </div>
-
           <Card className="w-full border-0 shadow-none">
             <CardHeader className="text-center">
-              <CardTitle className="self-stretch text-center justify-start text-black text-5xl font-bold font-['Hellix'] leading-[63px]">
+              <CardTitle className="self-stretch text-center justify-start text-black text-[45px] font-bold  leading-[63px]">
                 Forgot Password?
               </CardTitle>
-              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal font-['Hellix']">
+              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-regular">
                 It’s Okay! Enter your account’s email and we’ll send you a link
                 to reset your password.
               </CardDescription>
             </CardHeader>
-
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                 <div className="space-y-4">
@@ -105,7 +96,7 @@ const ForgotPassword: React.FC = () => {
                       })}
                       type="email"
                       placeholder="Email Address"
-                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-zinc-500 inline-flex justify-start items-center gap-14"
+                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                       aria-invalid={!!errors.email}
                       disabled={isSuccess}
                     />
@@ -116,11 +107,10 @@ const ForgotPassword: React.FC = () => {
                     )}
                   </div>
                 </div>
-
                 <div className="flex justify-center pt-5">
                   <Button
                     type="submit"
-                    className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046d9] text-white rounded-[10px]"
+                    className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
                     disabled={isLoading || isSuccess}>
                     {isLoading ? (
                       <>
@@ -137,20 +127,19 @@ const ForgotPassword: React.FC = () => {
                     )}
                   </Button>
                 </div>
-
                 <div className=" text-center">
                   <a
                     onClick={() => navigate("/auth")}
-                    className="text-[#0051FE] text-base font-bold font-['Hellix'] cursor-pointer flex items-center justify-center">
-                    <img
+                    className="text-[#0051FE] text-base font-bold  cursor-pointer flex items-center justify-center">
+                    {/* <img
                       src="/assets/images/Expand_down.svg"
                       alt=""
                       className="mr-1"
-                    />
+                    /> */}
+                    <ChevronLeft className="mr-1" />
                     Return to Login
                   </a>
                 </div>
-
                 {isSuccess ? (
                   <div className="p-3 bg-[#02B25F] border  rounded-lg mt-4 flex items-start gap-3">
                     <img
@@ -181,11 +170,10 @@ const ForgotPassword: React.FC = () => {
           </Card>
         </div>
       </div>
-
       {/* Right Side - Logo */}
       <div className="w-[40%] flex items-center justify-end overflow-hidden">
         <img
-          src="/assets/images/SAVE.jpg"
+          src="/assets/images/SAVE.png"
           alt="Large Logo"
           className="h-full w-auto object-contain"
         />
@@ -193,5 +181,4 @@ const ForgotPassword: React.FC = () => {
     </div>
   );
 };
-
 export default ForgotPassword;

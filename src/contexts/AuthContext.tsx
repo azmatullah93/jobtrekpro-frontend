@@ -12,7 +12,7 @@ interface User {
   industry: string;
   businessName: string;
   website?: string;
-  logoUrl?: string;
+  role?: string;
 }
 
 interface ProfileStatus {
@@ -27,10 +27,13 @@ interface AuthContextType {
   profileStatus: ProfileStatus | null;
   loading: boolean;
   isAuthenticated: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string,
+  ) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
-    password: string
+    password: string,
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   fetchUserProfile: () => Promise<void>;
@@ -57,7 +60,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }
 
   const [user, setUser] = useState<User | null>(initialUser);
-  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
 
   // Best-effort validation of stored state (does not block initial render)
@@ -82,12 +87,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.removeItem("token");
       setUser(null);
     }
-  }, []);
+  }, [user]);
 
   const signIn = async (email: string, password: string) => {
     try {
       const res = await axios.post("/auth/login", { email, password });
       const userData = res.data.data.user;
+      const profile = res.data.data.profile;
       const accessToken = res.data.data.token;
 
       // Check if email is verified
@@ -99,33 +105,37 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: "Please verify your email address before logging in." };
       }
 
-      // User is verified, store both user and token
-      localStorage.setItem("user", JSON.stringify(userData));
+      // User is verified, store both user and token (include role if available)
+      const userWithRole = { ...userData, role: profile?.role } as User;
+      localStorage.setItem("user", JSON.stringify(userWithRole));
       localStorage.setItem("token", accessToken);
 
       // Set user state AFTER storing in localStorage to ensure consistency
-      setUser(userData);
+      setUser(userWithRole);
 
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign in error:", error);
-      const errorMessage = error instanceof Error ? error.message : 
-        (error as any)?.response?.data?.message || 
-        (error as any)?.response?.data || 
-        'An error occurred during sign in';
+      const axiosErr = error as {
+        response?: { data?: { message?: string } | string };
+      };
+      const errorMessage =
+        axiosErr?.response?.data && typeof axiosErr.response.data === "object"
+          ? (axiosErr.response.data as { message?: string }).message ||
+            "An error occurred during sign in"
+          : typeof axiosErr?.response?.data === "string"
+          ? axiosErr.response.data
+          : "An error occurred during sign in";
       return { error: errorMessage };
     }
   };
 
-  const signUp = async (
-    email: string,
-    password: string
-  ) => {
+  const signUp = async (email: string, password: string) => {
     try {
       console.log("Calling signUp function");
       const res = await axios.post("/auth/signup", {
         email,
-        password
+        password,
       });
 
       const userData = res.data.data.user;
@@ -138,10 +148,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       return { error: null };
     } catch (error: unknown) {
       console.error("Sign up error:", error);
-      const errorMessage = error instanceof Error ? error.message : 
-        (error as any)?.response?.data?.message || 
-        (error as any)?.response?.data || 
-        'An error occurred during sign up';
+      const axiosErr = error as {
+        response?: { data?: { message?: string } | string };
+      };
+      const errorMessage =
+        axiosErr?.response?.data && typeof axiosErr.response.data === "object"
+          ? (axiosErr.response.data as { message?: string }).message ||
+            "An error occurred during sign up"
+          : typeof axiosErr?.response?.data === "string"
+          ? axiosErr.response.data
+          : "An error occurred during sign up";
       return { error: errorMessage };
     }
   };
@@ -153,15 +169,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       const res = await axios.get("/auth/me", {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (res.data.success && res.data.data) {
-        const { user: userData, profile, profileStatus: status } = res.data.data;
-        
+        const {
+          user: userData,
+          profile,
+          profileStatus: status,
+        } = res.data.data;
+
         // Merge user and profile data
-        const userWithProfile = {
+        const userWithProfile: User = {
           id: userData.id,
           email: userData.email,
           emailVerified: userData.emailVerified,
@@ -172,7 +192,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           industry: profile.industry,
           businessName: profile.businessName,
           website: profile.website,
-          logoUrl: profile.logoUrl,
+          role: profile.role,
         };
 
         setUser(userWithProfile);
@@ -182,7 +202,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error: unknown) {
       console.error("Error fetching user profile:", error);
       // If token is invalid, clear auth state
-      if ((error as any)?.response?.status === 401) {
+      const axiosErr = error as { response?: { status?: number } };
+      if (axiosErr?.response?.status === 401) {
         setUser(null);
         setProfileStatus(null);
         localStorage.removeItem("user");
@@ -196,11 +217,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const token = localStorage.getItem("token");
       if (token) {
         // Include auth header for logout request
-        await axios.post("/auth/logout", {}, {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
+        await axios.post(
+          "/auth/logout",
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          },
+        );
       }
     } catch (error: unknown) {
       console.error("Logout error:", error);
@@ -215,16 +240,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      profileStatus,
-      loading,
-      isAuthenticated: !!(user && localStorage.getItem("token")),
-      signIn,
-      signUp,
-      signOut,
-      fetchUserProfile,
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profileStatus,
+        loading,
+        isAuthenticated: !!(user && localStorage.getItem("token")),
+        signIn,
+        signUp,
+        signOut,
+        fetchUserProfile,
+      }}>
       {children}
     </AuthContext.Provider>
   );

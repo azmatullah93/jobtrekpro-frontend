@@ -1,51 +1,45 @@
-import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Star,
-  Clock,
-  CheckCircle,
-  Briefcase,
-  Car,
-  Wrench,
-  Calendar,
-  Settings,
+import api from "@/lib/axios";
+import {
   Bell,
-  TrendingUp,
+  Briefcase,
+  Calendar,
+  Clock,
   DollarSign,
-  Home
+  MapPin,
+  Settings,
+  Star
 } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export default function ContractorPortal() {
-  const [contractorData, setContractorData] = useState({
-    firstName: "Mike",
-    lastName: "Johnson",
-    email: "mike@example.com",
-    phone: "(555) 123-4567",
-    specializations: ["cleaning", "general"],
-    skillLevel: "journeyman",
-    yearsExperience: 8,
-    hourlyRate: 85,
-    homeBaseAddress: "123 Main St, City, State",
+  const [contractorData, setContractorData] = useState<any>({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    specializations: [],
+    skillLevel: "",
+    yearsExperience: 0,
+    hourlyRate: 0,
+    homeBaseAddress: "",
     serviceRadius: 25,
-    hasVehicle: true,
-    vehicleType: "van",
-    ownsTools: true,
-    totalJobs: 156,
-    completedJobs: 142,
-    avgRating: 4.8,
+    hasVehicle: false,
+    vehicleType: "",
+    ownsTools: false,
+    totalJobs: 0,
+    completedJobs: 0,
+    avgRating: 0,
     earnings: {
-      thisMonth: 3420,
-      lastMonth: 2980,
-      total: 45600
+      thisMonth: 0,
+      lastMonth: 0,
+      total: 0
     },
     availability: {
       monday: { available: true, startTime: "08:00", endTime: "17:00" },
@@ -57,6 +51,34 @@ export default function ContractorPortal() {
       sunday: { available: false, startTime: "09:00", endTime: "15:00" }
     }
   });
+
+  useEffect(() => {
+    const loadMyProfile = async () => {
+      try {
+        const res = await api.get("/contractors/me");
+        const c = res.data.data;
+        setContractorData((prev: any) => ({
+          ...prev,
+          firstName: c.first_name || "",
+          lastName: c.last_name || "",
+          email: c.email || "",
+          phone: c.phone || "",
+          specializations: c.specializations || [],
+          skillLevel: c.skill_level || "",
+          yearsExperience: c.years_experience || 0,
+          hourlyRate: c.hourly_rate || 0,
+          homeBaseAddress: c.home_base_address || "",
+          serviceRadius: c.service_radius || 25,
+          hasVehicle: c.has_vehicle || false,
+          vehicleType: c.vehicle_type || "",
+          ownsTools: c.owns_tools || false,
+        }));
+      } catch (e) {
+        // ignore for now
+      }
+    };
+    loadMyProfile();
+  }, []);
 
   const [upcomingJobs, setUpcomingJobs] = useState([
     {
@@ -418,7 +440,7 @@ export default function ContractorPortal() {
               </CardContent>
             </Card>
           </div>
-          
+
           <Card>
             <CardHeader>
               <CardTitle>Payment History</CardTitle>
