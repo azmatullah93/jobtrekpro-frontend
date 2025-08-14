@@ -12,6 +12,7 @@ interface User {
   industry: string;
   businessName: string;
   website?: string;
+  logoUrl?: string;
 }
 
 interface ProfileStatus {
@@ -171,6 +172,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           industry: profile.industry,
           businessName: profile.businessName,
           website: profile.website,
+          logoUrl: profile.logoUrl,
         };
 
         setUser(userWithProfile);

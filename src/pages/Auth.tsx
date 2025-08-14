@@ -160,10 +160,10 @@ const Auth: React.FC = () => {
 
           <Card className="w-full border-0 shadow-none">
             <CardHeader className="text-center">
-              <CardTitle className="w-full text-center text-black text-5xl font-bold font-['Hellix'] leading-[63px] whitespace-nowrap">
+              <CardTitle className="w-full text-center text-black text-5xl font-bold  leading-[63px] whitespace-nowrap">
                 {isSignUp ? "Register Your Agency" : "Welcome back!"}
               </CardTitle>
-              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-normal font-['Hellix']">
+              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-regular ">
                 {isSignUp
                   ? "Create your account to manage your team & jobs."
                   : "Please, enter your email & password"}
@@ -295,7 +295,7 @@ const Auth: React.FC = () => {
                     <div className="w-full inline-flex justify-between items-center ">
                       <div className="flex justify-start items-center gap-2.5">
                         <Checkbox className="rounded-none border-2" />
-                        <div className="justify-center text-gray-500 text-base font-medium font-['Hellix']">
+                        <div className="justify-center text-[#6B7280] text-base font-medium ">
                           Remember me
                         </div>
                       </div>
@@ -303,7 +303,7 @@ const Auth: React.FC = () => {
                         type="button"
                         variant="link"
                         onClick={() => navigate("/forgot-password")}
-                        className="justify-center text-blue-600 text-base font-semibold font-['Hellix']">
+                        className="justify-center text-blue-600 text-base font-semibold ">
                         Forget Password
                       </Button>
                     </div>
@@ -320,7 +320,7 @@ const Auth: React.FC = () => {
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
                           {isLoading && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
@@ -328,14 +328,14 @@ const Auth: React.FC = () => {
                         </Button>
                       </div>
                       <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal font-['Hellix']">
+                        <span className="text-black text-base font-normal ">
                           Don’t have an account?
                         </span>
-                        <span className="text-black text-base font-medium font-['Hellix']">
+                        <span className="text-black text-base font-medium ">
                           {" "}
                         </span>
                         <span
-                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          className="text-[#0051FE] text-base font-medium cursor-pointer hover:underline"
                           onClick={() => setIsSignUp(true)}>
                           Signup
                         </span>
@@ -426,7 +426,7 @@ const Auth: React.FC = () => {
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold font-['Hellix'] w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
                           {isLoading && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
@@ -434,14 +434,14 @@ const Auth: React.FC = () => {
                         </Button>
                       </div>
                       <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal font-['Hellix']">
+                        <span className="text-black text-base font-normal ">
                           Already have an account?
                         </span>
-                        <span className="text-black text-base font-medium font-['Hellix']">
+                        <span className="text-black text-base font-medium ">
                           {" "}
                         </span>
                         <span
-                          className="text-blue-600 text-base font-bold font-['Hellix'] cursor-pointer hover:underline"
+                          className="text-blue-600 text-base font-bold cursor-pointer hover:underline"
                           onClick={() => setIsSignUp(false)}>
                           Login
                         </span>
