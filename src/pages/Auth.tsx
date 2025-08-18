@@ -184,7 +184,8 @@ const Auth: React.FC = () => {
                     setIsLoading(true);
                     try {
                       const { data } = await axios.post(
-                        "http://localhost:3000/api/auth/google",
+                        // "http://localhost:3000/api/auth/google",
+                        `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
                         { token: credentialResponse.credential },
                         { headers: { "Content-Type": "application/json" } },
                       );

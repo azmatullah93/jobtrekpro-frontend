@@ -2,7 +2,8 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000/api", // Updated to include /api prefix
+  // baseURL: "http://localhost:3000/api", // Updated to include /api prefix
+  baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`,
   withCredentials: true, // send cookies if your backend uses sessions
   headers: {
     "Content-Type": "application/json",
