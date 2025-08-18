@@ -495,53 +495,6 @@ const Settings = () => {
                     </div>
                   </div>
                 </div>
-
-                {/* Personal Avatar Upload */}
-                <div className="space-y-4">
-                  <Label className="text-base font-semibold">
-                    Personal Avatar
-                  </Label>
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Avatar className="w-24 h-24 border-4 border-border">
-                        <AvatarImage
-                          src={
-                            (profile as unknown as { avatar_url?: string })
-                              ?.avatar_url || ""
-                          }
-                          alt="Personal Avatar"
-                        />
-                        <AvatarFallback className="bg-gradient-primary text-white text-xl">
-                          {formData.full_name?.charAt(0) || "U"}
-                        </AvatarFallback>
-                      </Avatar>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            document.getElementById("avatar-upload")?.click()
-                          }
-                          className="bg-background/50">
-                          <Camera className="h-4 w-4 mr-2" />
-                          Upload Avatar
-                        </Button>
-                        <input
-                          id="avatar-upload"
-                          type="file"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          className="hidden"
-                        />
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Recommended: Square image, max 5MB (JPG, PNG)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
                 {/* Business Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
@@ -748,6 +701,52 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* Personal Avatar Upload */}
+                <div className="space-y-4">
+                  <Label className="text-base font-semibold">
+                    Personal Avatar
+                  </Label>
+                  <div className="flex items-center gap-6">
+                    <div className="relative">
+                      <Avatar className="w-24 h-24 border-4 border-border">
+                        <AvatarImage
+                          src={
+                            (profile as unknown as { avatar_url?: string })
+                              ?.avatar_url || ""
+                          }
+                          alt="Personal Avatar"
+                        />
+                        <AvatarFallback className="bg-gradient-primary text-white text-xl">
+                          {formData.full_name?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            document.getElementById("avatar-upload")?.click()
+                          }
+                          className="bg-background/50">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Upload Avatar
+                        </Button>
+                        <input
+                          id="avatar-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          className="hidden"
+                        />
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Recommended: Square image, max 5MB (JPG, PNG)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
                     <Label htmlFor="full_name">Full Name</Label>
