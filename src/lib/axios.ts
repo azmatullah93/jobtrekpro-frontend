@@ -3,7 +3,9 @@ import axios from "axios";
 
 // Prefer configurable API base URL via Vite env, fallback to local dev default
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api",
+  // baseURL: "http://localhost:3000/api", // Updated to include /api prefix
+  baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`,
+  withCredentials: true, // send cookies if your backend uses sessions
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
