@@ -208,7 +208,7 @@ const Auth: React.FC = () => {
                     <strong>{user.email}</strong>. Please check your email and
                     click the verification link.
                   </p>
-                </div>
+                </div> 
               )}
 
               {/* Form Container */}
