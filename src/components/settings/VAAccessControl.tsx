@@ -334,6 +334,32 @@ const VAAccessControl: React.FC = () => {
     fetchVAAssistants();
   }, []);
 
+  const formatStatus = (status?: string) => {
+    if (!status) return "Unknown";
+    if (status === "invited") return "Pending";
+    if (status === "active") return "Approved";
+    if (status === "inactive") return "Inactive";
+    return status.charAt(0).toUpperCase() + status.slice(1);
+  };
+
+  const statusBadgeClasses = (status?: string) => {
+    if (status === "active") return "bg-green-100 text-green-800";
+    if (status === "invited") return "bg-yellow-100 text-yellow-800";
+    if (status === "inactive") return "bg-gray-100 text-gray-800";
+    return "bg-gray-100 text-gray-800";
+  };
+
+  const resendInvite = async (vaId: string) => {
+    try {
+      await api.post(`/va-assistants/${vaId}/resend-invitation`);
+      toast({ title: "Invitation resent", description: "The VA has been re-invited." });
+      fetchVAAssistants();
+    } catch (error) {
+      console.error("Error resending invite:", error);
+      toast({ title: "Error", description: "Failed to resend invitation", variant: "destructive" });
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -568,17 +594,19 @@ const VAAccessControl: React.FC = () => {
                       <p className="text-xs text-muted-foreground">{va.mobile_number}</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${va.status === 'active' ? 'bg-green-100 text-green-800' :
-                        va.status === 'invited' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                      }`}>
-                      {va.status}
+                  <div className="flex items-center gap-3">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${statusBadgeClasses(va.status)}`}>
+                      {formatStatus(va.status)}
                     </span>
                     {va.invited_at && (
                       <span className="text-xs text-muted-foreground">
                         Invited: {new Date(va.invited_at).toLocaleDateString()}
                       </span>
+                    )}
+                    {va.status === 'invited' && (
+                      <Button size="sm" variant="outline" onClick={() => resendInvite(va.id)}>
+                        <Mail className="h-3 w-3 mr-1" /> Resend Invite
+                      </Button>
                     )}
                   </div>
                 </div>

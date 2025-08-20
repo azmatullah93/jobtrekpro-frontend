@@ -67,7 +67,7 @@ interface UserProfile {
 }
 
 const Settings = () => {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, fetchUserProfile } = useAuth();
   const { toast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -330,10 +330,20 @@ const Settings = () => {
       });
       console.log("Profile update response:", response.data);
 
-      // Update the profile state with the response data
+      // Update the profile state with the response data and preserve avatar_url if missing
       if (response.data.data) {
-        setProfile(response.data.data);
+        const updated = response.data.data as unknown as { avatar_url?: string };
+        setProfile((prev) => {
+          const prevAvatar = (prev as unknown as { avatar_url?: string })?.avatar_url;
+          if (!updated.avatar_url && prevAvatar) {
+            return { ...(updated as object), avatar_url: prevAvatar } as unknown as UserProfile;
+          }
+          return updated as unknown as UserProfile;
+        });
       }
+
+      // Refresh global user/profile to keep header avatar in sync
+      try { fetchUserProfile?.(); } catch (_) {}
 
       toast({
         title: "Success",
