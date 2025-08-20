@@ -56,10 +56,18 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          port: ${{ secrets.EC2_PORT }}
+          port: ${{ secrets.EC2_PORT || 22 }}
           script: |
+            echo "🚀 Starting deployment..."
             cd /home/ec2-user/jobtrek-frontend
+            echo "📁 Current directory: $(pwd)"
+            echo "📥 Pulling latest changes..."
             git pull origin main
+            echo "📦 Installing dependencies..."
             npm ci
+            echo "🔨 Building project..."
             npm run build
+            echo "🔄 Restarting PM2 process..."
             pm2 restart frontend-jobtrek
+            echo "✅ Deployment completed!"
+            pm2 list | grep frontend-jobtrek
