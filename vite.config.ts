@@ -9,7 +9,10 @@ export default defineConfig(({ mode }) => ({
     // host: "::",
     host: "0.0.0.0",
     port: 8080,
-    allowedHosts: 'all' 
+    // allowedHosts: 'all' 
+    allowedHosts: [
+      'ec2-34-222-130-119.us-west-2.compute.amazonaws.com'
+    ],
   },
   plugins: [
     react(),
