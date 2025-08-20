@@ -196,7 +196,7 @@ const Auth: React.FC = () => {
                   : "Please, enter your email & password"}
               </CardDescription>
             </CardHeader>
-
+ 
             <CardContent>
               {showVerificationMessage && (
                 <div className="mb-6 p-4 border border-yellow-200 bg-yellow-50 rounded-lg">
