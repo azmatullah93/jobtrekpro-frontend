@@ -203,13 +203,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     } catch (error: unknown) {
       console.error("Error fetching user profile:", error);
-      // If token is invalid, clear auth state
+      // If token is invalid or user not found, clear auth state and redirect to login
       const axiosErr = error as { response?: { status?: number } };
-      if (axiosErr?.response?.status === 401) {
+      if (axiosErr?.response?.status === 401 || axiosErr?.response?.status === 404) {
         setUser(null);
         setProfileStatus(null);
         localStorage.removeItem("user");
         localStorage.removeItem("token");
+        if (typeof window !== "undefined") {
+          window.location.href = "/auth";
+        }
       }
     }
   };
