@@ -221,7 +221,8 @@ const Auth: React.FC = () => {
                       setIsLoading(true);
                       try {
                         const { data } = await axios.post(
-                          `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
+                          // `${import.meta.env.VITE_API_BASE_URL}/api/auth/google`,
+                          `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
                           { token: credentialResponse.credential },
                           { headers: { "Content-Type": "application/json" } },
                         );
