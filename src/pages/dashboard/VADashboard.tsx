@@ -1,9 +1,92 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CheckSquare, Clock, AlertCircle, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
+import { CheckSquare, Clock, AlertCircle, Plus, UserPlus, Mail } from "lucide-react";
+import { useState } from "react";
 
 export default function VADashboard() {
+  const { toast } = useToast();
+  const [showAddVAModal, setShowAddVAModal] = useState(false);
+  const [isAddingVA, setIsAddingVA] = useState(false);
+  const [vaFormData, setVaFormData] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    mobile_number: ""
+  });
+
+  const handleAddVA = async () => {
+    if (!vaFormData.first_name || !vaFormData.last_name || !vaFormData.email || !vaFormData.mobile_number) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsAddingVA(true);
+    try {
+      const response = await api.post("/va-assistants", vaFormData);
+
+      if (response.data.success) {
+        toast({
+          title: "Success",
+          description: "VA Assistant added successfully! They will receive an email invitation to set up their password."
+        });
+
+        // Reset form and close modal
+        setVaFormData({
+          first_name: "",
+          last_name: "",
+          email: "",
+          mobile_number: ""
+        });
+        setShowAddVAModal(false);
+      } else {
+        throw new Error(response.data.message || "Failed to add VA Assistant");
+      }
+    } catch (error: unknown) {
+      console.error("Error adding VA Assistant:", error);
+
+      let errorMessage = "Failed to add VA Assistant";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null && "response" in error) {
+        const axiosError = error as any;
+        if (axiosError.response?.data?.message) {
+          errorMessage = axiosError.response.data.message;
+        } else if (axiosError.response?.status === 401) {
+          errorMessage = "Unauthorized. Please log in again.";
+        } else if (axiosError.response?.status === 400) {
+          errorMessage = "Invalid data. Please check your input.";
+        }
+      }
+
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setIsAddingVA(false);
+    }
+  };
+
+  const resetVaForm = () => {
+    setVaFormData({
+      first_name: "",
+      last_name: "",
+      email: "",
+      mobile_number: ""
+    });
+  };
+
   const stats = [
     {
       title: "Active Tasks",
@@ -63,13 +146,104 @@ export default function VADashboard() {
               Manage tasks and support operations efficiently
             </p>
           </div>
-          <Button 
-            className="bg-white/20 backdrop-blur-sm border border-white/30 hover:bg-white/30 text-white transition-all duration-300 hover:scale-105"
-            size="lg"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            New Task
-          </Button>
+          <div className="flex gap-3">
+            <Button 
+              className="bg-white/20 backdrop-blur-sm border border-white/30 hover:bg-white/30 text-white transition-all duration-300 hover:scale-105"
+              size="lg"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              New Task
+            </Button>
+            
+            <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
+              <DialogTrigger asChild>
+                <Button 
+                  className="bg-green-500/80 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/90 text-white transition-all duration-300 hover:scale-105"
+                  size="lg"
+                >
+                  <UserPlus className="h-5 w-5 mr-2" />
+                  Add VA Assistant
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Add VA Assistant</DialogTitle>
+                  <DialogDescription>
+                    Add a new VA assistant. They will receive an email invitation to set up their password.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="va-first-name">First Name *</Label>
+                      <Input
+                        id="va-first-name"
+                        value={vaFormData.first_name}
+                        onChange={(e) => setVaFormData({ ...vaFormData, first_name: e.target.value })}
+                        placeholder="First name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="va-last-name">Last Name *</Label>
+                      <Input
+                        id="va-last-name"
+                        value={vaFormData.last_name}
+                        onChange={(e) => setVaFormData({ ...vaFormData, last_name: e.target.value })}
+                        placeholder="Last name"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="va-email">Email *</Label>
+                    <Input
+                      id="va-email"
+                      type="email"
+                      value={vaFormData.email}
+                      onChange={(e) => setVaFormData({ ...vaFormData, email: e.target.value })}
+                      placeholder="email@example.com"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="va-mobile">Mobile Number *</Label>
+                    <Input
+                      id="va-mobile"
+                      value={vaFormData.mobile_number}
+                      onChange={(e) => setVaFormData({ ...vaFormData, mobile_number: e.target.value })}
+                      placeholder="(555) 123-4567"
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      resetVaForm();
+                      setShowAddVAModal(false);
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleAddVA}
+                    disabled={isAddingVA}
+                    className="bg-primary hover:bg-primary/90"
+                  >
+                    {isAddingVA ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                        Adding...
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="h-4 w-4 mr-2" />
+                        Send Invitation
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
         <div className="absolute -top-4 -right-4 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
         <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-white/10 rounded-full blur-lg"></div>

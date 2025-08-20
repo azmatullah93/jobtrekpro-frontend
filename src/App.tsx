@@ -34,6 +34,8 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Pricing from "./pages/Pricing";
 import VerifyEmail from "./pages/VerifyEmail";
+import VASetup from "./pages/VASetup";
+import VAProfile from "./pages/VAProfile";
 
 const queryClient = new QueryClient();
 const App = () => (
@@ -51,6 +53,7 @@ const App = () => (
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
+              <Route path="/va-setup" element={<VASetup />} />
               <Route path="/contractor-signup" element={<ContractorSignup />} />
               <Route path="/contractor" element={
                 <RoleGuard allowed={["contractor"]} redirectTo="/dashboard">
@@ -62,8 +65,14 @@ const App = () => (
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              {/* Minimal VA-only page */}
+              <Route path="/va" element={
+                <RoleGuard allowed={["va_admin"]} redirectTo="/dashboard/va">
+                  <VAProfile />
+                </RoleGuard>
+              } />
               <Route path="/dashboard" element={
-                <RoleGuard allowed={["owner", "va_admin", undefined]} redirectTo="/contractor">
+                <RoleGuard allowed={["owner", undefined]} redirectTo="/contractor">
                   <DashboardLayout />
                 </RoleGuard>
               }>

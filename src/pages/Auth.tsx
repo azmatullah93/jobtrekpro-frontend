@@ -40,7 +40,8 @@ const Auth: React.FC = () => {
       const stored = localStorage.getItem("user");
       const u = stored ? JSON.parse(stored) : user;
       const isContractor = u?.role === "contractor";
-      navigate(isContractor ? "/contractor" : "/dashboard", { replace: true });
+      const isVA = u?.role === "va_admin";
+      navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard", { replace: true });
     }
   }, [isAuthenticated, navigate, user]);
 
@@ -89,9 +90,8 @@ const Auth: React.FC = () => {
         const stored = localStorage.getItem("user");
         const u = stored ? JSON.parse(stored) : user;
         const isContractor = u?.role === "contractor";
-        navigate(isContractor ? "/contractor" : "/dashboard", {
-          replace: true,
-        });
+        const isVA = u?.role === "va_admin";
+        navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard", { replace: true });
       }
     } catch (err) {
       console.error("Sign in error:", err);

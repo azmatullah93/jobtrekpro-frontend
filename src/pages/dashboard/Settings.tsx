@@ -26,6 +26,7 @@ import PrivacyPolicyModal from "@/components/compliance/PrivacyPolicyModal";
 import DataExportSection from "@/components/compliance/DataExportSection";
 import AccountDeletionSection from "@/components/compliance/AccountDeletionSection";
 import AuditLogsSection from "@/components/compliance/AuditLogsSection";
+import VAAccessControl from "@/components/settings/VAAccessControl";
 import {
   Settings as SettingsIcon,
   Building,
@@ -424,7 +425,7 @@ const Settings = () => {
 
       <div className="animate-fade-in space-y-6 px-6">
         <Tabs defaultValue="business" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 bg-card/50 backdrop-blur-sm border border-border/50">
+          <TabsList className="grid w-full grid-cols-4 bg-card/50 backdrop-blur-sm border border-border/50">
             <TabsTrigger
               value="business"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
@@ -434,6 +435,11 @@ const Settings = () => {
               value="personal"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Personal Info
+            </TabsTrigger>
+            <TabsTrigger
+              value="va-access"
+              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              VA Access Control
             </TabsTrigger>
             <TabsTrigger
               value="security"
@@ -898,6 +904,11 @@ const Settings = () => {
 
             {/* Account Deletion Section */}
             <AccountDeletionSection />
+          </TabsContent>
+
+          {/* VA Access Control Tab */}
+          <TabsContent value="va-access" className="space-y-6">
+            <VAAccessControl />
           </TabsContent>
         </Tabs>
 
