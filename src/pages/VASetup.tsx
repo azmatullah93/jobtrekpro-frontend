@@ -254,17 +254,7 @@ export default function VASetup() {
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <button
-                onClick={() => navigate("/auth")}
-                className="text-primary hover:underline"
-              >
-                Sign in here
-              </button>
-            </p>
-          </div>
+         
         </CardContent>
       </Card>
     </div>

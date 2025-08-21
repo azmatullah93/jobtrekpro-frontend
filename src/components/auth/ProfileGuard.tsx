@@ -27,7 +27,11 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
   }, [user?.id, user?.emailVerified]); // Only depend on user ID and email verification status
 
   useEffect(() => {
-    // Check if profile needs completion after profile status is loaded
+    // Skip onboarding for VA users; otherwise enforce completion
+    if (user?.role === 'va_admin') {
+      setShowProfileCompletion(false);
+      return;
+    }
     if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
       setShowProfileCompletion(true);
     }
@@ -51,7 +55,7 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
   }
 
   // If profile is incomplete, show modal and block access
-  if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
+  if (user?.role !== 'va_admin' && profileStatus && !profileStatus.isComplete && user?.emailVerified) {
     return (
       <>
         <div className="min-h-screen flex items-center justify-center bg-background">

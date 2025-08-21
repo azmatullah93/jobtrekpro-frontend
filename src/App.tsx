@@ -65,18 +65,18 @@ const App = () => (
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              {/* Minimal VA-only page */}
+              {/* Redirect VA page to main dashboard */}
               <Route path="/va" element={
-                <RoleGuard allowed={["va_admin"]} redirectTo="/dashboard/va">
-                  <VAProfile />
+                <RoleGuard allowed={["va_admin"]} redirectTo="/dashboard">
+                  <Navigate to="/dashboard" replace />
                 </RoleGuard>
               } />
               <Route path="/dashboard" element={
-                <RoleGuard allowed={["owner", undefined]} redirectTo="/contractor">
+                <RoleGuard allowed={["owner", "va_admin", undefined]} redirectTo="/contractor">
                   <DashboardLayout />
                 </RoleGuard>
               }>
-                <Route index element={<Dashboard />} />
+                <Route index element={<Navigate to="/dashboard/settings" replace />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />
                 <Route path="contractor-portal" element={<ContractorPortal />} />

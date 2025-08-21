@@ -11,12 +11,14 @@ import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { useAuth } from '@/contexts/AuthContext';
 import { ChevronDown, Loader2, Search, Tally1, User } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AppSidebar } from './AppSidebar';
 import ProfileGuard from '@/components/auth/ProfileGuard';
 
 const DashboardLayout = () => {
   const { user, loading, signOut } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const handleSignOut = async () => {
     try {
@@ -44,6 +46,16 @@ const DashboardLayout = () => {
 
   if (!user.emailVerified) {
     return <Navigate to="/verify-email" replace />;
+  }
+
+  // For VA users, restrict access to settings only and redirect index to settings
+  const isVA = user.role === 'va_admin';
+  if (isVA) {
+    const path = location.pathname;
+    const allowedPaths = ['/dashboard', '/dashboard/settings'];
+    if (!allowedPaths.includes(path)) {
+      navigate('/dashboard/settings', { replace: true });
+    }
   }
 
   return (

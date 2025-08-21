@@ -1,5 +1,6 @@
 import React from "react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Calendar,
   Users,
@@ -217,6 +218,7 @@ const vaMenuItems = [
 ];
 
 export function AppSidebar() {
+  const { user } = useAuth();
   const { state } = useSidebar();
   const location = useLocation();
   const currentPath = location.pathname;
@@ -295,12 +297,20 @@ export function AppSidebar() {
           </div>
         </div>
 
-        {renderMenuGroup("Main Menu", menuItems)}
-        {renderMenuGroup("Team Management", teamManagementItems)}
-        {renderMenuGroup("Task Management", taskManagementItems)}
-        {renderMenuGroup("Billing & Invoicing", billingItems)}
-        {renderMenuGroup("Reports & Analytics", reportsItems)}
-        {renderMenuGroup("Settings & Controls", settingsItems)}
+        {user?.role !== 'va_admin' ? (
+          <>
+            {renderMenuGroup("Main Menu", menuItems)}
+            {renderMenuGroup("Team Management", teamManagementItems)}
+            {renderMenuGroup("Task Management", taskManagementItems)}
+            {renderMenuGroup("Billing & Invoicing", billingItems)}
+            {renderMenuGroup("Reports & Analytics", reportsItems)}
+            {renderMenuGroup("Settings & Controls", settingsItems)}
+          </>
+        ) : (
+          renderMenuGroup("Settings", [
+            { title: "Settings", url: "/dashboard/settings", icon: IconSettings },
+          ])
+        )}
 
         {/* <SidebarGroup className="px-2 mt-4">
           <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground/80 mb-2 px-2">

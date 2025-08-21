@@ -66,6 +66,7 @@ interface UserProfile {
 
 const Settings = () => {
   const { user, loading: authLoading, fetchUserProfile } = useAuth();
+  const isVA = user?.role === 'va_admin';
   const { toast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -98,7 +99,8 @@ const Settings = () => {
   });
   async function getProfile() {
     try {
-      const response = await axios.get("/api/profile");
+      const endpoint = isVA ? "/api/va-assistants/me" : "/api/profile";
+      const response = await axios.get(endpoint);
       console.log("Profile data:", response.data);
     } catch (error) {
       console.error(
@@ -120,6 +122,12 @@ const Settings = () => {
     if (!user) return;
 
     try {
+      // Skip consent check for VA users - they don't need business consents
+      if (isVA) {
+        setHasValidConsent(true);
+        return;
+      }
+
       const response = await api.get("/profile");
       const data = response.data.data;
 
@@ -143,35 +151,60 @@ const Settings = () => {
     } catch (error) {
       console.error("Error checking consent:", error);
     }
-  }, [user]);
+  }, [user, isVA]);
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
 
     try {
-      const response = await api.get("/profile");
+      // Use VA-specific API for VA users, general profile API for others
+      const endpoint = isVA ? "/va-assistants/me" : "/profile";
+      const response = await api.get(endpoint);
       const data = response.data.data;
       console.log("Fetched profile data:", data);
 
       if (data) {
         setProfile(data);
-        setFormData({
-          full_name: data.full_name || "",
-          first_name: data.first_name || "",
-          last_name: data.last_name || "",
-          mobile_number: data.mobile_number || "",
-          business_phone: data.business_phone || "",
-          business_name: data.business_name || "",
-          business_address: data.business_address || "",
-          business_email: data.business_email || "",
-          business_description: data.business_description || "",
-          industry: data.industry || "",
-          company_size: data.company_size || "",
-          tax_id: data.tax_id || "",
-          license_number: data.license_number || "",
-          logo_url: data.logo_url || "",
-          website: data.website || "",
-        });
+        
+        if (isVA) {
+          // VA profile data structure
+          setFormData({
+            full_name: data.full_name || "",
+            first_name: data.first_name || "",
+            last_name: data.last_name || "",
+            mobile_number: data.mobile_number || "",
+            business_phone: "",
+            business_name: "",
+            business_address: "",
+            business_email: "",
+            business_description: "",
+            industry: "",
+            company_size: "",
+            tax_id: "",
+            license_number: "",
+            logo_url: data.avatar_url || "",
+            website: "",
+          });
+        } else {
+          // Regular profile data structure
+          setFormData({
+            full_name: data.full_name || "",
+            first_name: data.first_name || "",
+            last_name: data.last_name || "",
+            mobile_number: data.mobile_number || "",
+            business_phone: data.business_phone || "",
+            business_name: data.business_name || "",
+            business_address: data.business_address || "",
+            business_email: data.business_email || "",
+            business_description: data.business_description || "",
+            industry: data.industry || "",
+            company_size: data.company_size || "",
+            tax_id: data.tax_id || "",
+            license_number: data.license_number || "",
+            logo_url: data.logo_url || "",
+            website: data.website || "",
+          });
+        }
       }
     } catch (error) {
       console.error("Error fetching profile:", error);
@@ -183,7 +216,7 @@ const Settings = () => {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, isVA]);
 
   const handleLogoUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -227,11 +260,20 @@ const Settings = () => {
       const formData = new FormData();
       formData.append("logo", file);
 
-      const response = await api.post("/profile/upload-logo", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
+             // Skip logo upload for VA users - they don't have business logos
+       if (isVA) {
+         toast({
+           title: "Info",
+           description: "VA users don't upload business logos",
+         });
+         return;
+       }
+       
+       const response = await api.post("/profile/upload-logo", formData, {
+         headers: {
+           "Content-Type": "multipart/form-data",
+         },
+       });
 
       const { logoUrl, logo_url, logoPath } = response.data?.data || {};
       const baseUrl =
@@ -293,7 +335,7 @@ const Settings = () => {
     try {
       const form = new FormData();
       form.append("avatar", file);
-      const response = await api.post("/profile/upload-avatar", form, {
+      const response = await api.post(isVA ? "/va-assistants/upload-avatar" : "/profile/upload-avatar", form, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       const { avatarUrl } = response.data?.data || {};
@@ -321,12 +363,20 @@ const Settings = () => {
     setSaving(true);
     try {
       console.log("Sending profile update data:", formData);
-      const response = await api.put("/profile", {
-        ...formData,
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-      });
+      const payload = isVA
+        ? {
+            first_name: formData.first_name,
+            last_name: formData.last_name,
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            mobile_number: formData.mobile_number,
+          }
+        : {
+            ...formData,
+            first_name: formData.first_name,
+            last_name: formData.last_name,
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+          };
+      const response = await (isVA ? api.put("/va-assistants/me", payload) : api.put("/profile", payload));
       console.log("Profile update response:", response.data);
 
       // Update the profile state with the response data and preserve avatar_url if missing
@@ -433,31 +483,38 @@ const Settings = () => {
       </div>
 
       <div className="animate-fade-in space-y-6 px-6">
-        <Tabs defaultValue="business" className="space-y-6">
+        <Tabs defaultValue={isVA ? "personal" : "business"} className="space-y-6">
           <TabsList className="grid w-full grid-cols-4 bg-card/50 backdrop-blur-sm border border-border/50">
-            <TabsTrigger
-              value="business"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Business Info
-            </TabsTrigger>
+            {!isVA && (
+              <TabsTrigger
+                value="business"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                Business Info
+              </TabsTrigger>
+            )}
             <TabsTrigger
               value="personal"
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               Personal Info
             </TabsTrigger>
-            <TabsTrigger
-              value="va-access"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              VA Access Control
-            </TabsTrigger>
-            <TabsTrigger
-              value="security"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Security
-            </TabsTrigger>
+            {!isVA && (
+              <TabsTrigger
+                value="va-access"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                VA Access Control
+              </TabsTrigger>
+            )}
+            {!isVA && (
+              <TabsTrigger
+                value="security"
+                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                Security
+              </TabsTrigger>
+            )}
           </TabsList>
 
           {/* Business Information Tab */}
+          {!isVA && (
           <TabsContent value="business" className="space-y-6">
             <Card className="glass-card border-border/50">
               <CardHeader>
@@ -492,13 +549,17 @@ const Settings = () => {
                         <button
                           type="button"
                           onClick={async () => {
-                            try {
-                              await api.delete("/profile/logo");
-                              setFormData((prev) => ({ ...prev, logo_url: "" }));
-                              toast({ title: "Logo removed", description: "Business logo removed." });
-                            } catch (e) {
-                              toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
-                            }
+                                                       try {
+                             if (isVA) {
+                               toast({ title: "Info", description: "VA users don't have business logos" });
+                               return;
+                             }
+                             await api.delete("/profile/logo");
+                             setFormData((prev) => ({ ...prev, logo_url: "" }));
+                             toast({ title: "Logo removed", description: "Business logo removed." });
+                           } catch (e) {
+                             toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
+                           }
                           }}
                           className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
                           aria-label="Remove business logo"
@@ -732,6 +793,7 @@ const Settings = () => {
               </CardContent>
             </Card>
           </TabsContent>
+          )}
 
           {/* Personal Information Tab */}
           <TabsContent value="personal" className="space-y-6">
@@ -748,26 +810,32 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="flex justify-end">
-                  <Button
-                    variant="destructive"
-                    onClick={async () => {
-                      if (!confirm("Are you sure you want to delete your profile and account? This action cannot be undone.")) return;
-                      try {
-                        await api.delete("/profile");
-                        toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
-                        // Clear local state and redirect
-                        localStorage.removeItem("user");
-                        localStorage.removeItem("token");
-                        window.location.href = "/auth";
-                      } catch (err) {
-                        toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
-                      }
-                    }}
-                  >
-                    Delete Profile
-                  </Button>
-                </div>
+                {!isVA && (
+                  <div className="flex justify-end">
+                    <Button
+                      variant="destructive"
+                      onClick={async () => {
+                        if (!confirm("Are you sure you want to delete your profile and account? This action cannot be undone.")) return;
+                                                 try {
+                           if (isVA) {
+                             toast({ title: "Info", description: "VA users cannot delete their profiles" });
+                             return;
+                           }
+                           await api.delete("/profile");
+                           toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
+                           // Clear local state and redirect
+                           localStorage.removeItem("user");
+                           localStorage.removeItem("token");
+                           window.location.href = "/auth";
+                         } catch (err) {
+                           toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
+                         }
+                      }}
+                    >
+                      Delete Profile
+                    </Button>
+                  </div>
+                )}
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base font-semibold">Personal Avatar</Label>
@@ -787,7 +855,7 @@ const Settings = () => {
                           type="button"
                           onClick={async () => {
                             try {
-                              await api.delete("/profile/avatar");
+                              await api.delete(isVA ? "/va-assistants/avatar" : "/profile/avatar");
                               setProfile((prev) => {
                                 if (!prev) return prev;
                                 const updated: UserProfile = { ...prev } as UserProfile;
@@ -909,6 +977,7 @@ const Settings = () => {
           </TabsContent>
 
           {/* Security Tab */}
+          {!isVA && (
           <TabsContent value="security" className="space-y-6">
             {/* Data Export Section */}
             <DataExportSection />
@@ -919,11 +988,14 @@ const Settings = () => {
             {/* Account Deletion Section */}
             <AccountDeletionSection />
           </TabsContent>
+          )}
 
           {/* VA Access Control Tab */}
-          <TabsContent value="va-access" className="space-y-6">
-            <VAAccessControl />
-          </TabsContent>
+          {!isVA && (
+            <TabsContent value="va-access" className="space-y-6">
+              <VAAccessControl />
+            </TabsContent>
+          )}
         </Tabs>
 
         {/* Save Button */}

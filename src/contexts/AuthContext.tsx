@@ -137,6 +137,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const res = await axios.post("/auth/signup", {
         email,
         password,
+        termsAccepted: true,
       });
 
       const userData = res.data.data.user;

@@ -3,8 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/axios";
+import { Camera, Loader2 } from "lucide-react";
 
 const VAProfile: React.FC = () => {
   const { user, signOut, fetchUserProfile } = useAuth();
@@ -12,6 +14,7 @@ const VAProfile: React.FC = () => {
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -23,15 +26,42 @@ const VAProfile: React.FC = () => {
   const save = async () => {
     try {
       setSaving(true);
-      await api.put("/profile", {
+      await api.put("/va-assistants/me", {
         first_name: firstName,
         last_name: lastName,
         full_name: `${firstName} ${lastName}`.trim(),
-        phone,
+        mobile_number: phone || "",
       });
       try { await fetchUserProfile?.(); } catch (_) {}
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 5 * 1024 * 1024) return;
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append("avatar", file);
+      await api.post("/va-assistants/upload-avatar", form, { headers: { "Content-Type": "multipart/form-data" } });
+      try { await fetchUserProfile?.(); } catch (_) {}
+    } finally {
+      setUploading(false);
+      e.currentTarget.value = "";
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setUploading(true);
+    try {
+      await api.delete("/va-assistants/avatar");
+      try { await fetchUserProfile?.(); } catch (_) {}
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -47,7 +77,36 @@ const VAProfile: React.FC = () => {
             <Button variant="secondary" onClick={signOut}>Logout</Button>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <Label className="text-sm font-medium">Profile Photo</Label>
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Avatar className="w-16 h-16 border">
+                  <AvatarImage src={user?.picture || undefined} alt="Profile" />
+                  <AvatarFallback>{(firstName || "U").charAt(0)}</AvatarFallback>
+                </Avatar>
+                {uploading && (
+                  <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 text-white animate-spin" />
+                  </div>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Button type="button" variant="outline" className="bg-background" onClick={() => document.getElementById('va-avatar-upload')?.click()} disabled={uploading}>
+                  <Camera className="h-4 w-4 mr-2" />
+                  {uploading ? 'Uploading...' : 'Upload Photo'}
+                </Button>
+                <input id="va-avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                {user?.picture && (
+                  <Button type="button" variant="outline" className="bg-background text-red-600 hover:text-red-700" onClick={handleRemoveAvatar} disabled={uploading}>
+                    Remove Photo
+                  </Button>
+                )}
+                <div className="text-xs text-muted-foreground mt-1">Recommended size: 200x200px • Max 5MB</div>
+              </div>
+            </div>
+          </div>
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first">First name</Label>
