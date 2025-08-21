@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import api from "@/lib/axios";
 
 const VAProfile: React.FC = () => {
-  const { user, signOut } = useAuth();
+  const { user, signOut, fetchUserProfile } = useAuth();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -29,7 +29,7 @@ const VAProfile: React.FC = () => {
         full_name: `${firstName} ${lastName}`.trim(),
         phone,
       });
-      window.location.reload();
+      try { await fetchUserProfile?.(); } catch (_) {}
     } finally {
       setSaving(false);
     }

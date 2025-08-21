@@ -304,6 +304,7 @@ const Settings = () => {
         return updated;
       });
       toast({ title: "Success", description: "Avatar uploaded successfully" });
+      try { fetchUserProfile?.(); } catch (_) { }
     } catch (error) {
       console.error("Error uploading avatar:", error);
       toast({
@@ -794,6 +795,7 @@ const Settings = () => {
                                 return updated;
                               });
                               toast({ title: "Avatar removed", description: "Personal avatar removed." });
+                              try { fetchUserProfile?.(); } catch (_) { }
                             } catch (e) {
                               toast({ title: "Remove failed", description: "Failed to remove avatar", variant: "destructive" });
                             }
@@ -807,14 +809,18 @@ const Settings = () => {
                     </div>
                     <div className="space-y-2">
                       <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => document.getElementById("avatar-upload")?.click()}
-                          className="bg-background/50">
-                          <Camera className="h-4 w-4 mr-2" />
-                          Upload Avatar
-                        </Button>
-                        <input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                        {(profile?.role === 'owner' || profile?.role === 'va_admin') && (
+                          <>
+                            <Button
+                              variant="outline"
+                              onClick={() => document.getElementById("avatar-upload")?.click()}
+                              className="bg-background/50">
+                              <Camera className="h-4 w-4 mr-2" />
+                              Upload Avatar
+                            </Button>
+                            <input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                          </>
+                        )}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         <p>Recommended size: 200x200px</p>

@@ -7,11 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import api from '@/lib/axios';
 import { useToast } from '@/hooks/use-toast';
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, Loader2 } from 'lucide-react';
 
 const ContractorSettings: React.FC = () => {
   const { toast } = useToast();
+  const { fetchUserProfile, user } = useAuth();
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -103,6 +105,7 @@ const ContractorSettings: React.FC = () => {
       const newUrl = resp?.data?.data?.avatarUrl as string | undefined;
       if (newUrl) setAvatarUrl(newUrl);
       toast({ title: 'Success', description: 'Profile photo uploaded' });
+      try { fetchUserProfile?.(); } catch (_) { }
     } catch (err: any) {
       const msg = err?.response?.data?.message || 'Failed to upload profile photo';
       toast({ title: 'Error', description: msg, variant: 'destructive' });
@@ -174,11 +177,15 @@ const ContractorSettings: React.FC = () => {
                 )}
               </div>
               <div>
-                <Button type="button" variant="outline" className="bg-background" onClick={() => document.getElementById('contractor-avatar-upload')?.click()} disabled={uploadingAvatar}>
-                  <Camera className="h-4 w-4 mr-2" />
-                  {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
-                </Button>
-                <input id="contractor-avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                {(user?.role === 'owner' || user?.role === 'va_admin') && (
+                  <>
+                    <Button type="button" variant="outline" className="bg-background" onClick={() => document.getElementById('contractor-avatar-upload')?.click()} disabled={uploadingAvatar}>
+                      <Camera className="h-4 w-4 mr-2" />
+                      {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
+                    </Button>
+                    <input id="contractor-avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                  </>
+                )}
                 <div className="text-xs text-muted-foreground mt-1">Recommended size: 200x200px • Max 5MB</div>
               </div>
             </div>
