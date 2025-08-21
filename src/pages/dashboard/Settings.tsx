@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useCallback } from "react";
+import AccountDeletionSection from "@/components/compliance/AccountDeletionSection";
+import AuditLogsSection from "@/components/compliance/AuditLogsSection";
+import DataExportSection from "@/components/compliance/DataExportSection";
+import PrivacyPolicyModal from "@/components/compliance/PrivacyPolicyModal";
+import VAAccessControl from "@/components/settings/VAAccessControl";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -6,10 +12,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -18,32 +22,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
-import PrivacyPolicyModal from "@/components/compliance/PrivacyPolicyModal";
-import DataExportSection from "@/components/compliance/DataExportSection";
-import AccountDeletionSection from "@/components/compliance/AccountDeletionSection";
-import AuditLogsSection from "@/components/compliance/AuditLogsSection";
-import VAAccessControl from "@/components/settings/VAAccessControl";
-import {
-  Settings as SettingsIcon,
-  Building,
-  User,
-  Upload,
-  Save,
-  Camera,
-  Mail,
-  Phone,
-  Globe,
-  MapPin,
-  FileText,
-  Shield,
-  Loader2,
-} from "lucide-react";
-import { X } from "lucide-react";
 import axios from "axios";
+import {
+  Building,
+  Camera,
+  FileText,
+  Globe,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Save,
+  Settings as SettingsIcon,
+  User,
+  X
+} from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
 
 interface UserProfile {
   id: string;
@@ -343,7 +341,7 @@ const Settings = () => {
       }
 
       // Refresh global user/profile to keep header avatar in sync
-      try { fetchUserProfile?.(); } catch (_) {}
+      try { fetchUserProfile?.(); } catch (_) { }
 
       toast({
         title: "Success",
@@ -541,7 +539,7 @@ const Settings = () => {
                   </div>
                 </div>
 
-              
+
 
                 {/* Business Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

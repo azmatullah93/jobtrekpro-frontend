@@ -15,12 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import axios from "@/lib/axios";
 import { AlertCircle, Loader2, Upload, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { useForm, Controller } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Textarea } from "../ui/textarea";
 
 interface ProfileCompletionData {
@@ -33,7 +33,7 @@ interface ProfileCompletionData {
   businessEmail?: string;
   businessPhone?: string;
   businessDescription?: string;
-  industry?: string;
+  industry: string;
   licenseNumber?: string;
   taxId?: string;
   logoUrl?: string;
@@ -147,7 +147,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           business_email: emptyToNull(data.businessEmail),
           business_phone: emptyToNull(data.businessPhone),
           business_description: emptyToNull(data.businessDescription),
-          industry: emptyToNull(data.industry),
+          industry: data.industry,
           license_number: emptyToNull(data.licenseNumber),
           tax_id: emptyToNull(data.taxId),
           mobile_number: emptyToNull(data.mobileNumber),
@@ -259,7 +259,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={() => {}}>
+    <Dialog open={open} onOpenChange={() => { }}>
       <DialogContent className="w-screen h-screen max-w-none max-h-none rounded-none p-0 overflow-hidden">
         <div className="flex h-full min-h-0 bg-white">
           <div className="w-full lg:w-[60%] flex flex-col min-h-0">
@@ -416,15 +416,15 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                 className={`w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative ${errors.companySize ? "outline-red-500" : ""}`}
                                 aria-invalid={Boolean(errors.companySize)}>
                                 <SelectValue placeholder="Select company size" className="w-full" />
-                          </SelectTrigger>
-                               <SelectContent position="popper">
-                            {COMPANY_SIZES.map((size) => (
-                              <SelectItem key={size.value} value={size.value}>
-                                {size.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                              </SelectTrigger>
+                              <SelectContent position="popper">
+                                {COMPANY_SIZES.map((size) => (
+                                  <SelectItem key={size.value} value={size.value}>
+                                    {size.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                         />
                         {errors.companySize && (
@@ -433,7 +433,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                           </p>
                         )}
                       </div>
-
                       <div className="space-y-2 pb-2">
                         <Controller
                           name="industry"
@@ -451,15 +450,15 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                 className={`w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] flex justify-between items-center relative ${errors.industry ? "outline-red-500" : ""}`}
                                 aria-invalid={Boolean(errors.industry)}>
                                 <SelectValue placeholder="Select industry type" className="w-full" />
-                          </SelectTrigger>
-                               <SelectContent position="popper">
-                            {INDUSTRIES.map((industry) => (
+                              </SelectTrigger>
+                              <SelectContent position="popper">
+                                {INDUSTRIES.map((industry) => (
                                   <SelectItem key={industry.value} value={industry.value}>
-                                {industry.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                                    {industry.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           )}
                         />
                         {errors.industry && (
@@ -654,11 +653,11 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
 
                       <div className="space-y-2">
-                         <Label htmlFor="mobileNumber">Personal Phone (Optional)</Label>
+                        <Label htmlFor="mobileNumber">Personal Phone (Optional)</Label>
                         <Input
-                           id="mobileNumber"
-                           {...register("mobileNumber")}
-                           placeholder="Personal Phone"
+                          id="mobileNumber"
+                          {...register("mobileNumber")}
+                          placeholder="Personal Phone"
                           className="w-full h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px]"
                         />
                       </div>
@@ -670,11 +669,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       {steps.map((_, index) => (
                         <div
                           key={index}
-                          className={`w-3 h-3 rounded-full cursor-pointer transition-colors ${
-                            index === currentStep
+                          className={`w-3 h-3 rounded-full cursor-pointer transition-colors ${index === currentStep
                               ? "bg-[#2B6C6B]"
                               : "bg-gray-300"
-                          }`}
+                            }`}
                           onClick={async () => {
                             if (index === 1 && currentStep === 0) {
                               const ok = await trigger([

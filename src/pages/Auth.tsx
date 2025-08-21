@@ -167,8 +167,8 @@ const Auth: React.FC = () => {
   return (
     <div className="min-h-screen flex h-screen overflow-hidden">
       {/* Left Side - Form */}
-      <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
-        <div className="max-w-md w-full">
+      <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-hidden">
+        <div className="max-w-md w-full overflow-y-visible">
           {/* Small top logo */}
           <div className="mb-[8px] flex justify-center">
             <img
@@ -343,30 +343,123 @@ const Auth: React.FC = () => {
                       Login In
                     </Button> */}
 
-                    <div className=" flex flex-col justify-start items-center gap-2">
+                    <div className=" flex flex-col justify-start items-center gap-2 w-full">
                       <div className="w-36 h-12 relative">
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold w-36 h-12 rounded-[10px]">
                           {isLoading && (
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
                           Login
                         </Button>
                       </div>
-                      <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal ">
-                          Don’t have an account?
-                        </span>
-                        <span className="text-black text-base font-medium ">
-                          {" "}
+
+                      <div className="self-stretch text-center justify-start pt-4">
+                        <span className="text-[#000000] text-base font-medium text-[16px]">
+                          Don't have an account?{" "}
                         </span>
                         <span
-                          className="text-[#0051FE] text-base font-medium cursor-pointer hover:underline"
+                          className="text-[#0051FE] text-base text-[16px] font-bold cursor-pointer"
                           onClick={() => setIsSignUp(true)}>
                           Signup
                         </span>
+                      </div>
+
+                      <div className="relative w-full my-4">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t" />
+                        </div>
+                        <div className="relative flex justify-center ">
+                          <span className="bg-background px-2 text-[#808080] text-[14px]">
+                            Or
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="w-full flex justify-center mb-4">
+                        <button
+                          onClick={() => {
+                            // Trigger Google login
+                            const googleButton = document.querySelector(
+                              'div[role="button"][aria-label*="Google"]',
+                            ) as HTMLElement;
+                            if (googleButton) {
+                              googleButton.click();
+                            }
+                          }}
+                          className="w-[534px] h-[45px] border-[1px] border-[#686D76] rounded-[10px] flex items-center justify-center gap-1 bg-white hover:bg-gray-50 transition-colors">
+                          <img
+                            src="https://www.google.com/favicon.ico"
+                            alt="Google"
+                            className="w-5 h-5"
+                          />
+                          <span className="text-[#000000] font-semibold text-[16px]">
+                            Google
+                          </span>
+                        </button>
+                        <div className="hidden">
+                          <GoogleLogin
+                            type="icon"
+                            text="signin_with"
+                            onSuccess={async (credentialResponse) => {
+                              if (credentialResponse.credential) {
+                                setIsLoading(true);
+                                try {
+                                  const { data } = await axios.post(
+                                    "http://localhost:3000/api/auth/google",
+                                    { token: credentialResponse.credential },
+                                    {
+                                      headers: {
+                                        "Content-Type": "application/json",
+                                      },
+                                    },
+                                  );
+
+                                  if (data.success) {
+                                    localStorage.setItem(
+                                      "token",
+                                      data.data.token,
+                                    );
+                                    localStorage.setItem(
+                                      "user",
+                                      JSON.stringify(data.data.user),
+                                    );
+                                    toast({
+                                      title: "Sign in successful",
+                                      description: "Welcome back!",
+                                    });
+                                    window.location.href = "/dashboard";
+                                  } else {
+                                    toast({
+                                      title: "Sign in failed",
+                                      description:
+                                        data.message || "Google sign in failed",
+                                      variant: "destructive",
+                                    });
+                                  }
+                                } catch (error) {
+                                  console.error("Google auth error:", error);
+                                  toast({
+                                    title: "Sign in failed",
+                                    description: "An unexpected error occurred",
+                                    variant: "destructive",
+                                  });
+                                } finally {
+                                  setIsLoading(false);
+                                }
+                              }
+                            }}
+                            onError={() => {
+                              toast({
+                                title: "Sign in failed",
+                                description: "Google sign in failed",
+                                variant: "destructive",
+                              });
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </form>
@@ -376,8 +469,8 @@ const Auth: React.FC = () => {
                 {isSignUp && (
                   <form
                     onSubmit={handleSubmitSignUp(onSignUp)}
-                    className="space-y-6 mt-6">
-                    <div className="space-y-2">
+                    className="space-y-3 mt-6">
+                    <div className="space-y-2 pb-2">
                       <Input
                         {...registerSignUp("email", {
                           required: "Email is required",
@@ -397,7 +490,7 @@ const Auth: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-2 pb-2">
                       <Input
                         {...registerSignUp("password", {
                           required: "Password is required",
@@ -440,47 +533,142 @@ const Auth: React.FC = () => {
                     </div>
                     <div className="w-full inline-flex justify-between items-center ">
                       <div className="flex justify-start items-center gap-2.5">
-                        <Checkbox className="rounded-[4px] border-2" />
+                        <Checkbox className="rounded-[4px] border-2" required />
                         <div className="justify-center text-[#6B7280] text-base font-medium ">
                           I Agree to the Terms & Conditions
                         </div>
                       </div>
                     </div>
 
-                    {/* <Button
-                      type="submit"
-                      className="w-full"
-                      disabled={isLoading || !isValid}>
-                      {isLoading && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
-                      Create Account
-                    </Button> */}
-
-                    <div className=" flex flex-col justify-start items-center gap-2">
+                    <div className="flex flex-col justify-start items-center gap-2 w-full">
                       <div className="w-36 h-12 relative">
                         <Button
                           type="submit"
                           disabled={isLoading}
-                          className="absolute text-center text-white text-base font-bold  w-36 h-12 rounded-[10px]">
+                          className="absolute text-center text-white text-base font-bold w-36 h-12 rounded-[10px]">
                           {isLoading && (
-                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                           )}
                           Create Account
                         </Button>
                       </div>
-                      <div className="self-stretch text-center justify-start">
-                        <span className="text-black text-base font-normal ">
-                          Already have an account?
-                        </span>
-                        <span className="text-black text-base font-medium ">
-                          {" "}
+
+                      {/* <div className="w-36 h-12 relative">
+                        <Button
+                          type="submit"
+                          disabled={isLoading}
+                          className="absolute text-center text-white text-base font-bold w-36 h-12 rounded-[10px]">
+                          {isLoading && (
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          )}
+                          Login
+                        </Button>
+                      </div> */}
+
+                      <div className="self-stretch text-center justify-start pt-4">
+                        <span className="text-black text-base font-normal">
+                          Already have an account?{" "}
                         </span>
                         <span
                           className="text-blue-600 text-base font-bold cursor-pointer hover:underline"
                           onClick={() => setIsSignUp(false)}>
                           Login
                         </span>
+                      </div>
+
+                      <div className="relative w-full my-4">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t" />
+                        </div>
+                        <div className="relative flex justify-center">
+                          <span className="bg-background px-2 text-[#808080] text-[14px]">
+                            Or
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="w-full flex justify-center mb-4">
+                        <button
+                          onClick={() => {
+                            // Trigger Google login
+                            const googleButton = document.querySelector(
+                              'div[role="button"][aria-label*="Google"]',
+                            ) as HTMLElement;
+                            if (googleButton) {
+                              googleButton.click();
+                            }
+                          }}
+                          className="w-[534px] h-[45px] border-[1px] border-[#686D76] rounded-[10px] flex items-center justify-center gap-1 bg-white hover:bg-gray-50 transition-colors">
+                          <img
+                            src="https://www.google.com/favicon.ico"
+                            alt="Google"
+                            className="w-5 h-5"
+                          />
+                          <span className="text-[#000000] font-semibold text-[16px]">
+                            Google
+                          </span>
+                        </button>
+                        <div className="hidden">
+                          <GoogleLogin
+                            type="icon"
+                            text="signup_with"
+                            onSuccess={async (credentialResponse) => {
+                              if (credentialResponse.credential) {
+                                setIsLoading(true);
+                                try {
+                                  const { data } = await axios.post(
+                                    "http://localhost:3000/api/auth/google",
+                                    { token: credentialResponse.credential },
+                                    {
+                                      headers: {
+                                        "Content-Type": "application/json",
+                                      },
+                                    },
+                                  );
+
+                                  if (data.success) {
+                                    localStorage.setItem(
+                                      "token",
+                                      data.data.token,
+                                    );
+                                    localStorage.setItem(
+                                      "user",
+                                      JSON.stringify(data.data.user),
+                                    );
+                                    toast({
+                                      title: "Sign up successful",
+                                      description: "Welcome to JobTrek!",
+                                    });
+                                    window.location.href = "/dashboard";
+                                  } else {
+                                    toast({
+                                      title: "Sign up failed",
+                                      description:
+                                        data.message || "Google sign up failed",
+                                      variant: "destructive",
+                                    });
+                                  }
+                                } catch (error) {
+                                  console.error("Google auth error:", error);
+                                  toast({
+                                    title: "Sign up failed",
+                                    description: "An unexpected error occurred",
+                                    variant: "destructive",
+                                  });
+                                } finally {
+                                  setIsLoading(false);
+                                }
+                              }
+                            }}
+                            onError={() => {
+                              toast({
+                                title: "Sign up failed",
+                                description: "Google sign up failed",
+                                variant: "destructive",
+                              });
+                            }}
+                          />
+                        </div>
                       </div>
                     </div>
                   </form>

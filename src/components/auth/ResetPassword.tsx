@@ -1,14 +1,14 @@
-import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/contexts/AuthContext';
-import { Loader2, ArrowLeft, Lock, CheckCircle } from 'lucide-react';
-import axios from '@/lib/axios';
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { Loader2, ArrowLeft } from "lucide-react";
+import axios from "@/lib/axios";
+import { ChevronLeft } from "lucide-react";
 
 type ResetPasswordForm = {
   newPassword: string;
@@ -22,20 +22,20 @@ const ResetPassword: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
   const [passwordReset, setPasswordReset] = useState(false);
-  const [userEmail, setUserEmail] = useState<string>('');
+  const [userEmail, setUserEmail] = useState<string>("");
 
-  const token = searchParams.get('token');
+  const token = searchParams.get("token");
 
   const {
     register,
     handleSubmit,
     formState: { errors },
-    watch
+    watch,
   } = useForm<ResetPasswordForm>({
-    defaultValues: { newPassword: '', confirmPassword: '' }
+    defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
-  const newPassword = watch('newPassword');
+  const newPassword = watch("newPassword");
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
@@ -52,47 +52,51 @@ const ResetPassword: React.FC = () => {
 
     try {
       // First, reset the password
-      const response = await axios.post('/auth/reset-password', { 
-        token, 
-        newPassword 
+      const response = await axios.post("/auth/reset-password", {
+        token,
+        newPassword,
       });
-      
+
       // Get the user email from the response
-      const userEmail = response.data.data?.email || '';
+      const userEmail = response.data.data?.email || "";
       setUserEmail(userEmail);
-      
+
       if (!userEmail) {
         toast({
           title: "Auto-login failed",
-          description: "Password reset successful, but could not retrieve user email. Please sign in manually.",
+          description:
+            "Password reset successful, but could not retrieve user email. Please sign in manually.",
           variant: "destructive",
         });
         setPasswordReset(true);
         return;
       }
-      
+
       toast({
         title: "Password reset successful",
-        description: "Your password has been reset successfully. Logging you in...",
+        description:
+          "Your password has been reset successfully. Logging you in...",
       });
-      
+
       // Automatically sign in the user with their new password
       const { error } = await signIn(userEmail, newPassword);
-      
+
       if (error) {
         toast({
           title: "Auto-login failed",
-          description: "Password reset successful, but auto-login failed. Please sign in manually.",
+          description:
+            "Password reset successful, but auto-login failed. Please sign in manually.",
           variant: "destructive",
         });
         setPasswordReset(true);
       } else {
         toast({
           title: "Welcome back!",
-          description: "You have been successfully logged in with your new password.",
+          description:
+            "You have been successfully logged in with your new password.",
         });
         // Redirect based on role
-        const stored = localStorage.getItem('user');
+        const stored = localStorage.getItem("user");
         const u = stored ? JSON.parse(stored) : null;
         const isContractor = u?.role === 'contractor';
         const isVA = u?.role === 'va_admin';
@@ -101,7 +105,9 @@ const ResetPassword: React.FC = () => {
     } catch (error: any) {
       toast({
         title: "Reset failed",
-        description: error.response?.data?.message || "Failed to reset password. The link may be expired or invalid.",
+        description:
+          error.response?.data?.message ||
+          "Failed to reset password. The link may be expired or invalid.",
         variant: "destructive",
       });
     } finally {
@@ -111,136 +117,198 @@ const ResetPassword: React.FC = () => {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center gradient-hero p-4">
-        <Card className="w-full max-w-lg glass border-0 shadow-lg-custom">
-          <CardHeader className="text-center">
-            <div className="inline-block p-3 rounded-full bg-destructive shadow-glow mb-4 mx-auto">
-              <Lock className="h-8 w-8 text-white" />
+      <div className="min-h-screen w-full flex bg-white">
+        {/* Left Side - Message */}
+        <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
+          <div className="max-w-md w-full">
+            {/* Small top logo */}
+            <div className="mb-2 flex justify-center">
+              <img
+                src="/assets/images/Group.svg"
+                alt="JobTrek Logo"
+                className="h-[35px] w-[36px] block"
+              />
             </div>
-            <CardTitle className="text-2xl font-bold text-destructive">
+            {/* Wordmark (optional, matches other pages) */}
+            <div className="mb-6 flex justify-center">
+              <img
+                src="/assets/images/Group1.svg"
+                alt="JobTrek"
+                className="h-[18px] w-auto"
+              />
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold text-center text-red-600 mb-2">
               Invalid Reset Link
-            </CardTitle>
-            <CardDescription className="text-lg">
-              This password reset link is invalid or has expired
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-muted-foreground">
-              Please request a new password reset link from the sign in page.
+            </h1>
+            <p className="text-center text-gray-600 mb-6">
+              This password reset link is invalid or has expired. Please request
+              a new one from the login page.
             </p>
-            <Button 
-              onClick={() => navigate('/auth')} 
-              className="w-full gradient-primary border-0 hover-lift shadow-glow"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Sign In
+            <Button
+              onClick={() => navigate("/auth")}
+              className="w-full h-12 rounded-[10px] font-bold">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Return to Login
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+        {/* Right Side - Logo */}
+        <div className="w-[40%] flex items-center justify-end overflow-hidden">
+          <img
+            src="/assets/images/SAVE.png"
+            alt="Large Logo"
+            className="h-full w-auto object-cover"
+          />
+        </div>
       </div>
     );
   }
 
   if (passwordReset) {
     return (
-      <div className="min-h-screen flex items-center justify-center gradient-hero p-4">
-        <Card className="w-full max-w-lg glass border-0 shadow-lg-custom">
-          <CardHeader className="text-center">
-            <div className="inline-block p-3 rounded-full bg-green-500 shadow-glow mb-4 mx-auto">
-              <CheckCircle className="h-8 w-8 text-white" />
+      <div className="min-h-screen w-full flex bg-white">
+        {/* Left Side - Success */}
+        <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
+          <div className="max-w-md w-full">
+            <div className="mb-2 flex justify-center">
+              <img
+                src="/assets/images/Group.svg"
+                alt="JobTrek Logo"
+                className="h-[35px] w-[36px] block"
+              />
             </div>
-            <CardTitle className="text-2xl font-bold text-green-600">
+            <div className="mb-6 flex justify-center">
+              <img
+                src="/assets/images/Group1.svg"
+                alt="JobTrek"
+                className="h-[18px] w-auto"
+              />
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold text-center text-green-600 mb-2">
               Password Reset Successful
-            </CardTitle>
-            <CardDescription className="text-lg">
-              Your password has been reset successfully
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-muted-foreground">
-              You can now sign in with your new password.
+            </h1>
+            <p className="text-center text-gray-600 mb-6">
+              Your password has been reset. You can now sign in with your new
+              password.
             </p>
-            <Button 
-              onClick={() => navigate('/auth')} 
-              className="w-full gradient-primary border-0 hover-lift shadow-glow"
-            >
-              Sign In
+            <Button
+              onClick={() => navigate("/auth")}
+              className="w-full h-12 rounded-[10px] font-bold">
+              Go to Sign In
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+        {/* Right Side - Logo */}
+        <div className="w-[40%] flex items-center justify-end overflow-hidden">
+          <img
+            src="/assets/images/SAVE.png"
+            alt="Large Logo"
+            className="h-full w-auto object-cover"
+          />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center gradient-hero p-4">
-      <Card className="w-full max-w-lg glass border-0 shadow-lg-custom">
-        <CardHeader className="text-center">
-          <div className="inline-block p-3 rounded-full gradient-primary shadow-glow mb-4 mx-auto">
-            <Lock className="h-8 w-8 text-white" />
+    <div className="min-h-screen w-full flex bg-white">
+      {/* Left Side - Form (60%) */}
+      <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
+        <div className="max-w-md w-full">
+          {/* Small top logo */}
+          <div className="mb-2 flex justify-center">
+            <img
+              src="/assets/images/Group.svg"
+              alt="JobTrek Logo"
+              className="h-[35px] w-[36px] block"
+            />
           </div>
-          <CardTitle className="text-2xl font-bold gradient-primary bg-clip-text text-transparent">
-            Reset Your Password
-          </CardTitle>
-          <CardDescription className="text-lg">
-            Enter your new password below
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="newPassword" className="text-sm font-medium">New Password</Label>
+          {/* Wordmark */}
+          <div className="mb-6 flex justify-center">
+            <img
+              src="/assets/images/Group1.svg"
+              alt="JobTrek"
+              className="h-[18px] w-auto"
+            />
+          </div>
+
+          <h1 className="text-[45px] md:text-5xl font-bold text-center text-black mb-8">
+            Choose a New Password?
+          </h1>
+
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-5">
+            <div className="space-y-2 pb-1">
               <Input
                 id="newPassword"
-                {...register('newPassword', {
-                  required: 'New password is required',
-                  minLength: { value: 8, message: 'Password must be at least 8 characters' }
+                {...register("newPassword", {
+                  required: "New password is required",
+                  minLength: {
+                    value: 8,
+                    message: "Password must be at least 8 characters",
+                  },
                 })}
                 type="password"
-                placeholder="Enter your new password"
+                placeholder="Password"
                 aria-invalid={!!errors.newPassword}
+                className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
               />
               {errors.newPassword && (
-                <p className="text-xs text-destructive mt-1">{errors.newPassword.message}</p>
+                <p className="text-xs text-destructive mt-1">
+                  {errors.newPassword.message}
+                </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-sm font-medium">Confirm New Password</Label>
               <Input
                 id="confirmPassword"
-                {...register('confirmPassword', {
-                  required: 'Please confirm your password',
-                  validate: value => value === newPassword || 'Passwords do not match'
+                {...register("confirmPassword", {
+                  required: "Please confirm your password",
+                  validate: (value) =>
+                    value === newPassword || "Passwords do not match",
                 })}
                 type="password"
-                placeholder="Confirm your new password"
+                placeholder="Confirm Password"
                 aria-invalid={!!errors.confirmPassword}
+                className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] font-normal inline-flex justify-start items-center gap-14"
               />
               {errors.confirmPassword && (
-                <p className="text-xs text-destructive mt-1">{errors.confirmPassword.message}</p>
+                <p className="text-xs text-destructive mt-1">
+                  {errors.confirmPassword.message}
+                </p>
               )}
             </div>
 
-            <Button type="submit" className="w-full gradient-primary border-0 hover-lift shadow-glow" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Reset Password
-            </Button>
-
-            <Button 
-              type="button"
-              onClick={() => navigate('/auth')} 
-              variant="outline" 
-              className="w-full"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Sign In
-            </Button>
+            <div className="flex flex-col gap-4 items-center justify-center">
+              <Button
+                type="submit"
+                className="w-[167px] h-[50px] rounded-[10px] font-bold"
+                disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Submit Password
+              </Button>
+              <a
+                onClick={() => navigate("/auth")}
+                className="text-[#0051FE] text-base font-bold  cursor-pointer flex items-center justify-center">
+                <ChevronLeft className="mr-1" />
+                Return to Login
+              </a>
+            </div>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
+
+      {/* Right Side - Logo (40%) */}
+      <div className="w-[40%] flex items-center justify-end overflow-hidden">
+        <img
+          src="/assets/images/SAVE.png"
+          alt="Large Logo"
+          className="h-full w-auto object-cover"
+        />
+      </div>
     </div>
   );
 };
 
-export default ResetPassword; 
+export default ResetPassword;

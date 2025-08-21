@@ -1,14 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import api from '@/lib/axios';
-import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
-import { format, isToday, addDays, isBefore, isAfter } from 'date-fns';
-import { 
-  Calendar, 
-  Users, 
-  Briefcase, 
+import React, { useEffect, useState } from "react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import api from "@/lib/axios";
+import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
+import { format, isToday, addDays, isBefore, isAfter } from "date-fns";
+import {
+  Calendar,
+  Users,
+  Briefcase,
   DollarSign,
   TrendingUp,
   Clock,
@@ -16,8 +22,8 @@ import {
   AlertCircle,
   Plus,
   FileText,
-  MapPin
-} from 'lucide-react';
+  MapPin,
+} from "lucide-react";
 
 interface DashboardStats {
   totalJobs: number;
@@ -47,6 +53,16 @@ interface Client {
   created_at: string;
 }
 
+interface StatCard {
+  title: string;
+  value: string | number;
+  description: string;
+  icon: React.ElementType;
+  link?: string;
+  change?: string;
+  changeColor?: string;
+}
+
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -74,11 +90,12 @@ const Dashboard = () => {
   const fetchDashboardStats = async () => {
     try {
       // Fetch data from backend API
-      const [jobsResponse, clientsResponse, invoicesResponse] = await Promise.all([
-        api.get('/jobs'),
-        api.get('/clients'),
-        api.get('/invoices')
-      ]);
+      const [jobsResponse, clientsResponse, invoicesResponse] =
+        await Promise.all([
+          api.get("/jobs"),
+          api.get("/clients"),
+          api.get("/invoices"),
+        ]);
 
       const jobs = jobsResponse.data.data || [];
       const clients = clientsResponse.data.data || [];
@@ -108,19 +125,25 @@ const Dashboard = () => {
       setTodayJobs(todayJobsList);
       setUpcomingJobs(upcomingJobsList);
 
-      const completedJobs = jobs.filter((job: any) => job.status === 'completed').length;
-      const pendingJobs = jobs.filter((job: any) => job.status === 'scheduled').length;
-      
+      const completedJobs = jobs.filter(
+        (job: any) => job.status === "completed",
+      ).length;
+      const pendingJobs = jobs.filter(
+        (job: any) => job.status === "scheduled",
+      ).length;
+
       const totalRevenue = jobs.reduce((sum: number, job: any) => {
-        return sum + (job.status === 'completed' ? (job.total_amount || 0) : 0);
+        return sum + (job.status === "completed" ? job.total_amount || 0 : 0);
       }, 0);
 
       // Monthly revenue
-      const monthlyRevenue = jobs.filter((job: any) => {
-        if (!job.created_at) return false;
-        const jobDate = new Date(job.created_at);
-        return jobDate >= thisMonthStart && job.status === 'completed';
-      }).reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0);
+      const monthlyRevenue = jobs
+        .filter((job: any) => {
+          if (!job.created_at) return false;
+          const jobDate = new Date(job.created_at);
+          return jobDate >= thisMonthStart && job.status === "completed";
+        })
+        .reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0);
 
       // New clients this week
       const weeklyNewClients = clients.filter((client: any) => {
@@ -130,8 +153,8 @@ const Dashboard = () => {
       }).length;
 
       // Open invoices (pending jobs with amounts)
-      const openInvoices = jobs.filter((job: any) => 
-        job.status === 'scheduled' && job.total_amount
+      const openInvoices = jobs.filter(
+        (job: any) => job.status === "scheduled" && job.total_amount,
       ).length;
 
       setStats({
@@ -146,48 +169,50 @@ const Dashboard = () => {
         openInvoices,
       });
     } catch (error) {
-      console.error('Error fetching dashboard stats:', error);
+      console.error("Error fetching dashboard stats:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const statCards = [
+  const getClientName = (clientId: string | null) => {
+    if (!clientId) return "No Client";
+    const client = clients.find((c) => c.id === clientId);
+    return client?.name || "Unknown Client";
+  };
+
+  const statCards: StatCard[] = [
     {
-      title: 'Revenue This Month',
-      value: `$${stats.monthlyRevenue.toLocaleString()}`,
-      icon: DollarSign,
-      description: 'Current month earnings',
-      color: 'text-emerald-600',
-    },
-    {
-      title: 'New Clients This Week',
-      value: stats.weeklyNewClients,
-      icon: Users,
-      description: 'Recently added',
-      color: 'text-blue-600',
-    },
-    {
-      title: 'Today\'s Jobs',
-      value: stats.todayJobs,
-      icon: Calendar,
-      description: 'Scheduled for today',
-      color: 'text-orange-600',
-    },
-    {
-      title: 'Open Invoices',
-      value: stats.openInvoices,
+      title: "Revenue this Month",
+      value: `$${(stats.monthlyRevenue / 1000).toFixed(0)}K`,
+      description: "Current month earnings",
       icon: FileText,
-      description: 'Pending payments',
-      color: 'text-red-600',
+      change: "9%",
+      changeColor: "text-green-500",
+    },
+    {
+      title: "New Clients this Week",
+      value: stats.weeklyNewClients,
+      description: "Recently Added",
+      icon: Users,
+      change: "3%",
+      changeColor: "text-green-500",
+    },
+    {
+      title: "Today's Jobs",
+      value: stats.todayJobs.toString().padStart(2, "0"),
+      description: "Scheduled for today",
+      icon: Briefcase,
+      link: "/dashboard/jobs",
+    },
+    {
+      title: "Open Invoices",
+      value: stats.openInvoices.toString().padStart(2, "0"),
+      description: "Pending payments",
+      icon: Clock,
+      link: "/dashboard/invoices",
     },
   ];
-
-  const getClientName = (clientId: string | null) => {
-    if (!clientId) return 'No Client';
-    const client = clients.find(c => c.id === clientId);
-    return client?.name || 'Unknown Client';
-  };
 
   return (
     <div className="space-y-8">
@@ -195,10 +220,10 @@ const Dashboard = () => {
       <div className="relative overflow-hidden rounded-2xl bg-gradient-primary p-8 text-muted-foreground">
         <div className="absolute inset-0 bg-gray-100"></div>
         <div className="relative z-10">
-          <h2 className="text-4xl font-bold tracking-tight  mb-2">
-            Welcome back! 👋
+          <h2 className="text-[30px] font-bold tracking-tight text-[#000000] mb-2">
+            Welcome {user?.firstName || "back"}! 👋
           </h2>
-          <p className="text-muted-foreground text-lg">
+          <p className="font-regular text-[#6B7280] text-[14px]">
             Here's an overview of your business performance today.
           </p>
         </div>
@@ -208,31 +233,38 @@ const Dashboard = () => {
 
       {/* Enhanced Stats Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {statCards.map((stat, index) => (
-          <Card key={stat.title} className="card-hover group relative overflow-hidden border-0 shadow-card">
-            <div className="absolute inset-0 bg-gray-200 opacity-50"></div>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+        {statCards.map((stat) => (
+          <Card key={stat.title} className="bg-white shadow-sm rounded-2xl p-6">
+            <CardHeader className="p-0 flex flex-row items-center justify-between">
+              <CardTitle className="text-[14px] font-semibold text-[#000000]">
                 {stat.title}
               </CardTitle>
-              <div className={`p-2 rounded-lg bg-gradient-to-br ${
-                index === 0 ? 'from-emerald-400 to-emerald-600' :
-                index === 1 ? 'from-blue-400 to-blue-600' :
-                index === 2 ? 'from-orange-400 to-orange-600' :
-                'from-red-400 to-red-600'
-              }`}>
-                <stat.icon className="h-4 w-4 text-white" />
-              </div>
+              {stat.link && (
+                <Button
+                  variant="link"
+                  className="p-0 h-auto font-bold text-[#0051FE] text-[14px]"
+                  // onClick={() => navigate(stat.link)}
+                >
+                  View Now &gt;
+                </Button>
+              )}
             </CardHeader>
-            <CardContent className="relative z-10">
-              <div className="text-3xl font-bold text-foreground mb-1">
-                {loading ? (
-                  <div className="animate-pulse bg-muted rounded h-8 w-20"></div>
-                ) : (
-                  <span className="animate-scale-pulse">{stat.value}</span>
+            <CardContent className="p-0 mt-4">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-blue-500 rounded-lg">
+                  <stat.icon className="h-6 w-6 text-white" />
+                </div>
+                <div className="text-[32px] text-[#000000] font-bold">
+                  {stat.value}
+                </div>
+                {stat.change && (
+                  <div
+                    className={`text-xs font-semibold px-2 py-1 rounded-md bg-green-100 ${stat.changeColor}`}>
+                    {stat.change}
+                  </div>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[12px] text-[#6B7280] font-medium mt-2 text-center justify-center">
                 {stat.description}
               </p>
             </CardContent>
@@ -242,21 +274,25 @@ const Dashboard = () => {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="card-hover border-0 shadow-card">
           <CardHeader className="bg-gradient-accent rounded-t-lg">
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <div className="p-2 bg-orange-500 rounded-lg">
-                <Calendar className="h-5 w-5 text-white" />
-              </div>
+            <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
+              <img
+                src="./assets/images/todays-jobs.png"
+                alt=""
+                className="h-[22.86px] w-[22.86px]"
+              />
               Today's Jobs
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
               {stats.todayJobs} jobs scheduled for today
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             {loading ? (
               <div className="space-y-4">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="animate-pulse flex items-center space-x-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse flex items-center space-x-4">
                     <div className="rounded-full bg-muted h-10 w-10"></div>
                     <div className="flex-1 space-y-2">
                       <div className="h-4 bg-muted rounded w-3/4"></div>
@@ -268,23 +304,28 @@ const Dashboard = () => {
             ) : todayJobs.length === 0 ? (
               <div className="text-center py-8">
                 <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                <p className="text-muted-foreground">No jobs scheduled for today</p>
-                <p className="text-sm text-muted-foreground">Enjoy your free day!</p>
+                <p className="text-muted-foreground">
+                  No jobs scheduled for today
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Enjoy your free day!
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
                 {todayJobs.slice(0, 5).map((job, index) => (
-                  <div 
-                    key={job.id} 
+                  <div
+                    key={job.id}
                     className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
-                    style={{ animationDelay: `${index * 100}ms` }}
-                  >
+                    style={{ animationDelay: `${index * 100}ms` }}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-gradient-primary rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Briefcase className="h-5 w-5 text-white" />
                       </div>
                       <div>
-                        <p className="font-semibold text-foreground">{job.title}</p>
+                        <p className="font-semibold text-foreground">
+                          {job.title}
+                        </p>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
                           <Users className="h-3 w-3" />
                           {getClientName(job.client_id)}
@@ -292,22 +333,28 @@ const Dashboard = () => {
                         {job.scheduled_date && (
                           <p className="text-sm text-muted-foreground flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {format(new Date(job.scheduled_date), 'h:mm a')}
+                            {format(new Date(job.scheduled_date), "h:mm a")}
                           </p>
                         )}
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                        job.status === 'completed' ? 'status-success' :
-                        job.status === 'scheduled' ? 'status-info' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          job.status === "completed"
+                            ? "status-success"
+                            : job.status === "scheduled"
+                            ? "status-info"
+                            : "bg-gray-100 text-gray-800"
+                        }`}>
                         {job.status}
                       </span>
                       {job.total_amount && (
                         <p className="text-sm font-bold mt-1 text-green-600">
-                          ${parseFloat(job.total_amount.toString()).toLocaleString()}
+                          $
+                          {parseFloat(
+                            job.total_amount.toString(),
+                          ).toLocaleString()}
                         </p>
                       )}
                     </div>
@@ -319,21 +366,25 @@ const Dashboard = () => {
         </Card>
         <Card className="card-hover border-0 shadow-card">
           <CardHeader className="bg-gradient-accent rounded-t-lg">
-            <CardTitle className="flex items-center gap-2 text-foreground">
-              <div className="p-2 bg-blue-500 rounded-lg">
-                <Clock className="h-5 w-5 text-white" />
-              </div>
+            <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
+              <img
+                src="./assets/images/upcoming-jobs.png"
+                alt="upcoming jobs"
+                className="h-[22.86px] w-[22.86px]"
+              />
               Upcoming Jobs
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
               Next 3 days ({upcomingJobs.length} jobs)
             </CardDescription>
           </CardHeader>
           <CardContent className="p-6">
             {loading ? (
               <div className="space-y-4">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="animate-pulse flex items-center space-x-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse flex items-center space-x-4">
                     <div className="rounded-full bg-muted h-10 w-10"></div>
                     <div className="flex-1 space-y-2">
                       <div className="h-4 bg-muted rounded w-3/4"></div>
@@ -345,45 +396,59 @@ const Dashboard = () => {
             ) : upcomingJobs.length === 0 ? (
               <div className="text-center py-8">
                 <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                <p className="text-muted-foreground">No upcoming jobs in the next 3 days</p>
-                <p className="text-sm text-muted-foreground">Time to book more appointments!</p>
+                <p className="text-muted-foreground">
+                  No upcoming jobs in the next 3 days
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Time to book more appointments!
+                </p>
               </div>
             ) : (
               <div className="space-y-4">
                 {upcomingJobs.slice(0, 5).map((job, index) => (
-                  <div 
-                    key={job.id} 
+                  <div
+                    key={job.id}
                     className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
-                    style={{ animationDelay: `${index * 100}ms` }}
-                  >
+                    style={{ animationDelay: `${index * 100}ms` }}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
                         <Briefcase className="h-5 w-5 text-white" />
                       </div>
                       <div>
-                        <p className="font-semibold text-foreground">{job.title}</p>
+                        <p className="font-semibold text-foreground">
+                          {job.title}
+                        </p>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
                           <Users className="h-3 w-3" />
                           {getClientName(job.client_id)}
                         </p>
                         {job.scheduled_date && (
                           <p className="text-sm text-muted-foreground">
-                            {format(new Date(job.scheduled_date), 'MMM dd, h:mm a')}
+                            {format(
+                              new Date(job.scheduled_date),
+                              "MMM dd, h:mm a",
+                            )}
                           </p>
                         )}
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                        job.status === 'completed' ? 'status-success' :
-                        job.status === 'scheduled' ? 'status-info' :
-                        'bg-gray-100 text-gray-800'
-                      }`}>
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          job.status === "completed"
+                            ? "status-success"
+                            : job.status === "scheduled"
+                            ? "status-info"
+                            : "bg-gray-100 text-gray-800"
+                        }`}>
                         {job.status}
                       </span>
                       {job.total_amount && (
                         <p className="text-sm font-bold mt-1 text-green-600">
-                          ${parseFloat(job.total_amount.toString()).toLocaleString()}
+                          $
+                          {parseFloat(
+                            job.total_amount.toString(),
+                          ).toLocaleString()}
                         </p>
                       )}
                     </div>
@@ -395,58 +460,79 @@ const Dashboard = () => {
         </Card>
       </div>
 
-      {/* Enhanced Quick Actions */}
-      <Card className="card-hover border-0 shadow-card overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-card opacity-30"></div>
-        <CardHeader className="relative z-10">
-          <CardTitle className="text-2xl">Quick Actions</CardTitle>
-          <CardDescription>
-            Get started with these common tasks to grow your business
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="relative z-10">
-          <div className="grid gap-6 md:grid-cols-3">
-            <Button 
-              onClick={() => navigate('/dashboard/calendar')}
-              className="h-auto p-6 flex flex-col items-center gap-4 bg-gradient-to-br from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="p-3 bg-white/20 rounded-xl">
-                <Plus className="h-8 w-8" />
-              </div>
-              <div className="text-center">
-                <h3 className="font-semibold text-lg">New Booking</h3>
-                <p className="text-sm text-white/90">Schedule a service appointment</p>
-              </div>
-            </Button>
-            
-            <Button 
-              onClick={() => navigate('/dashboard/clients')}
-              className="h-auto p-6 flex flex-col items-center gap-4 bg-gradient-to-br from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="p-3 bg-white/20 rounded-xl">
-                <Users className="h-8 w-8" />
-              </div>
-              <div className="text-center">
-                <h3 className="font-semibold text-lg">Add Client</h3>
-                <p className="text-sm text-white/90">Grow your customer base</p>
-              </div>
-            </Button>
-            
-            <Button 
-              onClick={() => navigate('/dashboard/reports')}
-              className="h-auto p-6 flex flex-col items-center gap-4 bg-gradient-to-br from-purple-400 to-purple-600 hover:from-purple-500 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <div className="p-3 bg-white/20 rounded-xl">
-                <TrendingUp className="h-8 w-8" />
-              </div>
-              <div className="text-center">
-                <h3 className="font-semibold text-lg">View Reports</h3>
-                <p className="text-sm text-white/90">Track your performance</p>
-              </div>
-            </Button>
+      {/* Quick Actions Section */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+          <div className="w-full sm:w-auto sm:min-w-[200px]">
+            <h2 className="flex items-center gap-2 text-[24px] font-semibold text-[#000000]">
+              <img
+                src="./assets/images/quick-actions.png"
+                alt="quick actions"
+                className="h-[22.86px] w-[22.86px]"
+              />
+              Quick Actions
+            </h2>
+            <p className="text-[14px] text-[#6B7280] font-regular ml-8">
+              Get started with these common
+              <br />
+              tasks to grow your business
+            </p>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="flex-1 flex flex-col sm:flex-row gap-4 ml-16">
+            {/* New Booking Card */}
+            <div
+              onClick={() => navigate("/dashboard/calendar")}
+              className=" w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#c4d2f1] border-2 rounded-sm cursor-pointer group border-[#5485ee] hover:shadow-md ">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  New Booking
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Schedule a service appointment
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <Plus className="w-5 h-5 text-[#0051FE]" />
+              </div>
+            </div>
+
+            {/* Add Client Card */}
+            <div
+              onClick={() => navigate("/dashboard/clients")}
+              className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#ebcdb3] border-2 rounded-sm cursor-pointer group border-[#e78631] hover:shadow-md ">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  Add Client
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Grow your customer base
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <Users className="w-5 h-5 text-[#FA7E16]" />
+              </div>
+            </div>
+
+            {/* Create Invoice Card */}
+            <div
+              onClick={() => navigate("/dashboard/reports")}
+              className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#f8e9bc] border-2 rounded-sm cursor-pointer group border-[#f1be24] hover:shadow-md">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  View Reports
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Track your performance
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <TrendingUp className="w-5 h-5 text-[#FABE15]" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

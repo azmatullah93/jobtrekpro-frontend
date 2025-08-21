@@ -59,7 +59,7 @@ const ForgotPassword: React.FC = () => {
       <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
         <div className="max-w-md w-full">
           {/* Logo */}
-          <div className="mb-8 flex flex-col items-center">
+          <div className="mb-4 flex flex-col items-center">
             <img
               src="/assets/images/Group.svg"
               alt="JobTrek Logo"
@@ -98,7 +98,6 @@ const ForgotPassword: React.FC = () => {
                       placeholder="Email Address"
                       className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
                       aria-invalid={!!errors.email}
-                      disabled={isSuccess}
                     />
                     {errors.email && (
                       <p className="text-xs text-destructive mt-1">
@@ -111,16 +110,11 @@ const ForgotPassword: React.FC = () => {
                   <Button
                     type="submit"
                     className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
-                    disabled={isLoading || isSuccess}>
+                    disabled={isLoading}>
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Sending...
-                      </>
-                    ) : isSuccess ? (
-                      <>
-                        <Mail className="mr-2 h-4 w-4" />
-                        Link Sent
                       </>
                     ) : (
                       "Send Reset Link"
@@ -141,13 +135,13 @@ const ForgotPassword: React.FC = () => {
                   </a>
                 </div>
                 {isSuccess ? (
-                  <div className="p-3 bg-[#02B25F] border  rounded-lg mt-4 flex items-start gap-3">
+                  <div className="p-3 bg-[#02B25F] border rounded-lg mt-4 flex items-start gap-3 w-[440px] h-auto">
                     <img
                       src="/assets/images/Check.svg"
                       alt="Success"
                       className="w-10 h-10 mt-0.5 bg-white rounded-md"
                     />
-                    <p className="text-white text-md">
+                    <p className="text-white text-sm">
                       We sent you an email to{" "}
                       <span className="font-semibold">{submittedEmail}</span>{" "}
                       with instructions to reset your password.
