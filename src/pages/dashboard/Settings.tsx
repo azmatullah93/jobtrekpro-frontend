@@ -165,7 +165,7 @@ const Settings = () => {
 
       if (data) {
         setProfile(data);
-        
+
         if (isVA) {
           // VA profile data structure
           setFormData({
@@ -260,20 +260,20 @@ const Settings = () => {
       const formData = new FormData();
       formData.append("logo", file);
 
-             // Skip logo upload for VA users - they don't have business logos
-       if (isVA) {
-         toast({
-           title: "Info",
-           description: "VA users don't upload business logos",
-         });
-         return;
-       }
-       
-       const response = await api.post("/profile/upload-logo", formData, {
-         headers: {
-           "Content-Type": "multipart/form-data",
-         },
-       });
+      // Skip logo upload for VA users - they don't have business logos
+      if (isVA) {
+        toast({
+          title: "Info",
+          description: "VA users don't upload business logos",
+        });
+        return;
+      }
+
+      const response = await api.post("/profile/upload-logo", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       const { logoUrl, logo_url, logoPath } = response.data?.data || {};
       const baseUrl =
@@ -315,45 +315,98 @@ const Settings = () => {
     const file = event.target.files?.[0];
     if (!file || !user) return;
 
+    // Validate file type
     if (!file.type.startsWith("image/")) {
       toast({
-        title: "Error",
-        description: "Please upload an image file",
+        title: "Invalid File Type",
+        description: "Please upload an image file (JPG, PNG, GIF)",
         variant: "destructive",
       });
+      event.target.value = ""; // Clear the input
       return;
     }
+
+    // Validate file size (5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: "Error",
+        title: "File Too Large",
         description: "Image size must be less than 5MB",
         variant: "destructive",
       });
+      event.target.value = ""; // Clear the input
       return;
     }
+
+    // Show loading toast
+    toast({
+      title: "Uploading Avatar",
+      description: "Please wait while we upload your avatar...",
+    });
 
     try {
       const form = new FormData();
       form.append("avatar", file);
+
+      console.log("🚀 Starting avatar upload:", file.name, file.size, file.type);
+
       const response = await api.post(isVA ? "/va-assistants/upload-avatar" : "/profile/upload-avatar", form, {
         headers: { "Content-Type": "multipart/form-data" },
       });
+
+      console.log("✅ Avatar upload successful:", response.data);
+
       const { avatarUrl } = response.data?.data || {};
+
+      // Update local profile state
       setProfile((prev) => {
         if (!prev) return prev;
         const updated: UserProfile = { ...prev } as UserProfile;
         (updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || "";
         return updated;
       });
-      toast({ title: "Success", description: "Avatar uploaded successfully" });
-      try { fetchUserProfile?.(); } catch (_) { }
-    } catch (error) {
-      console.error("Error uploading avatar:", error);
+
+      // Show success message
       toast({
-        title: "Error",
-        description: "Failed to upload avatar. Please try again.",
+        title: "Avatar Uploaded!",
+        description: "Your profile picture has been updated successfully"
+      });
+
+      // Refresh user profile to sync with backend
+      try {
+        await fetchUserProfile?.();
+        console.log("✅ User profile refreshed after avatar upload");
+      } catch (error) {
+        console.error("❌ Error refreshing profile:", error);
+      }
+
+      // Clear the file input
+      event.target.value = "";
+
+    } catch (error) {
+      console.error("❌ Avatar upload failed:", error);
+
+      let errorMessage = "Failed to upload avatar. Please try again.";
+
+      if (error.response) {
+        if (error.response.status === 400) {
+          errorMessage = "Invalid image file. Please check the format and size.";
+        } else if (error.response.status === 401) {
+          errorMessage = "Unauthorized. Please log in again.";
+        } else if (error.response.status === 413) {
+          errorMessage = "File too large. Please choose a smaller image.";
+        } else if (error.response.data?.message) {
+          errorMessage = error.response.data.message;
+        }
+      }
+
+      toast({
+        title: "Upload Failed",
+        description: errorMessage,
         variant: "destructive",
       });
+
+      // Clear the file input on error
+      event.target.value = "";
     }
   };
 
@@ -365,17 +418,17 @@ const Settings = () => {
       console.log("Sending profile update data:", formData);
       const payload = isVA
         ? {
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-            mobile_number: formData.mobile_number,
-          }
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+          mobile_number: formData.mobile_number,
+        }
         : {
-            ...formData,
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-          };
+          ...formData,
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+        };
       const response = await (isVA ? api.put("/va-assistants/me", payload) : api.put("/profile", payload));
       console.log("Profile update response:", response.data);
 
@@ -515,284 +568,284 @@ const Settings = () => {
 
           {/* Business Information Tab */}
           {!isVA && (
-          <TabsContent value="business" className="space-y-6">
-            <Card className="glass-card border-border/50">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                    <Building className="h-4 w-4 text-blue-600" />
-                  </div>
-                  Business Information
-                </CardTitle>
-                <CardDescription>
-                  Update your business details and branding
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Business Logo (Upload + Remove) */}
-                <div className="space-y-4">
-                  <Label className="text-base font-semibold">
-                    Business Logo
-                  </Label>
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Avatar className="w-24 h-24 border-4 border-border">
-                        <AvatarImage
-                          src={formData.logo_url}
-                          alt="Business Logo"
-                        />
-                        <AvatarFallback className="bg-primary text-white text-xl">
-                          {formData.business_name?.charAt(0) || "B"}
-                        </AvatarFallback>
-                      </Avatar>
-                      {formData.logo_url && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                                                       try {
-                             if (isVA) {
-                               toast({ title: "Info", description: "VA users don't have business logos" });
-                               return;
-                             }
-                             await api.delete("/profile/logo");
-                             setFormData((prev) => ({ ...prev, logo_url: "" }));
-                             toast({ title: "Logo removed", description: "Business logo removed." });
-                           } catch (e) {
-                             toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
-                           }
-                          }}
-                          className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-                          aria-label="Remove business logo"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                      {uploadingLogo && (
-                        <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
-                          <Loader2 className="h-6 w-6 text-white animate-spin" />
+            <TabsContent value="business" className="space-y-6">
+              <Card className="glass-card border-border/50">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                      <Building className="h-4 w-4 text-blue-600" />
+                    </div>
+                    Business Information
+                  </CardTitle>
+                  <CardDescription>
+                    Update your business details and branding
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* Business Logo (Upload + Remove) */}
+                  <div className="space-y-4">
+                    <Label className="text-base font-semibold">
+                      Business Logo
+                    </Label>
+                    <div className="flex items-center gap-6">
+                      <div className="relative">
+                        <Avatar className="w-24 h-24 border-4 border-border">
+                          <AvatarImage
+                            src={formData.logo_url}
+                            alt="Business Logo"
+                          />
+                          <AvatarFallback className="bg-primary text-white text-xl">
+                            {formData.business_name?.charAt(0) || "B"}
+                          </AvatarFallback>
+                        </Avatar>
+                        {formData.logo_url && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                if (isVA) {
+                                  toast({ title: "Info", description: "VA users don't have business logos" });
+                                  return;
+                                }
+                                await api.delete("/profile/logo");
+                                setFormData((prev) => ({ ...prev, logo_url: "" }));
+                                toast({ title: "Logo removed", description: "Business logo removed." });
+                              } catch (e) {
+                                toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
+                              }
+                            }}
+                            className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                            aria-label="Remove business logo"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                        {uploadingLogo && (
+                          <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                            <Loader2 className="h-6 w-6 text-white animate-spin" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              document.getElementById("logo-upload")?.click()
+                            }
+                            disabled={uploadingLogo}
+                            className="bg-background/50">
+                            <Camera className="h-4 w-4 mr-2" />
+                            {uploadingLogo ? "Uploading..." : "Upload Logo"}
+                          </Button>
+                          <input
+                            id="logo-upload"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLogoUpload}
+                            className="hidden"
+                          />
                         </div>
-                      )}
+                        <div className="text-xs text-muted-foreground">
+                          <p>Recommended size: 200x200px</p>
+                          <p>Max file size: 5MB</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  {/* Business Details */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="business_name">Company Name *</Label>
+                      <Input
+                        id="business_name"
+                        value={formData.business_name}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            business_name: e.target.value,
+                          })
+                        }
+                        placeholder="Your Business Name"
+                        className="bg-background/50 border-border/50"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="industry">Industry Type</Label>
+                      <Select
+                        value={formData.industry}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, industry: value })
+                        }>
+                        <SelectTrigger className="bg-background/50 border-border/50">
+                          <SelectValue placeholder="Select business type">
+                            {formData.industry}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {industryTypes.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="business_email">Business Email</Label>
+                      <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="business_email"
+                          type="email"
+                          value={formData.business_email}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              business_email: e.target.value,
+                            })
+                          }
+                          placeholder="business@example.com"
+                          className="pl-10 bg-background/50 border-border/50"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="business_phone">Business Phone</Label>
+                      <div className="relative">
+                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="business_phone"
+                          value={formData.business_phone}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              business_phone: e.target.value,
+                            })
+                          }
+                          placeholder="(555) 123-4567"
+                          className="pl-10 bg-background/50 border-border/50"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="website">Website</Label>
+                      <div className="relative">
+                        <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="website"
+                          value={formData.website}
+                          onChange={(e) =>
+                            setFormData({ ...formData, website: e.target.value })
+                          }
+                          placeholder="https://yourwebsite.com"
+                          className="pl-10 bg-background/50 border-border/50"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="tax_id">Tax ID / EIN</Label>
+                      <div className="relative">
+                        <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          id="tax_id"
+                          value={formData.tax_id}
+                          onChange={(e) =>
+                            setFormData({ ...formData, tax_id: e.target.value })
+                          }
+                          placeholder="XX-XXXXXXX"
+                          className="pl-10 bg-background/50 border-border/50"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="industry">Company Size</Label>
+                      <Select
+                        value={formData.company_size}
+                        onValueChange={(value) =>
+                          setFormData({ ...formData, company_size: value })
+                        }>
+                        <SelectTrigger className="bg-background/50 border-border/50">
+                          <SelectValue placeholder="Select business type">
+                            {formData.company_size}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {companySizes.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div className="space-y-2">
-                      <div className="flex gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            document.getElementById("logo-upload")?.click()
-                          }
-                          disabled={uploadingLogo}
-                          className="bg-background/50">
-                          <Camera className="h-4 w-4 mr-2" />
-                          {uploadingLogo ? "Uploading..." : "Upload Logo"}
-                        </Button>
-                        <input
-                          id="logo-upload"
-                          type="file"
-                          accept="image/*"
-                          onChange={handleLogoUpload}
-                          className="hidden"
-                        />
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        <p>Recommended size: 200x200px</p>
-                        <p>Max file size: 5MB</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-
-
-                {/* Business Details */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="business_name">Company Name *</Label>
-                    <Input
-                      id="business_name"
-                      value={formData.business_name}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          business_name: e.target.value,
-                        })
-                      }
-                      placeholder="Your Business Name"
-                      className="bg-background/50 border-border/50"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="industry">Industry Type</Label>
-                    <Select
-                      value={formData.industry}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, industry: value })
-                      }>
-                      <SelectTrigger className="bg-background/50 border-border/50">
-                        <SelectValue placeholder="Select business type">
-                          {formData.industry}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {industryTypes.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="business_email">Business Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Label htmlFor="license_number">License Number</Label>
                       <Input
-                        id="business_email"
-                        type="email"
-                        value={formData.business_email}
+                        id="license_number"
+                        value={formData.license_number}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            business_email: e.target.value,
+                            license_number: e.target.value,
                           })
                         }
-                        placeholder="business@example.com"
-                        className="pl-10 bg-background/50 border-border/50"
+                        placeholder="Professional license number"
+                        className="bg-background/50 border-border/50"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_phone">Business Phone</Label>
+                    <Label htmlFor="business_address">Business Address</Label>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="business_phone"
-                        value={formData.business_phone}
+                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Textarea
+                        id="business_address"
+                        value={formData.business_address}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            business_phone: e.target.value,
+                            business_address: e.target.value,
                           })
                         }
-                        placeholder="(555) 123-4567"
+                        placeholder="Enter your business address"
+                        rows={2}
                         className="pl-10 bg-background/50 border-border/50"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="website">Website</Label>
-                    <div className="relative">
-                      <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="website"
-                        value={formData.website}
-                        onChange={(e) =>
-                          setFormData({ ...formData, website: e.target.value })
-                        }
-                        placeholder="https://yourwebsite.com"
-                        className="pl-10 bg-background/50 border-border/50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="tax_id">Tax ID / EIN</Label>
-                    <div className="relative">
-                      <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="tax_id"
-                        value={formData.tax_id}
-                        onChange={(e) =>
-                          setFormData({ ...formData, tax_id: e.target.value })
-                        }
-                        placeholder="XX-XXXXXXX"
-                        className="pl-10 bg-background/50 border-border/50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="industry">Company Size</Label>
-                    <Select
-                      value={formData.company_size}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, company_size: value })
-                      }>
-                      <SelectTrigger className="bg-background/50 border-border/50">
-                        <SelectValue placeholder="Select business type">
-                          {formData.company_size}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {companySizes.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="license_number">License Number</Label>
-                    <Input
-                      id="license_number"
-                      value={formData.license_number}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          license_number: e.target.value,
-                        })
-                      }
-                      placeholder="Professional license number"
-                      className="bg-background/50 border-border/50"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="business_address">Business Address</Label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Label htmlFor="business_description">
+                      Business Description
+                    </Label>
                     <Textarea
-                      id="business_address"
-                      value={formData.business_address}
+                      id="business_description"
+                      value={formData.business_description}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          business_address: e.target.value,
+                          business_description: e.target.value,
                         })
                       }
-                      placeholder="Enter your business address"
-                      rows={2}
-                      className="pl-10 bg-background/50 border-border/50"
+                      placeholder="Describe your business and services..."
+                      rows={3}
+                      className="bg-background/50 border-border/50"
                     />
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="business_description">
-                    Business Description
-                  </Label>
-                  <Textarea
-                    id="business_description"
-                    value={formData.business_description}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        business_description: e.target.value,
-                      })
-                    }
-                    placeholder="Describe your business and services..."
-                    rows={3}
-                    className="bg-background/50 border-border/50"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                </CardContent>
+              </Card>
+            </TabsContent>
           )}
 
           {/* Personal Information Tab */}
@@ -816,20 +869,20 @@ const Settings = () => {
                       variant="destructive"
                       onClick={async () => {
                         if (!confirm("Are you sure you want to delete your profile and account? This action cannot be undone.")) return;
-                                                 try {
-                           if (isVA) {
-                             toast({ title: "Info", description: "VA users cannot delete their profiles" });
-                             return;
-                           }
-                           await api.delete("/profile");
-                           toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
-                           // Clear local state and redirect
-                           localStorage.removeItem("user");
-                           localStorage.removeItem("token");
-                           window.location.href = "/auth";
-                         } catch (err) {
-                           toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
-                         }
+                        try {
+                          if (isVA) {
+                            toast({ title: "Info", description: "VA users cannot delete their profiles" });
+                            return;
+                          }
+                          await api.delete("/profile");
+                          toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
+                          // Clear local state and redirect
+                          localStorage.removeItem("user");
+                          localStorage.removeItem("token");
+                          window.location.href = "/auth";
+                        } catch (err) {
+                          toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
+                        }
                       }}
                     >
                       Delete Profile
@@ -840,20 +893,30 @@ const Settings = () => {
                 <div className="space-y-4">
                   <Label className="text-base font-semibold">Personal Avatar</Label>
                   <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <Avatar className="w-24 h-24 border-4 border-border">
+                    <div className="relative group">
+                      <Avatar className="w-24 h-24 border-4 border-border transition-all duration-300 group-hover:scale-105">
                         <AvatarImage
                           src={(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture || ""}
                           alt="Personal Avatar"
+                          className="object-cover"
                         />
-                        <AvatarFallback className="bg-primary text-white text-xl">
+                        <AvatarFallback className="bg-primary text-white text-xl font-semibold">
                           {(formData.first_name || formData.full_name)?.charAt(0) || "U"}
                         </AvatarFallback>
                       </Avatar>
-                      {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url) && (
+
+                      {/* Status Indicator */}
+                      <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white shadow-lg ${(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture
+                          ? 'bg-green-500'
+                          : 'bg-yellow-500'
+                        }`}></div>
+
+                      {/* Remove Avatar Button - Only show if avatar exists */}
+                      {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture) && (
                         <button
                           type="button"
                           onClick={async () => {
+                            if (!confirm("Are you sure you want to remove your avatar?")) return;
                             try {
                               await api.delete(isVA ? "/va-assistants/avatar" : "/profile/avatar");
                               setProfile((prev) => {
@@ -862,7 +925,7 @@ const Settings = () => {
                                 (updated as unknown as { avatar_url?: string }).avatar_url = "";
                                 return updated;
                               });
-                              toast({ title: "Avatar removed", description: "Personal avatar removed." });
+                              toast({ title: "Avatar removed", description: "Personal avatar removed successfully." });
                               try { fetchUserProfile?.(); } catch (_) { }
                             } catch (e) {
                               toast({ title: "Remove failed", description: "Failed to remove avatar", variant: "destructive" });
@@ -875,25 +938,57 @@ const Settings = () => {
                         </button>
                       )}
                     </div>
-                    <div className="space-y-2">
+
+                    <div className="space-y-3 flex-1">
+                      {/* Upload Button - Show for all users */}
                       <div className="flex gap-2">
-                        {(profile?.role === 'owner' || profile?.role === 'va_admin') && (
-                          <>
-                            <Button
-                              variant="outline"
-                              onClick={() => document.getElementById("avatar-upload")?.click()}
-                              className="bg-background/50">
-                              <Camera className="h-4 w-4 mr-2" />
-                              Upload Avatar
-                            </Button>
-                            <input id="avatar-upload" type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                          </>
-                        )}
+                        <Button
+                          variant="outline"
+                          onClick={() => document.getElementById("avatar-upload")?.click()}
+                          className="bg-background/50 hover:bg-background/80 transition-colors">
+                          <Camera className="h-4 w-4 mr-2" />
+                          Upload New Avatar
+                        </Button>
+                        <input
+                          id="avatar-upload"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          className="hidden"
+                        />
                       </div>
-                      <div className="text-xs text-muted-foreground">
+
+                      {/* Avatar Status Info */}
+                      <div className="text-xs text-muted-foreground space-y-1">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-2 h-2 rounded-full ${(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture
+                              ? 'bg-green-500'
+                              : 'bg-yellow-500'
+                            }`}></div>
+                          <span>
+                            {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture)
+                              ? 'Avatar is set'
+                              : 'No avatar uploaded'
+                            }
+                          </span>
+                        </div>
                         <p>Recommended size: 200x200px</p>
                         <p>Max file size: 5MB</p>
+                        <p>Supported formats: JPG, PNG, GIF</p>
                       </div>
+
+                      {/* Current Avatar Info */}
+                      {(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture ? (
+                        <div className="bg-green-50 border border-green-200 rounded-lg p-2">
+                          <p className="text-xs text-green-800 font-medium">✅ Avatar is currently set</p>
+                          <p className="text-xs text-green-700">Click "Upload New Avatar" to replace it</p>
+                        </div>
+                      ) : (
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
+                          <p className="text-xs text-yellow-800 font-medium">📷 No avatar uploaded yet</p>
+                          <p className="text-xs text-yellow-700">Upload an image to personalize your profile</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -978,16 +1073,16 @@ const Settings = () => {
 
           {/* Security Tab */}
           {!isVA && (
-          <TabsContent value="security" className="space-y-6">
-            {/* Data Export Section */}
-            <DataExportSection />
+            <TabsContent value="security" className="space-y-6">
+              {/* Data Export Section */}
+              <DataExportSection />
 
-            {/* Audit Logs Section */}
-            <AuditLogsSection />
+              {/* Audit Logs Section */}
+              <AuditLogsSection />
 
-            {/* Account Deletion Section */}
-            <AccountDeletionSection />
-          </TabsContent>
+              {/* Account Deletion Section */}
+              <AccountDeletionSection />
+            </TabsContent>
           )}
 
           {/* VA Access Control Tab */}
