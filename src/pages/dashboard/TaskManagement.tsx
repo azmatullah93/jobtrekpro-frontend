@@ -1,13 +1,13 @@
-import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Edit, Trash2, CheckSquare, Calendar, User, AlertTriangle, Clock } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { AlertTriangle, Calendar, CheckSquare, Clock, Edit, Plus, Trash2, User } from "lucide-react";
+import { useState } from "react";
 
 export default function TaskManagement() {
   const [tasks, setTasks] = useState([
@@ -69,7 +69,7 @@ export default function TaskManagement() {
   };
 
   const handleStatusChange = (taskId: number, newStatus: string) => {
-    setTasks(tasks.map(task => 
+    setTasks(tasks.map(task =>
       task.id === taskId ? { ...task, status: newStatus } : task
     ));
   };
@@ -127,7 +127,7 @@ export default function TaskManagement() {
                 <p className="text-muted-foreground mt-1">Organize, assign, and track team tasks efficiently</p>
               </div>
             </div>
-            
+
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
@@ -244,7 +244,7 @@ export default function TaskManagement() {
             const priorityBadge = getPriorityBadge(task.priority);
             const statusBadge = getStatusBadge(task.status);
             const PriorityIcon = priorityBadge.icon;
-            
+
             return (
               <Card key={task.id} className="glass-card hover:shadow-glow transition-all duration-300 border-border/50 hover-scale">
                 <CardHeader className="pb-4">

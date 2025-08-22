@@ -375,7 +375,7 @@ const VAAccessControl: React.FC = () => {
         </div>
 
         {/* Add VA Assistant Button */}
-        <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
+        {/* <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
           <DialogTrigger asChild>
             <Button className="bg-primary hover:bg-primary/90 text-white">
               <UserPlus className="h-4 w-4 mr-2" />
@@ -459,7 +459,7 @@ const VAAccessControl: React.FC = () => {
               </Button>
             </div>
           </DialogContent>
-        </Dialog>
+        </Dialog> */}
       </div>
 
       {/* Permissions Table */}

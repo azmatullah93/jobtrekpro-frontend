@@ -1,14 +1,16 @@
-import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Edit, Trash2, UserPlus, Shield, Users, Crown, Settings, UserCheck } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
+import { Crown, Edit, Settings, Shield, Trash2, UserCheck, Users } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export default function UserManagement() {
   const [users, setUsers] = useState([
@@ -50,30 +52,93 @@ export default function UserManagement() {
     },
   ]);
 
-  const [newUser, setNewUser] = useState({
-    name: "",
+  const [vaAssistants, setVaAssistants] = useState([]);
+  const [vaLoading, setVaLoading] = useState(true);
+
+  const [newVA, setNewVA] = useState({
+    first_name: "",
+    last_name: "",
     email: "",
-    role: "technician",
-    status: "active",
+    mobile_number: "",
   });
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const handleCreateUser = () => {
-    const user = {
-      id: users.length + 1,
-      ...newUser,
-      lastLogin: new Date().toISOString().split('T')[0],
-      avatar: "/placeholder.svg",
-    };
-    setUsers([...users, user]);
-    setNewUser({
-      name: "",
-      email: "",
-      role: "technician",
-      status: "active",
-    });
-    setIsOpen(false);
+  // Fetch VA Assistants from API
+  const fetchVaAssistants = async () => {
+    try {
+      setVaLoading(true);
+      const response = await api.get('/va-assistants');
+      console.log('Fetch VA Assistants Response:', response.data);
+
+      if (response.data.success) {
+        // Handle the correct data path: response.data.data.va_assistants
+        const vaData = response.data.data?.va_assistants || response.data.va_assistants || response.data.data || [];
+        console.log('VA Data to set:', vaData);
+        setVaAssistants(Array.isArray(vaData) ? vaData : []);
+      } else {
+        toast({
+          title: "Error",
+          description: response.data.message || "Failed to fetch VA Assistants",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching VA Assistants:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch VA Assistants",
+        variant: "destructive"
+      });
+    } finally {
+      setVaLoading(false);
+    }
+  };
+
+  // Create new VA Assistant
+  const handleCreateVA = async () => {
+    try {
+      const vaFormData = {
+        first_name: newVA.first_name,
+        last_name: newVA.last_name,
+        email: newVA.email,
+        mobile_number: newVA.mobile_number,
+      };
+
+      const response = await api.post("/va-assistants", vaFormData);
+
+      if (response.data.success) {
+        toast({
+          title: "Success",
+          description: "VA Assistant created successfully!",
+        });
+
+        // Reset form and close modal
+        setNewVA({
+          first_name: "",
+          last_name: "",
+          email: "",
+          mobile_number: "",
+        });
+        setIsOpen(false);
+
+        // Refresh VA Assistants list
+        fetchVaAssistants();
+      } else {
+        toast({
+          title: "Error",
+          description: response.data.message || "Failed to create VA Assistant",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error creating VA Assistant:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create VA Assistant",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleRoleChange = (userId: number, newRole: string) => {
@@ -118,11 +183,17 @@ export default function UserManagement() {
     }
   };
 
+  // Fetch data on component mount
+  useEffect(() => {
+    fetchVaAssistants();
+  }, []);
+
   const userStats = {
     total: users.length,
     active: users.filter(u => u.status === 'active').length,
     admins: users.filter(u => u.role === 'owner' || u.role === 'va_admin').length,
     technicians: users.filter(u => u.role === 'technician').length,
+    vaAssistants: vaAssistants.length,
   };
 
   return (
@@ -144,65 +215,56 @@ export default function UserManagement() {
 
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Add User
+                <Button className="bg-primary hover:opacity-90 transition-all hover-scale shadow-glow">
+                  <Shield className="h-4 w-4 mr-2" />
+                  Add VA Assistant
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
-                  <DialogTitle>Add New User</DialogTitle>
+                  <DialogTitle>Add New VA Assistant</DialogTitle>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="name">Full Name</Label>
+                    <Label htmlFor="va_first_name">First Name</Label>
                     <Input
-                      id="name"
-                      value={newUser.name}
-                      onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                      placeholder="Enter full name"
+                      id="va_first_name"
+                      value={newVA.first_name}
+                      onChange={(e) => setNewVA({ ...newVA, first_name: e.target.value })}
+                      placeholder="Enter first name"
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="email">Email</Label>
+                    <Label htmlFor="va_last_name">Last Name</Label>
                     <Input
-                      id="email"
+                      id="va_last_name"
+                      value={newVA.last_name}
+                      onChange={(e) => setNewVA({ ...newVA, last_name: e.target.value })}
+                      placeholder="Enter last name"
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="va_email">Email</Label>
+                    <Input
+                      id="va_email"
                       type="email"
-                      value={newUser.email}
-                      onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                      value={newVA.email}
+                      onChange={(e) => setNewVA({ ...newVA, email: e.target.value })}
                       placeholder="Enter email address"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="role">Role</Label>
-                      <Select value={newUser.role} onValueChange={(value) => setNewUser({ ...newUser, role: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="owner">Owner</SelectItem>
-                          <SelectItem value="va_admin">VA Admin</SelectItem>
-                          <SelectItem value="technician">Technician</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="status">Status</Label>
-                      <Select value={newUser.status} onValueChange={(value) => setNewUser({ ...newUser, status: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="inactive">Inactive</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="va_mobile">Mobile Number</Label>
+                    <Input
+                      id="va_mobile"
+                      value={newVA.mobile_number}
+                      onChange={(e) => setNewVA({ ...newVA, mobile_number: e.target.value })}
+                      placeholder="Enter mobile number"
+                    />
                   </div>
                 </div>
-                <Button onClick={handleCreateUser} className="w-full">
-                  Add User
+                <Button onClick={handleCreateVA} className="w-full">
+                  Add VA Assistant
                 </Button>
               </DialogContent>
             </Dialog>
@@ -258,6 +320,18 @@ export default function UserManagement() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-orange-600">{userStats.technicians}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-sm font-medium text-muted-foreground">VA Assistants</CardTitle>
+              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
+                <Shield className="h-4 w-4 text-blue-600" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-blue-600">{userStats.vaAssistants || 0}</div>
             </CardContent>
           </Card>
         </div>
@@ -354,6 +428,8 @@ export default function UserManagement() {
             </Table>
           </CardContent>
         </Card>
+
+
       </div>
     </div>
   );
