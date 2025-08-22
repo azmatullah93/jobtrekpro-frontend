@@ -905,13 +905,7 @@ const Settings = () => {
                         </AvatarFallback>
                       </Avatar>
 
-                      {/* Status Indicator */}
-                      <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full border-2 border-white shadow-lg ${(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture
-                          ? 'bg-green-500'
-                          : 'bg-yellow-500'
-                        }`}></div>
-
-                      {/* Remove Avatar Button - Only show if avatar exists */}
+                     
                       {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture) && (
                         <button
                           type="button"
@@ -958,37 +952,6 @@ const Settings = () => {
                         />
                       </div>
 
-                      {/* Avatar Status Info */}
-                      <div className="text-xs text-muted-foreground space-y-1">
-                        <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture
-                              ? 'bg-green-500'
-                              : 'bg-yellow-500'
-                            }`}></div>
-                          <span>
-                            {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture)
-                              ? 'Avatar is set'
-                              : 'No avatar uploaded'
-                            }
-                          </span>
-                        </div>
-                        <p>Recommended size: 200x200px</p>
-                        <p>Max file size: 5MB</p>
-                        <p>Supported formats: JPG, PNG, GIF</p>
-                      </div>
-
-                      {/* Current Avatar Info */}
-                      {(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture ? (
-                        <div className="bg-green-50 border border-green-200 rounded-lg p-2">
-                          <p className="text-xs text-green-800 font-medium">✅ Avatar is currently set</p>
-                          <p className="text-xs text-green-700">Click "Upload New Avatar" to replace it</p>
-                        </div>
-                      ) : (
-                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
-                          <p className="text-xs text-yellow-800 font-medium">📷 No avatar uploaded yet</p>
-                          <p className="text-xs text-yellow-700">Upload an image to personalize your profile</p>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
