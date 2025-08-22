@@ -25,6 +25,7 @@ import {
 import { useEffect, useState } from 'react';
 
 interface ContractorProfile {
+  avatarUrl: any;
   id: string;
   firstName: string;
   lastName: string;
@@ -1254,7 +1255,8 @@ const Contractors = () => {
                       status: u.status,
                       onboardingCompleted: true,
                       createdAt: u.created_at?.split('T')[0] || '',
-                      lastActive: u.updated_at?.split('T')[0] || ''
+                      lastActive: u.updated_at?.split('T')[0] || '',
+                      avatarUrl: undefined
                     };
                     setContractors((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
                     setSelectedContractor(updated);

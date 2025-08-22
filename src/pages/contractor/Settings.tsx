@@ -1,15 +1,15 @@
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import api from '@/lib/axios';
-import { useToast } from '@/hooks/use-toast';
-import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useToast } from '@/hooks/use-toast';
+import api from '@/lib/axios';
 import { Camera, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 
 const ContractorSettings: React.FC = () => {
   const { toast } = useToast();
@@ -71,9 +71,12 @@ const ContractorSettings: React.FC = () => {
         // Also load personal avatar for this contractor from /profile
         try {
           const prof = await api.get('/profile');
+          console.log('Profile response:', prof.data);
           const url = prof?.data?.data?.avatar_url || null;
+          console.log('Extracted avatar URL from profile:', url);
           setAvatarUrl(url);
-        } catch (_) {
+        } catch (error) {
+          console.log('No profile avatar found:', error);
           setAvatarUrl(null);
         }
       } catch (error: any) {
@@ -99,20 +102,56 @@ const ContractorSettings: React.FC = () => {
     try {
       const formData = new FormData();
       formData.append('avatar', file);
+      console.log('Uploading avatar file:', file.name, file.size, file.type);
+
       const resp = await api.post('/profile/upload-avatar', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      const newUrl = resp?.data?.data?.avatarUrl as string | undefined;
-      if (newUrl) setAvatarUrl(newUrl);
+
+      console.log('Upload response:', resp.data);
+      const newUrl = resp?.data?.data?.avatarUrl || resp?.data?.avatarUrl;
+      console.log('Extracted avatar URL:', newUrl);
+
+      if (newUrl) {
+        setAvatarUrl(newUrl);
+        console.log('Avatar URL set to state:', newUrl);
+      } else {
+        console.log('No avatar URL found in response');
+      }
+
       toast({ title: 'Success', description: 'Profile photo uploaded' });
-      try { fetchUserProfile?.(); } catch (_) { }
+      try {
+        await fetchUserProfile?.();
+      } catch (error) {
+        console.log('Failed to refresh user profile');
+      }
     } catch (err: any) {
+      console.error('Upload error:', err);
       const msg = err?.response?.data?.message || 'Failed to upload profile photo';
       toast({ title: 'Error', description: msg, variant: 'destructive' });
     } finally {
       setUploadingAvatar(false);
       // clear file input value so same file can be re-selected
       e.currentTarget.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    setUploadingAvatar(true);
+    try {
+      await api.delete('/profile/avatar');
+      setAvatarUrl(null);
+      toast({ title: 'Success', description: 'Profile photo removed' });
+      try {
+        await fetchUserProfile?.();
+      } catch (error) {
+        console.log('Failed to refresh user profile');
+      }
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Failed to remove profile photo';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -161,7 +200,7 @@ const ContractorSettings: React.FC = () => {
       <CardContent>
         <form className="space-y-6" onSubmit={onSave}>
           <div className="space-y-3">
-            <Label className="text-sm font-medium">Profile Photo</Label>
+            <Label className="text-sm font-medium">Profile Photo (Optional)</Label>
             <div className="flex items-center gap-4">
               <div className="relative">
                 <Avatar className="w-16 h-16 border">
@@ -176,17 +215,26 @@ const ContractorSettings: React.FC = () => {
                   </div>
                 )}
               </div>
-              <div>
-                {(user?.role === 'owner' || user?.role === 'va_admin') && (
-                  <>
-                    <Button type="button" variant="outline" className="bg-background" onClick={() => document.getElementById('contractor-avatar-upload')?.click()} disabled={uploadingAvatar}>
-                      <Camera className="h-4 w-4 mr-2" />
-                      {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
+              <div className="flex flex-col gap-2">
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" className="bg-background" onClick={() => document.getElementById('contractor-avatar-upload')?.click()} disabled={uploadingAvatar}>
+                    <Camera className="h-4 w-4 mr-2" />
+                    {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
+                  </Button>
+                  {avatarUrl && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="bg-background text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={handleRemoveAvatar}
+                      disabled={uploadingAvatar}
+                    >
+                      Remove
                     </Button>
-                    <input id="contractor-avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-                  </>
-                )}
-                <div className="text-xs text-muted-foreground mt-1">Recommended size: 200x200px • Max 5MB</div>
+                  )}
+                </div>
+                <input id="contractor-avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                <div className="text-xs text-muted-foreground">Recommended size: 200x200px • Max 5MB</div>
               </div>
             </div>
           </div>

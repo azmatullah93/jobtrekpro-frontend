@@ -1,128 +1,228 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Edit, Trash2, UserPlus, Shield, Users, Crown, Settings, UserCheck } from "lucide-react";
+import { UserPlus, Shield, UserCheck, Mail, RefreshCw } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import api from "@/lib/axios";
 
 export default function UserManagement() {
-  const [users, setUsers] = useState([
-    {
-      id: 1,
-      name: "John Doe",
-      email: "john@example.com",
-      role: "owner",
-      status: "active",
-      lastLogin: "2024-01-15",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 2,
-      name: "Jane Smith",
-      email: "jane@example.com",
-      role: "va_admin",
-      status: "active",
-      lastLogin: "2024-01-14",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 3,
-      name: "Bob Johnson",
-      email: "bob@example.com",
-      role: "technician",
-      status: "inactive",
-      lastLogin: "2024-01-10",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 4,
-      name: "Alice Brown",
-      email: "alice@example.com",
-      role: "technician",
-      status: "active",
-      lastLogin: "2024-01-13",
-      avatar: "/placeholder.svg",
-    },
-  ]);
-
-  const [newUser, setNewUser] = useState({
-    name: "",
+  const { toast } = useToast();
+  
+  // VA Assistant form state
+  const [showAddVAModal, setShowAddVAModal] = useState(false);
+  const [vaFormData, setVaFormData] = useState({
+    first_name: "",
+    last_name: "",
     email: "",
-    role: "technician",
-    status: "active",
+    mobile_number: ""
   });
+  const [isAddingVA, setIsAddingVA] = useState(false);
 
-  const [isOpen, setIsOpen] = useState(false);
+  // User lists state
+  const [vaAssistants, setVaAssistants] = useState([]);
+  const [admins, setAdmins] = useState([]);
+  const [contractors, setContractors] = useState([]);
+  const [loadingVAs, setLoadingVAs] = useState(false);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [loadingContractors, setLoadingContractors] = useState(false);
 
-  const handleCreateUser = () => {
-    const user = {
-      id: users.length + 1,
-      ...newUser,
-      lastLogin: new Date().toISOString().split('T')[0],
-      avatar: "/placeholder.svg",
-    };
-    setUsers([...users, user]);
-    setNewUser({
-      name: "",
+  // Fetch VA Assistants from API
+  const fetchVAAssistants = async () => {
+    setLoadingVAs(true);
+    try {
+      console.log("Fetching VA Assistants...");
+      const response = await api.get("/va-assistants");
+      console.log("VA API Response:", response.data);
+      
+      if (response.data.success) {
+        const vaData = response.data.data?.va_assistants || response.data.va_assistants || response.data.data || [];
+        console.log("VA Data to set:", vaData);
+        setVaAssistants(Array.isArray(vaData) ? vaData : []);
+      } else {
+        console.log("API response not successful:", response.data);
+        setVaAssistants([]);
+      }
+    } catch (error) {
+      console.error("Error fetching VA Assistants:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load VA Assistants",
+        variant: "destructive"
+      });
+      setVaAssistants([]);
+    } finally {
+      setLoadingVAs(false);
+    }
+  };
+
+  // Fetch Admins from API
+  const fetchAdmins = async () => {
+    setLoadingAdmins(true);
+    try {
+      console.log("Fetching Admins...");
+      const response = await api.get("/users/by-role/admin");
+      console.log("Admins API Response:", response.data);
+      
+      if (response.data.success) {
+        const adminData = response.data.data || [];
+        console.log("Admin Data to set:", adminData);
+        setAdmins(Array.isArray(adminData) ? adminData : []);
+      } else {
+        console.log("API response not successful:", response.data);
+        setAdmins([]);
+      }
+    } catch (error) {
+      console.error("Error fetching Admins:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load Admins",
+        variant: "destructive"
+      });
+      setAdmins([]);
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  // Fetch Contractors from API
+  const fetchContractors = async () => {
+    setLoadingContractors(true);
+    try {
+      console.log("Fetching Contractors...");
+      const response = await api.get("/users/by-role/contractor");
+      console.log("Contractors API Response:", response.data);
+      
+      if (response.data.success) {
+        const contractorData = response.data.data || [];
+        console.log("Contractor Data to set:", contractorData);
+        setContractors(Array.isArray(contractorData) ? contractorData : []);
+      } else {
+        console.log("API response not successful:", response.data);
+        setContractors([]);
+      }
+    } catch (error) {
+      console.error("Error fetching Contractors:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load Contractors",
+        variant: "destructive"
+      });
+      setContractors([]);
+    } finally {
+      setLoadingContractors(false);
+    }
+  };
+
+  // Resend invitation to VA
+  const resendInvite = async (vaId) => {
+    try {
+      await api.post(`/va-assistants/${vaId}/resend-invitation`);
+      toast({ 
+        title: "Invitation resent", 
+        description: "The VA has been re-invited." 
+      });
+      fetchVAAssistants(); // Refresh the list
+    } catch (error) {
+      console.error("Error resending invite:", error);
+      toast({ 
+        title: "Error", 
+        description: "Failed to resend invitation", 
+        variant: "destructive" 
+      });
+    }
+  };
+
+  // Load VA Assistants on component mount
+  useEffect(() => {
+    fetchVAAssistants();
+    fetchAdmins();
+    fetchContractors();
+  }, []);
+
+
+  const handleAddVA = async () => {
+    if (!vaFormData.first_name || !vaFormData.last_name || !vaFormData.email || !vaFormData.mobile_number) {
+      toast({
+        title: "Error",
+        description: "Please fill in all required fields",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsAddingVA(true);
+    try {
+      // Call the backend API to create VA Assistant
+      const response = await api.post("/va-assistants", vaFormData);
+
+      if (response.data.success) {
+        toast({
+          title: "Success",
+          description: "VA Assistant added successfully! They will receive an email invitation to set up their password."
+        });
+
+        // Reset form and close modal
+        setVaFormData({
+          first_name: "",
+          last_name: "",
+          email: "",
+          mobile_number: ""
+        });
+        setShowAddVAModal(false);
+
+        // Refresh the VA Assistants list
+        fetchVAAssistants();
+      } else {
+        throw new Error(response.data.message || "Failed to add VA Assistant");
+      }
+    } catch (error: unknown) {
+      console.error("Error adding VA Assistant:", error);
+
+      let errorMessage = "Failed to add VA Assistant";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null && "response" in error) {
+        const axiosError = error as any;
+        if (axiosError.response?.data?.message) {
+          errorMessage = axiosError.response.data.message;
+        } else if (axiosError.response?.status === 401) {
+          errorMessage = "Unauthorized. Please log in again.";
+        } else if (axiosError.response?.status === 400) {
+          errorMessage = "Invalid data. Please check your input.";
+        }
+      }
+
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setIsAddingVA(false);
+    }
+  };
+
+  const resetVaForm = () => {
+    setVaFormData({
+      first_name: "",
+      last_name: "",
       email: "",
-      role: "technician",
-      status: "active",
+      mobile_number: ""
     });
-    setIsOpen(false);
-  };
-
-  const handleRoleChange = (userId: number, newRole: string) => {
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, role: newRole } : user
-    ));
-  };
-
-  const handleStatusChange = (userId: number, newStatus: string) => {
-    setUsers(users.map(user => 
-      user.id === userId ? { ...user, status: newStatus } : user
-    ));
-  };
-
-  const handleDeleteUser = (userId: number) => {
-    setUsers(users.filter(user => user.id !== userId));
-  };
-
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'owner':
-        return Crown;
-      case 'va_admin':
-        return Shield;
-      case 'technician':
-        return UserCheck;
-      default:
-        return Users;
-    }
-  };
-
-  const getRoleBadgeVariant = (role: string) => {
-    switch (role) {
-      case 'owner':
-        return 'destructive';
-      case 'va_admin':
-        return 'default';
-      case 'technician':
-        return 'secondary';
-      default:
-        return 'outline';
-    }
   };
 
   const userStats = {
-    total: users.length,
-    active: users.filter(u => u.status === 'active').length,
-    admins: users.filter(u => u.role === 'owner' || u.role === 'va_admin').length,
-    technicians: users.filter(u => u.role === 'technician').length,
+    total: vaAssistants.length + admins.length + contractors.length,
+    va: vaAssistants.length,
+    admins: admins.length,
+    contractors: contractors.length,
+    active: vaAssistants.filter(u => u.status === 'active').length + 
+            admins.filter(u => u.status === 'active' || u.emailVerified).length + 
+            contractors.filter(u => u.status === 'active' || u.emailVerified).length,
   };
 
   return (
@@ -134,227 +234,405 @@ export default function UserManagement() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 bg-gradient-primary rounded-2xl flex items-center justify-center shadow-glow">
-                <Users className="h-7 w-7 text-white" />
+                <Shield className="h-7 w-7 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-card-foreground">User Management</h1>
-                <p className="text-muted-foreground mt-1">Manage team members, roles, and permissions</p>
+                                 <h1 className="text-3xl font-bold text-card-foreground">User Management</h1>
+                 <p className="text-muted-foreground mt-1">Manage all users: VA Assistants, Admins, and Contractors</p>
               </div>
             </div>
             
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-              <DialogTrigger asChild>
-                <Button className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
-                  <UserPlus className="h-4 w-4 mr-2" />
-                  Add User
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                  <DialogTitle>Add New User</DialogTitle>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input
-                      id="name"
-                      value={newUser.name}
-                      onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                      placeholder="Enter full name"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={newUser.email}
-                      onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                      placeholder="Enter email address"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="role">Role</Label>
-                      <Select value={newUser.role} onValueChange={(value) => setNewUser({ ...newUser, role: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="owner">Owner</SelectItem>
-                          <SelectItem value="va_admin">VA Admin</SelectItem>
-                          <SelectItem value="technician">Technician</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label htmlFor="status">Status</Label>
-                      <Select value={newUser.status} onValueChange={(value) => setNewUser({ ...newUser, status: value })}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select status" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="inactive">Inactive</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </div>
-                <Button onClick={handleCreateUser} className="w-full">
-                  Add User
-                </Button>
-              </DialogContent>
-            </Dialog>
+            <div className="flex gap-3">
+                             {/* Add VA Assistant Button */}
+               <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
+                 <DialogTrigger asChild>
+                   <Button className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
+                     <UserPlus className="h-4 w-4 mr-2" />
+                     Add VA Assistant
+                   </Button>
+                 </DialogTrigger>
+                 <DialogContent className="sm:max-w-[425px]">
+                   <DialogHeader>
+                     <DialogTitle>Add VA Assistant</DialogTitle>
+                   </DialogHeader>
+                   <div className="grid gap-4 py-4">
+                     <div className="grid grid-cols-2 gap-4">
+                       <div className="space-y-2">
+                         <Label htmlFor="va-first-name">First Name *</Label>
+                         <Input
+                           id="va-first-name"
+                           value={vaFormData.first_name}
+                           onChange={(e) => setVaFormData({ ...vaFormData, first_name: e.target.value })}
+                           placeholder="First name"
+                         />
+                       </div>
+                       <div className="space-y-2">
+                         <Label htmlFor="va-last-name">Last Name *</Label>
+                         <Input
+                           id="va-last-name"
+                           value={vaFormData.last_name}
+                           onChange={(e) => setVaFormData({ ...vaFormData, last_name: e.target.value })}
+                           placeholder="Last name"
+                         />
+                       </div>
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="va-email">Email *</Label>
+                       <Input
+                         id="va-email"
+                         type="email"
+                         value={vaFormData.email}
+                         onChange={(e) => setVaFormData({ ...vaFormData, email: e.target.value })}
+                         placeholder="email@example.com"
+                       />
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="va-mobile">Mobile Number *</Label>
+                       <Input
+                         id="va-mobile"
+                         value={vaFormData.mobile_number}
+                         onChange={(e) => setVaFormData({ ...vaFormData, mobile_number: e.target.value })}
+                         placeholder="(555) 123-4567"
+                       />
+                     </div>
+                   </div>
+                   <div className="flex justify-end gap-3">
+                     <Button
+                       variant="outline"
+                       onClick={() => {
+                         resetVaForm();
+                         setShowAddVAModal(false);
+                       }}
+                     >
+                       Cancel
+                     </Button>
+                     <Button
+                       onClick={handleAddVA}
+                       disabled={isAddingVA}
+                       className="bg-green-600 hover:bg-green-700"
+                     >
+                       {isAddingVA ? (
+                         <>
+                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                           Adding...
+                         </>
+                       ) : (
+                         <>
+                           <Mail className="h-4 w-4 mr-2" />
+                           Send Invitation
+                         </>
+                       )}
+                     </Button>
+                   </div>
+                 </DialogContent>
+               </Dialog>
+
+
+            </div>
           </div>
         </div>
       </div>
 
       <div className="animate-fade-in space-y-6 px-6">
-        {/* Stats Cards */}
-        <div className="grid gap-6 md:grid-cols-4">
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Users</CardTitle>
-              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
-                <Users className="h-4 w-4 text-blue-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{userStats.total}</div>
-            </CardContent>
-          </Card>
-          
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Active Users</CardTitle>
-              <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
-                <UserCheck className="h-4 w-4 text-green-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{userStats.active}</div>
-            </CardContent>
-          </Card>
-          
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Administrators</CardTitle>
-              <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
-                <Shield className="h-4 w-4 text-purple-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-purple-600">{userStats.admins}</div>
-            </CardContent>
-          </Card>
-          
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Technicians</CardTitle>
-              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
-                <Settings className="h-4 w-4 text-orange-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">{userStats.technicians}</div>
-            </CardContent>
-          </Card>
-        </div>
+                          {/* Stats Cards */}
+         <div className="grid gap-6 md:grid-cols-5">
+           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Total Users</CardTitle>
+               <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
+                 <Shield className="h-4 w-4 text-blue-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold">{userStats.total}</div>
+             </CardContent>
+           </Card>
+           
+           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">VA Assistants</CardTitle>
+               <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
+                 <Shield className="h-4 w-4 text-green-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold text-green-600">{userStats.va}</div>
+             </CardContent>
+           </Card>
+           
+           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Admins</CardTitle>
+               <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
+                 <Shield className="h-4 w-4 text-purple-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold text-purple-600">{userStats.admins}</div>
+             </CardContent>
+           </Card>
+           
+           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Contractors</CardTitle>
+               <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
+                 <Shield className="h-4 w-4 text-orange-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold text-orange-600">{userStats.contractors}</div>
+             </CardContent>
+           </Card>
 
-        {/* Users Table */}
+           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Active Users</CardTitle>
+               <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center">
+                 <UserCheck className="h-4 w-4 text-indigo-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold text-indigo-600">{userStats.active}</div>
+             </CardContent>
+           </Card>
+         </div>
+
+        {/* VA Assistants List */}
         <Card className="glass-card border-border/50 shadow-card">
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-xl flex items-center gap-3">
-                  <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">
-                    <Users className="h-4 w-4 text-primary" />
+                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
+                    <Shield className="h-4 w-4 text-green-600" />
                   </div>
-                  Team Members
+                  VA Assistants
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  Manage user accounts, roles, and permissions
+                  Manage your virtual assistants and their access permissions
                 </CardDescription>
               </div>
+              <Button 
+                onClick={fetchVAAssistants} 
+                variant="outline" 
+                className="hover-scale"
+                disabled={loadingVAs}
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${loadingVAs ? 'animate-spin' : ''}`} />
+                Refresh
+              </Button>
             </div>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user) => {
-                  const RoleIcon = getRoleIcon(user.role);
-                  return (
-                    <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="bg-gradient-primary text-white text-xs">
-                              {user.name.split(' ').map(n => n[0]).join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span>{user.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{user.email}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <RoleIcon className="h-4 w-4" />
-                          <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                            <SelectTrigger className="w-32 h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="owner">Owner</SelectItem>
-                              <SelectItem value="va_admin">VA Admin</SelectItem>
-                              <SelectItem value="technician">Technician</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="hover-scale">
-                          {user.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-1">
-                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                            <Shield className="h-4 w-4" />
-                          </Button>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => handleDeleteUser(user.id)}
-                            className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            {loadingVAs ? (
+              <div className="text-center py-8">
+                <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                <p className="mt-2 text-muted-foreground">Loading VA Assistants...</p>
+              </div>
+            ) : vaAssistants.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p className="text-lg font-medium">No VA Assistants Yet</p>
+                <p className="text-sm">Click "Add VA Assistant" to invite your first virtual assistant.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {vaAssistants.map((va) => (
+                  <div key={va.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/30">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={va.avatar_url} />
+                        <AvatarFallback className="bg-green-500/20 text-green-600 text-sm">
+                          {va.first_name?.charAt(0)}{va.last_name?.charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <h4 className="font-medium">{va.first_name} {va.last_name}</h4>
+                        <p className="text-sm text-muted-foreground">{va.email}</p>
+                        <p className="text-xs text-muted-foreground">{va.mobile_number}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        va.status === "active" ? "bg-green-100 text-green-800" :
+                        va.status === "invited" ? "bg-yellow-100 text-yellow-800" :
+                        "bg-gray-100 text-gray-800"
+                      }`}>
+                        {va.status === "invited" ? "Pending" : 
+                         va.status === "active" ? "Approved" : 
+                         va.status === "inactive" ? "Inactive" : 
+                         va.status?.charAt(0).toUpperCase() + va.status?.slice(1) || "Unknown"}
+                      </span>
+                      {va.invited_at && (
+                        <span className="text-xs text-muted-foreground">
+                          Invited: {new Date(va.invited_at).toLocaleDateString()}
+                        </span>
+                      )}
+                      {va.status === 'invited' && (
+                        <Button size="sm" variant="outline" onClick={() => resendInvite(va.id)}>
+                          <Mail className="h-3 w-3 mr-1" /> Resend Invite
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
-        </Card>
-      </div>
-    </div>
-  );
+                 </Card>
+
+         {/* Admins List */}
+         <Card className="glass-card border-border/50 shadow-card">
+           <CardHeader className="pb-4">
+             <div className="flex items-center justify-between">
+               <div>
+                 <CardTitle className="text-xl flex items-center gap-3">
+                   <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                     <Shield className="h-4 w-4 text-purple-600" />
+                   </div>
+                   Administrators
+                 </CardTitle>
+                 <CardDescription className="mt-1">
+                   Manage administrator accounts and permissions
+                 </CardDescription>
+               </div>
+               <Button 
+                 onClick={fetchAdmins} 
+                 variant="outline" 
+                 className="hover-scale"
+                 disabled={loadingAdmins}
+               >
+                 <RefreshCw className={`h-4 w-4 mr-2 ${loadingAdmins ? 'animate-spin' : ''}`} />
+                 Refresh
+               </Button>
+             </div>
+           </CardHeader>
+           <CardContent>
+             {loadingAdmins ? (
+               <div className="text-center py-8">
+                 <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                 <p className="mt-2 text-muted-foreground">Loading Administrators...</p>
+               </div>
+             ) : admins.length === 0 ? (
+               <div className="text-center py-8 text-muted-foreground">
+                 <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                 <p className="text-lg font-medium">No Administrators Found</p>
+                 <p className="text-sm">Administrators will appear here when they are added to the system.</p>
+               </div>
+             ) : (
+               <div className="space-y-3">
+                 {admins.map((admin) => (
+                   <div key={admin.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/30">
+                     <div className="flex items-center gap-3">
+                       <Avatar className="h-10 w-10">
+                         <AvatarImage src={admin.profile?.avatarUrl} />
+                         <AvatarFallback className="bg-purple-500/20 text-purple-600 text-sm">
+                           {admin.profile?.firstName?.charAt(0)}{admin.profile?.lastName?.charAt(0)}
+                         </AvatarFallback>
+                       </Avatar>
+                       <div>
+                         <h4 className="font-medium">
+                           {admin.profile?.firstName} {admin.profile?.lastName}
+                         </h4>
+                         <p className="text-sm text-muted-foreground">{admin.email}</p>
+                         <p className="text-xs text-muted-foreground">Role: {admin.profile?.role}</p>
+                       </div>
+                     </div>
+                     <div className="flex items-center gap-3">
+                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                         admin.emailVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
+                       }`}>
+                         {admin.emailVerified ? "Verified" : "Pending"}
+                       </span>
+                       {admin.lastSignIn && (
+                         <span className="text-xs text-muted-foreground">
+                           Last Login: {new Date(admin.lastSignIn).toLocaleDateString()}
+                         </span>
+                       )}
+                     </div>
+                   </div>
+                 ))}
+               </div>
+             )}
+           </CardContent>
+         </Card>
+
+         {/* Contractors List */}
+         <Card className="glass-card border-border/50 shadow-card">
+           <CardHeader className="pb-4">
+             <div className="flex items-center justify-between">
+               <div>
+                 <CardTitle className="text-xl flex items-center gap-3">
+                   <div className="w-8 h-8 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                     <Shield className="h-4 w-4 text-orange-600" />
+                   </div>
+                   Contractors
+                 </CardTitle>
+                 <CardDescription className="mt-1">
+                   Manage contractor accounts and services
+                 </CardDescription>
+               </div>
+               <Button 
+                 onClick={fetchContractors} 
+                 variant="outline" 
+                 className="hover-scale"
+                 disabled={loadingContractors}
+               >
+                 <RefreshCw className={`h-4 w-4 mr-2 ${loadingContractors ? 'animate-spin' : ''}`} />
+                 Refresh
+               </Button>
+             </div>
+           </CardHeader>
+           <CardContent>
+             {loadingContractors ? (
+               <div className="text-center py-8">
+                 <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                 <p className="mt-2 text-muted-foreground">Loading Contractors...</p>
+               </div>
+             ) : contractors.length === 0 ? (
+               <div className="text-center py-8 text-muted-foreground">
+                 <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                 <p className="text-lg font-medium">No Contractors Found</p>
+                 <p className="text-sm">Contractors will appear here when they are added to the system.</p>
+               </div>
+             ) : (
+               <div className="space-y-3">
+                 {contractors.map((contractor) => (
+                   <div key={contractor.id} className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border/30">
+                     <div className="flex items-center gap-3">
+                       <Avatar className="h-10 w-10">
+                         <AvatarImage src={contractor.profile?.avatarUrl} />
+                         <AvatarFallback className="bg-orange-500/20 text-orange-600 text-sm">
+                           {contractor.profile?.firstName?.charAt(0)}{contractor.profile?.lastName?.charAt(0)}
+                         </AvatarFallback>
+                       </Avatar>
+                       <div>
+                         <h4 className="font-medium">
+                           {contractor.profile?.firstName} {contractor.profile?.lastName}
+                         </h4>
+                         <p className="text-sm text-muted-foreground">{contractor.email}</p>
+                         <p className="text-xs text-muted-foreground">Role: {contractor.profile?.role}</p>
+                       </div>
+                     </div>
+                     <div className="flex items-center gap-3">
+                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                         contractor.emailVerified ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"
+                       }`}>
+                         {contractor.emailVerified ? "Verified" : "Pending"}
+                       </span>
+                       {contractor.lastSignIn && (
+                         <span className="text-xs text-muted-foreground">
+                           Last Login: {new Date(contractor.lastSignIn).toLocaleDateString()}
+                         </span>
+                       )}
+                     </div>
+                   </div>
+                 ))}
+               </div>
+             )}
+           </CardContent>
+         </Card>
+       </div>
+     </div>
+   );
 }
