@@ -72,11 +72,11 @@ const App = () => (
                 </RoleGuard>
               } />
               <Route path="/dashboard" element={
-                <RoleGuard allowed={["owner", "va_admin", undefined]} redirectTo="/contractor">
+                <RoleGuard allowed={["owner", "va_admin", "admin", undefined]} redirectTo="/contractor">
                   <DashboardLayout />
                 </RoleGuard>
               }>
-                <Route index element={<Navigate to="/dashboard/settings" replace />} />
+                <Route index element={<Dashboard />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />
                 <Route path="contractor-portal" element={<ContractorPortal />} />

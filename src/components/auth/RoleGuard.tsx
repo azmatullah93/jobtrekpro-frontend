@@ -14,15 +14,28 @@ const RoleGuard: React.FC<RoleGuardProps> = ({ allowed, redirectTo, children }) 
   const { user, isAuthenticated } = useAuth();
   const role: Role = user?.role;
 
+  console.log("🔍 RoleGuard Debug:", {
+    user,
+    role,
+    isAuthenticated,
+    allowed,
+    redirectTo,
+    userExists: !!user,
+    tokenExists: !!localStorage.getItem("token")
+  });
+
   if (!isAuthenticated) {
+    console.log("❌ RoleGuard: Not authenticated, redirecting to /auth");
     // Not logged in – send to shared auth
     return <Navigate to="/auth" replace />;
   }
 
   if (allowed.includes(role)) {
+    console.log("✅ RoleGuard: Role allowed, rendering children");
     return <>{children}</>;
   }
 
+  console.log("❌ RoleGuard: Role not allowed, redirecting to", redirectTo);
   return <Navigate to={redirectTo} replace />;
 };
 

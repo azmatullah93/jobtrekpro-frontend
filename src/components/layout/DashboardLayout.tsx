@@ -50,10 +50,17 @@ const DashboardLayout = () => {
 
   // For VA users, restrict access to settings only and redirect index to settings
   const isVA = user.role === 'va_admin';
+  console.log("🔍 DashboardLayout Debug:", {
+    userRole: user.role,
+    isVA,
+    currentPath: location.pathname,
+    allowedPaths: ['/dashboard', '/dashboard/settings']
+  });
   if (isVA) {
     const path = location.pathname;
     const allowedPaths = ['/dashboard', '/dashboard/settings'];
     if (!allowedPaths.includes(path)) {
+      console.log("🔍 DashboardLayout: VA user redirected to settings from", path);
       navigate('/dashboard/settings', { replace: true });
     }
   }
