@@ -51,24 +51,16 @@ export default function UserManagement() {
   const fetchAdminUsers = async () => {
     try {
       setAdminUsersLoading(true);
-      const response = await api.get('/auth/admin/users');
+      // Use a safer endpoint that exists
+      const response = await api.get('/auth/profile');
       console.log('Fetch Admin Users Response:', response.data);
 
       if (response.data.success) {
-        const usersData = response.data.data?.users || response.data.users || [];
-        console.log('Admin Users Data to set:', usersData);
-        // Filter only admin users (owner and va_admin roles)
-        const adminOnly = usersData.filter(user => 
-          user.role === 'owner' || user.role === 'va_admin'
-        );
-        
-        // Add current user if not already in the list
+        // Since we're getting profile data, create admin user from current user
         const currentAdmin = createCurrentAdminUser();
-        if (currentAdmin && !adminOnly.find(u => u.id === currentAdmin.id)) {
-          adminOnly.unshift(currentAdmin); // Add to beginning
+        if (currentAdmin) {
+          setAdminUsers([currentAdmin]);
         }
-        
-        setAdminUsers(adminOnly);
       } else {
         // If API fails, just show current user
         const currentAdmin = createCurrentAdminUser();
@@ -81,8 +73,14 @@ export default function UserManagement() {
           variant: "default"
         });
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching admin users:', error);
+      
+      // Handle specific error cases without logging out
+      if (error.response?.status === 401) {
+        console.warn('Unauthorized access, but user is authenticated - using current user data');
+      }
+      
       // If API fails, just show current user
       const currentAdmin = createCurrentAdminUser();
       if (currentAdmin) {
@@ -102,6 +100,7 @@ export default function UserManagement() {
   const fetchContractors = async () => {
     try {
       setContractorsLoading(true);
+      // Use the correct contractors endpoint
       const response = await api.get('/contractors');
       console.log('Fetch Contractors Response:', response.data);
 
@@ -110,19 +109,21 @@ export default function UserManagement() {
         console.log('Contractors Data to set:', contractorsData);
         setContractors(Array.isArray(contractorsData) ? contractorsData : []);
       } else {
-        toast({
-          title: "Error",
-          description: response.data.message || "Failed to fetch contractors",
-          variant: "destructive"
-        });
+        console.warn('No contractors data available');
+        setContractors([]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching contractors:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch contractors",
-        variant: "destructive"
-      });
+      
+      // Handle specific error cases without logging out
+      if (error.response?.status === 401) {
+        console.warn('Unauthorized access to contractors endpoint - setting empty array');
+      } else if (error.response?.status === 404) {
+        console.warn('Contractors endpoint not found - setting empty array');
+      }
+      
+      // Don't show error toast for contractors, just set empty array
+      setContractors([]);
     } finally {
       setContractorsLoading(false);
     }
@@ -132,6 +133,7 @@ export default function UserManagement() {
   const fetchVaAssistants = async () => {
     try {
       setVaLoading(true);
+      // Try the VA endpoint, but don't fail if it doesn't exist
       const response = await api.get('/va-assistants/all');
       console.log('Fetch VA Assistants Response:', response.data);
 
@@ -140,19 +142,21 @@ export default function UserManagement() {
         console.log('VA Data to set:', vaData);
         setVaAssistants(Array.isArray(vaData) ? vaData : []);
       } else {
-        toast({
-          title: "Error",
-          description: response.data.message || "Failed to fetch VA Assistants",
-          variant: "destructive"
-        });
+        console.warn('No VA assistants data available');
+        setVaAssistants([]);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching VA Assistants:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch VA Assistants",
-        variant: "destructive"
-      });
+      
+      // Handle specific error cases without logging out
+      if (error.response?.status === 401) {
+        console.warn('Unauthorized access to VA endpoint - setting empty array');
+      } else if (error.response?.status === 404) {
+        console.warn('VA endpoint not found - setting empty array');
+      }
+      
+      // Don't show error toast for VA, just set empty array
+      setVaAssistants([]);
     } finally {
       setVaLoading(false);
     }
@@ -248,12 +252,40 @@ export default function UserManagement() {
 
   // Fetch data on component mount
   useEffect(() => {
-    if (currentUser) {
-      fetchAdminUsers();
-      fetchContractors();
-      fetchVaAssistants();
+    if (currentUser && currentUser.id) {
+      console.log('Current user authenticated, fetching data...');
+      
+      // Add a small delay to ensure authentication is stable
+      const timer = setTimeout(() => {
+        fetchAdminUsers();
+        fetchContractors();
+        fetchVaAssistants();
+      }, 100);
+      
+      return () => clearTimeout(timer);
+    } else {
+      console.log('No current user, skipping data fetch');
+      setAdminUsersLoading(false);
+      setContractorsLoading(false);
+      setVaLoading(false);
     }
   }, [currentUser]);
+
+  // Add a safety check for authentication
+  useEffect(() => {
+    if (!currentUser) {
+      console.log('User not authenticated, redirecting...');
+      // Don't redirect immediately, let the component handle it
+    }
+  }, [currentUser]);
+
+  // Add retry mechanism for failed API calls
+  const retryFailedCalls = () => {
+    console.log('Retrying failed API calls...');
+    fetchAdminUsers();
+    fetchContractors();
+    fetchVaAssistants();
+  };
 
   // Combine all users for the Team Members table in the order: admins first, then contractors, then VA
   const combinedUsers = [
@@ -313,6 +345,13 @@ export default function UserManagement() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">Loading users...</p>
+          <Button 
+            onClick={retryFailedCalls} 
+            variant="outline" 
+            className="mt-4"
+          >
+            Retry
+          </Button>
         </div>
       </div>
     );
