@@ -54,62 +54,63 @@ const ForgotPassword: React.FC = () => {
     }
   };
   return (
-    <div className="min-h-screen flex h-screen overflow-hidden">
-      {/* Left Side - Form */}
-      <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
-        <div className="max-w-md w-full">
-          {/* Logo */}
-          <div className="mb-4 flex flex-col items-center">
-            <img
-              src="/assets/images/Group.svg"
-              alt="JobTrek Logo"
-              className="h-[35px] w-[36px] block mb-2"
-            />
-            <img
-              src="/assets/images/Group1.svg"
-              alt="JobTrek"
-              className="h-[16px] w-[83px]"
-            />
-          </div>
-          <Card className="w-full border-0 shadow-none">
-            <CardHeader className="text-center">
-              <CardTitle className="self-stretch text-center justify-start text-black text-[45px] font-bold  leading-[63px]">
-                Forgot Password?
-              </CardTitle>
-              <CardDescription className="self-stretch text-center justify-start text-black text-lg font-regular">
-                It’s Okay! Enter your account’s email and we’ll send you a link
-                to reset your password.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Input
-                      id="email"
-                      {...register("email", {
-                        required: "Email is required",
-                        pattern: {
-                          value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                          message: "Enter a valid email",
-                        },
-                      })}
-                      type="email"
-                      placeholder="Email Address"
-                      className="self-stretch h-12 px-3.5 py-2.5 rounded-[10px] outline outline-1 outline-offset-[-0.50px] inline-flex justify-start items-center gap-14"
-                      aria-invalid={!!errors.email}
-                    />
-                    {errors.email && (
-                      <p className="text-xs text-destructive mt-1">
-                        {errors.email.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex justify-center pt-5">
+    <div className="w-screen h-screen overflow-y-auto">
+      <div className="flex w-full min-h-full">
+        {/* Left Side - Form */}
+        <div className="flex-1 bg-white">
+          <div className="w-[534px] h-[445px] mx-auto mt-[227px] ">
+            {/* Logo */}
+            <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px]">
+              <div className="flex flex-col items-center">
+                <img
+                  src="/assets/images/Group.svg"
+                  alt="JobTrek Logo"
+                  className="h-[35px] w-[36px]"
+                />
+                <img
+                  src="/assets/images/Group1.svg"
+                  alt="JobTrek Logo1"
+                  className="h-[16px] w-[83px] mt-2"
+                />
+              </div>
+              <div className="w-full">
+                <h2 className="text-black text-[45px] font-bold leading-[1.2] whitespace-nowrap text-center mb-[8px]">
+                  Forgot Password?
+                </h2>
+                <p className="text-black text-[18px] font-normal text-center">
+                  It's Okay! Enter your account's email and we'll send you a
+                  link to reset your password.
+                </p>
+              </div>
+            </div>
+
+            <div className="w-full mt-[46px]">
+              <form onSubmit={handleSubmit(onSubmit)} className="w-full">
+                <Input
+                  id="email"
+                  {...register("email", {
+                    required: "Email is required",
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: "Enter a valid email",
+                    },
+                  })}
+                  type="email"
+                  required
+                  placeholder="Email Address"
+                  className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[46px]"
+                  aria-invalid={!!errors.email}
+                />
+                {errors.email && (
+                  <p className="text-xs text-destructive mt-1">
+                    {errors.email.message}
+                  </p>
+                )}
+
+                <div className="flex flex-col items-center">
                   <Button
                     type="submit"
-                    className="w-40 h-12 bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
+                    className="w-[167px] h-[50px] bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
                     disabled={isLoading}>
                     {isLoading ? (
                       <>
@@ -121,19 +122,14 @@ const ForgotPassword: React.FC = () => {
                     )}
                   </Button>
                 </div>
-                <div className=" text-center">
-                  <a
-                    onClick={() => navigate("/auth")}
-                    className="text-[#0051FE] text-base font-bold  cursor-pointer flex items-center justify-center">
-                    {/* <img
-                      src="/assets/images/Expand_down.svg"
-                      alt=""
-                      className="mr-1"
-                    /> */}
-                    <ChevronLeft className="mr-1" />
-                    Return to Login
-                  </a>
-                </div>
+
+                <a
+                  onClick={() => navigate("/auth")}
+                  className="text-[#0051FE] text-base font-bold cursor-pointer flex items-center justify-center mt-[27px]">
+                  <ChevronLeft className="mr-1" />
+                  Return to Login
+                </a>
+
                 {isSuccess ? (
                   <div className="p-3 bg-[#02B25F] border rounded-lg mt-4 flex items-start gap-3 w-[440px] h-auto">
                     <img
@@ -160,17 +156,17 @@ const ForgotPassword: React.FC = () => {
                   )
                 )}
               </form>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
-      </div>
-      {/* Right Side - Logo */}
-      <div className="w-[40%] flex items-center justify-end overflow-hidden">
-        <img
-          src="/assets/images/SAVE.png"
-          alt="Large Logo"
-          className="h-full w-auto object-contain"
-        />
+        {/* Right Side - Logo */}
+        <div className="hidden lg:block w-[621px]">
+          <img
+            src="/assets/images/SAVE.png"
+            alt="Large Logo"
+            className="w-full h-full object-cover"
+          />
+        </div>
       </div>
     </div>
   );
