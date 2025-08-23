@@ -525,7 +525,7 @@ export default function UserManagement() {
                           </Badge>
                         </div>
                       </TableCell>
-                       <TableCell>
+                                             <TableCell>
                          <Badge variant={
                            user.userType === 'contractor' 
                              ? (user.status === 'approved' ? 'default' : 
@@ -535,16 +535,11 @@ export default function UserManagement() {
                          } className="hover-scale">
                            {user.userType === 'contractor' 
                              ? (user.status === 'approved' ? 'Approved' : 
-                                user.status === 'rejected' ? 'Rejected (Blocked)' : 
+                                user.status === 'rejected' ? 'Rejected' : 
                                 user.status === 'pending' ? 'Pending' : 'Unknown')
                              : (user.isAdmin ? user.status : 'active')
                            }
                          </Badge>
-                         {user.userType === 'contractor' && user.status === 'rejected' && (
-                           <div className="text-xs text-muted-foreground mt-1">
-                             Cannot login or access system
-                           </div>
-                         )}
                        </TableCell>
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
@@ -552,15 +547,9 @@ export default function UserManagement() {
                           <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
                             <Edit className="h-4 w-4" />
                           </Button>
-                          {user.userType === 'contractor' && user.status === 'rejected' ? (
-                            <div className="text-xs text-muted-foreground px-2 py-1 bg-muted rounded">
-                              Access Blocked
-                            </div>
-                          ) : (
-                            <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                              <Shield className="h-4 w-4" />
-                            </Button>
-                          )}
+                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
+                            <Shield className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"
