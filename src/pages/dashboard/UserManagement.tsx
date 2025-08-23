@@ -525,7 +525,7 @@ export default function UserManagement() {
                           </Badge>
                         </div>
                       </TableCell>
-                                             <TableCell>
+                        <TableCell>
                          <Badge variant={
                            user.userType === 'contractor' 
                              ? (user.status === 'approved' ? 'default' : 
