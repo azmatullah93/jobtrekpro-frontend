@@ -1277,12 +1277,12 @@ const Contractors = () => {
       <Dialog open={isPendingOpen} onOpenChange={setIsPendingOpen}>
         <DialogContent className="max-w-5xl">
           <DialogHeader>
-            <DialogTitle>Pending Approval</DialogTitle>
-            <DialogDescription>Review contractor applications awaiting approval</DialogDescription>
+            <DialogTitle>Contractor Applications</DialogTitle>
+            <DialogDescription>Review contractor applications and rejected contractors</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 max-h-[70vh] overflow-y-auto">
             {pendingContractors.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">No pending applications</div>
+              <div className="text-center py-8 text-muted-foreground">No contractor applications found</div>
             ) : (
               pendingContractors.map((c) => (
                 <div key={c.id} className="flex items-center justify-between rounded-xl border p-4">
@@ -1316,7 +1316,7 @@ const Contractors = () => {
                         setIsPendingDetailsOpen(true);
                       }}
                     >
-                      View Application
+                      {c.status === 'rejected' ? 'View Details' : 'View Application'}
                     </Button>
                   </div>
                 </div>
@@ -1333,18 +1333,41 @@ const Contractors = () => {
             <>
               <DialogHeader>
                 <DialogTitle>
-                  Pending Approval - {selectedContractor.firstName} {selectedContractor.lastName}
+                  {selectedContractor.status === 'rejected' 
+                    ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
+                    : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`
+                  }
                 </DialogTitle>
+                <DialogDescription>
+                  {selectedContractor.status === 'rejected' 
+                    ? 'This contractor has been rejected and cannot access the system. Their record is maintained for administrative purposes.'
+                    : 'Review contractor application details and take action.'
+                  }
+                </DialogDescription>
               </DialogHeader>
               <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
                   {selectedContractor.avatarUrl ? (
                     <img src={selectedContractor.avatarUrl} alt="avatar" className="h-14 w-14 rounded-full object-cover" />
                   ) : (
-                    <div className="h-14 w-14 rounded-full bg-primary text-white flex items-center justify-center text-lg font-bold">
+                    <div className={`h-14 w-14 rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                      selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
+                    }`}>
                       {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                     </div>
                   )}
+                  <div className="flex items-center gap-2">
+                    <Badge variant={
+                      selectedContractor.status === 'rejected' ? 'destructive' : 'secondary'
+                    }>
+                      {selectedContractor.status === 'rejected' ? 'Rejected' : 'Pending Approval'}
+                    </Badge>
+                    {selectedContractor.status === 'rejected' && (
+                      <span className="text-sm text-muted-foreground">
+                        Cannot access system
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   <div>
@@ -1392,27 +1415,18 @@ const Contractors = () => {
                 </div>
               </div>
               <div className="flex items-center justify-end gap-3">
-                <Button
-                  variant="destructive"
-                  onClick={() => handleRejectContractor(selectedContractor.id)}
-                >
-                  Reject Contractor
-                </Button>
-                <Button
-                  className="bg-blue-600 hover:bg-blue-700"
-                  onClick={async () => {
-                    try {
-                      await api.patch(`/contractors/${selectedContractor.id}/approve`);
-                      setContractors((prev) => prev.map((c) => c.id === selectedContractor.id ? { ...c, status: 'approved' } : c));
-                      toast({ title: 'Contractor approved' });
-                      setIsPendingDetailsOpen(false);
-                    } catch (e) {
-                      toast({ title: 'Approve failed', variant: 'destructive' });
-                    }
-                  }}
-                >
-                  Approve Contractor
-                </Button>
+                {selectedContractor.status === 'pending' ? (
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleRejectContractor(selectedContractor.id)}
+                  >
+                    Reject Contractor
+                  </Button>
+                ) : selectedContractor.status === 'rejected' ? (
+                  <div className="text-sm text-muted-foreground px-4 py-2 bg-muted rounded-lg">
+                    Contractor has been rejected and cannot access the system
+                  </div>
+                ) : null}
               </div>
             </>
           )}

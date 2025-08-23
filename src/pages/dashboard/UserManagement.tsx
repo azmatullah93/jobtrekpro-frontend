@@ -5,53 +5,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
 import { Crown, Edit, Settings, Shield, Trash2, UserCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function UserManagement() {
-  const [users, setUsers] = useState([
-    {
-      id: 1,
-      name: "John Doe",
-      email: "john@example.com",
-      role: "owner",
-      status: "active",
-      lastLogin: "2024-01-15",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 2,
-      name: "Jane Smith",
-      email: "jane@example.com",
-      role: "va_admin",
-      status: "active",
-      lastLogin: "2024-01-14",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 3,
-      name: "Bob Johnson",
-      email: "bob@example.com",
-      role: "technician",
-      status: "inactive",
-      lastLogin: "2024-01-10",
-      avatar: "/placeholder.svg",
-    },
-    {
-      id: 4,
-      name: "Alice Brown",
-      email: "alice@example.com",
-      role: "technician",
-      status: "active",
-      lastLogin: "2024-01-13",
-      avatar: "/placeholder.svg",
-    },
-  ]);
-
+  const { user: currentUser } = useAuth();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [contractors, setContractors] = useState([]);
+  const [contractorsLoading, setContractorsLoading] = useState(true);
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminUsersLoading, setAdminUsersLoading] = useState(true);
   const [vaAssistants, setVaAssistants] = useState([]);
   const [vaLoading, setVaLoading] = useState(true);
 
@@ -64,15 +32,110 @@ export default function UserManagement() {
 
   const [isOpen, setIsOpen] = useState(false);
 
+  // Create admin user object from current logged-in user
+  const createCurrentAdminUser = () => {
+    if (!currentUser) return null;
+    
+    return {
+      id: currentUser.id,
+      name: `${currentUser.firstName} ${currentUser.lastName}`,
+      email: currentUser.email,
+      role: currentUser.role || 'owner',
+      status: currentUser.emailVerified ? 'active' : 'pending',
+      lastLogin: 'Current Session',
+      avatar: currentUser.picture || '/placeholder.svg',
+    };
+  };
+
+  // Fetch admin users from API
+  const fetchAdminUsers = async () => {
+    try {
+      setAdminUsersLoading(true);
+      const response = await api.get('/auth/admin/users');
+      console.log('Fetch Admin Users Response:', response.data);
+
+      if (response.data.success) {
+        const usersData = response.data.data?.users || response.data.users || [];
+        console.log('Admin Users Data to set:', usersData);
+        // Filter only admin users (owner and va_admin roles)
+        const adminOnly = usersData.filter(user => 
+          user.role === 'owner' || user.role === 'va_admin'
+        );
+        
+        // Add current user if not already in the list
+        const currentAdmin = createCurrentAdminUser();
+        if (currentAdmin && !adminOnly.find(u => u.id === currentAdmin.id)) {
+          adminOnly.unshift(currentAdmin); // Add to beginning
+        }
+        
+        setAdminUsers(adminOnly);
+      } else {
+        // If API fails, just show current user
+        const currentAdmin = createCurrentAdminUser();
+        if (currentAdmin) {
+          setAdminUsers([currentAdmin]);
+        }
+        toast({
+          title: "Warning",
+          description: "Using current user data only",
+          variant: "default"
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching admin users:', error);
+      // If API fails, just show current user
+      const currentAdmin = createCurrentAdminUser();
+      if (currentAdmin) {
+        setAdminUsers([currentAdmin]);
+      }
+      toast({
+        title: "Warning",
+        description: "Using current user data only",
+        variant: "default"
+      });
+    } finally {
+      setAdminUsersLoading(false);
+    }
+  };
+
+  // Fetch all contractors from API to show their real status
+  const fetchContractors = async () => {
+    try {
+      setContractorsLoading(true);
+      const response = await api.get('/contractors');
+      console.log('Fetch Contractors Response:', response.data);
+
+      if (response.data.success) {
+        const contractorsData = response.data.data || [];
+        console.log('Contractors Data to set:', contractorsData);
+        setContractors(Array.isArray(contractorsData) ? contractorsData : []);
+      } else {
+        toast({
+          title: "Error",
+          description: response.data.message || "Failed to fetch contractors",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching contractors:', error);
+      toast({
+        title: "Error",
+        description: "Failed to fetch contractors",
+        variant: "destructive"
+      });
+    } finally {
+      setContractorsLoading(false);
+    }
+  };
+
   // Fetch VA Assistants from API
   const fetchVaAssistants = async () => {
     try {
       setVaLoading(true);
-      const response = await api.get('/va-assistants');
+      const response = await api.get('/va-assistants/all');
       console.log('Fetch VA Assistants Response:', response.data);
 
       if (response.data.success) {
-        // Handle the correct data path: response.data.data.va_assistants
         const vaData = response.data.data?.va_assistants || response.data.va_assistants || response.data.data || [];
         console.log('VA Data to set:', vaData);
         setVaAssistants(Array.isArray(vaData) ? vaData : []);
@@ -185,16 +248,75 @@ export default function UserManagement() {
 
   // Fetch data on component mount
   useEffect(() => {
-    fetchVaAssistants();
-  }, []);
+    if (currentUser) {
+      fetchAdminUsers();
+      fetchContractors();
+      fetchVaAssistants();
+    }
+  }, [currentUser]);
+
+  // Combine all users for the Team Members table in the order: admins first, then contractors, then VA
+  const combinedUsers = [
+    ...adminUsers.map(user => ({ ...user, isAdmin: true, userType: 'admin' })),
+         ...contractors.map(contractor => ({
+       id: contractor.id,
+       name: `${contractor.first_name} ${contractor.last_name}`,
+       email: contractor.email,
+       role: 'contractor', // Fixed role for contractors
+       status: contractor.status || 'pending', // Use real contractor status
+       lastLogin: 'N/A',
+       avatar: contractor.avatar_url || '/placeholder.svg',
+       isAdmin: false,
+       userType: 'contractor',
+       // Additional contractor fields
+       phone: contractor.phone,
+       location: contractor.home_base_address,
+       specializations: contractor.specializations
+     })),
+    ...vaAssistants.map(va => ({
+      id: va.id,
+      name: `${va.first_name} ${va.last_name}`,
+      email: va.email,
+      role: 'va', // Fixed role for VA assistants
+      status: va.status || 'active',
+      lastLogin: va.last_login_at ? new Date(va.last_login_at).toLocaleDateString() : 'N/A',
+      avatar: va.avatar_url || '/placeholder.svg',
+      isAdmin: false,
+      userType: 'va',
+      // Additional VA fields
+      mobile_number: va.mobile_number,
+      created_at: va.created_at
+    }))
+  ];
 
   const userStats = {
-    total: users.length,
-    active: users.filter(u => u.status === 'active').length,
-    admins: users.filter(u => u.role === 'owner' || u.role === 'va_admin').length,
-    technicians: users.filter(u => u.role === 'technician').length,
+    total: adminUsers.length + contractors.length + vaAssistants.length,
+    active: adminUsers.filter(u => u.status === 'active').length + contractors.filter(c => c.status === 'approved').length + vaAssistants.filter(v => v.status === 'active').length,
+    admins: adminUsers.length,
+    technicians: contractors.length,
     vaAssistants: vaAssistants.length,
   };
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen bg-gradient-secondary/20 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-muted-foreground">Please log in to view user management</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (adminUsersLoading || contractorsLoading || vaLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-secondary/20 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading users...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-secondary/20">
@@ -366,7 +488,7 @@ export default function UserManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => {
+                {combinedUsers.map((user) => {
                   const RoleIcon = getRoleIcon(user.role);
                   return (
                     <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
@@ -385,32 +507,60 @@ export default function UserManagement() {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           <RoleIcon className="h-4 w-4" />
-                          <Select value={user.role} onValueChange={(value) => handleRoleChange(user.id, value)}>
-                            <SelectTrigger className="w-32 h-8">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="owner">Owner</SelectItem>
-                              <SelectItem value="va_admin">VA Admin</SelectItem>
-                              <SelectItem value="technician">Technician</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <Badge variant={getRoleBadgeVariant(user.role)}>
+                            {user.userType === 'admin' ? (
+                              user.role === 'owner' ? 'Owner' : 
+                              user.role === 'va_admin' ? 'VA Admin' : 'Admin'
+                            ) : user.userType === 'contractor' ? (
+                              user.specializations && user.specializations.length > 0 
+                                ? user.specializations[0] 
+                                : 'Contractor'
+                            ) : user.userType === 'va' ? (
+                              'VA Assistant'
+                            ) : (
+                              user.role === 'owner' ? 'Owner' : 
+                              user.role === 'va_admin' ? 'VA Admin' : 
+                              user.role === 'technician' ? 'Technician' : 'User'
+                            )}
+                          </Badge>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <Badge variant={user.status === 'active' ? 'default' : 'secondary'} className="hover-scale">
-                          {user.status}
-                        </Badge>
-                      </TableCell>
+                       <TableCell>
+                         <Badge variant={
+                           user.userType === 'contractor' 
+                             ? (user.status === 'approved' ? 'default' : 
+                                user.status === 'rejected' ? 'destructive' : 
+                                user.status === 'pending' ? 'secondary' : 'outline')
+                             : (user.status === 'active' ? 'default' : 'secondary')
+                         } className="hover-scale">
+                           {user.userType === 'contractor' 
+                             ? (user.status === 'approved' ? 'Approved' : 
+                                user.status === 'rejected' ? 'Rejected (Blocked)' : 
+                                user.status === 'pending' ? 'Pending' : 'Unknown')
+                             : (user.isAdmin ? user.status : 'active')
+                           }
+                         </Badge>
+                         {user.userType === 'contractor' && user.status === 'rejected' && (
+                           <div className="text-xs text-muted-foreground mt-1">
+                             Cannot login or access system
+                           </div>
+                         )}
+                       </TableCell>
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">
                           <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
                             <Edit className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                            <Shield className="h-4 w-4" />
-                          </Button>
+                          {user.userType === 'contractor' && user.status === 'rejected' ? (
+                            <div className="text-xs text-muted-foreground px-2 py-1 bg-muted rounded">
+                              Access Blocked
+                            </div>
+                          ) : (
+                            <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
+                              <Shield className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -429,7 +579,8 @@ export default function UserManagement() {
           </CardContent>
         </Card>
 
-
+        {/* Contractors Table */}
+       
       </div>
     </div>
   );

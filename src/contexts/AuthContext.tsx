@@ -118,8 +118,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error: unknown) {
       console.error("Sign in error:", error);
       const axiosErr = error as {
-        response?: { data?: { message?: string } | string };
+        response?: { data?: { message?: string } | string; status?: number };
       };
+      
+      // Handle contractor rejection specifically
+      if (axiosErr?.response?.status === 401 && 
+          typeof axiosErr.response.data === 'string' && 
+          axiosErr.response.data.includes('rejected')) {
+        return { error: "Your contractor application has been rejected. You cannot access the system." };
+      }
+      
       const errorMessage =
         axiosErr?.response?.data && typeof axiosErr.response.data === "object"
           ? (axiosErr.response.data as { message?: string }).message ||
@@ -205,7 +213,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     } catch (error: unknown) {
       console.error("Error fetching user profile:", error);
       // If token is invalid or user not found, clear auth state and redirect to login
-      const axiosErr = error as { response?: { status?: number } };
+      const axiosErr = error as { response?: { status?: number; data?: { message?: string } } };
+      
+      // Handle contractor rejection
+      if (axiosErr?.response?.status === 403 && axiosErr?.response?.data?.message?.includes('rejected')) {
+        console.log("Contractor rejected, clearing auth state");
+        setUser(null);
+        setProfileStatus(null);
+        localStorage.removeItem("user");
+        localStorage.removeItem("token");
+        if (typeof window !== "undefined") {
+          // Show rejection message and redirect to home
+          alert("Your contractor application has been rejected. You cannot access the system.");
+          window.location.href = "/";
+        }
+        return;
+      }
+      
       if (axiosErr?.response?.status === 401 || axiosErr?.response?.status === 404) {
         setUser(null);
         setProfileStatus(null);

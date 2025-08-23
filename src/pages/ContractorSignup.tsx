@@ -74,7 +74,21 @@ const ContractorSignup: React.FC = () => {
       // Fallback: if response didn't include token, go to login
       navigate('/auth');
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to accept invitation.');
+      const errorMessage = err?.response?.data?.message || 'Failed to accept invitation.';
+      setError(errorMessage);
+      
+      // If contractor is rejected, show specific message and redirect
+      if (err?.response?.status === 403 && errorMessage.includes('rejected')) {
+        toast({
+          title: 'Access Denied',
+          description: 'Your contractor application has been rejected. You cannot access the system.',
+          variant: 'destructive'
+        });
+        // Redirect to home page after a delay
+        setTimeout(() => {
+          navigate('/');
+        }, 3000);
+      }
     } finally {
       setLoading(false);
     }
