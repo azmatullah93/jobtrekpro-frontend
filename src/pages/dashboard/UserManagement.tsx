@@ -567,9 +567,6 @@ export default function UserManagement() {
             </Table>
           </CardContent>
         </Card>
-
-        {/* Contractors Table */}
-       
       </div>
     </div>
   );
