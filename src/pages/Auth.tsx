@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { GoogleLogin } from "@react-oauth/google";
+import { GoogleLogin, googleLogout, useGoogleLogin } from "@react-oauth/google";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -151,6 +151,55 @@ const Auth: React.FC = () => {
     }
   };
 
+  // Custom Google login handler using useGoogleLogin hook
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (credentialResponse) => {
+      if (credentialResponse && credentialResponse.access_token) {
+        setIsLoading(true);
+        try {
+          const { data } = await axios.post(
+            `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
+            { token: credentialResponse.access_token },
+            { headers: { "Content-Type": "application/json" } },
+          );
+
+          if (data.success) {
+            localStorage.setItem("token", data.data.token);
+            localStorage.setItem("user", JSON.stringify(data.data.user));
+            toast({
+              title: "Sign in successful",
+              description: "Welcome back!",
+            });
+            window.location.href = "/dashboard";
+          } else {
+            toast({
+              title: "Sign in failed",
+              description: data.message || "Google sign in failed",
+              variant: "destructive",
+            });
+          }
+        } catch (error) {
+          console.error("Google auth error:", error);
+          toast({
+            title: "Sign in failed",
+            description: "An unexpected error occurred",
+            variant: "destructive",
+          });
+        } finally {
+          setIsLoading(false);
+        }
+      }
+    },
+    onError: () => {
+      toast({
+        title: "Sign in failed",
+        description: "Google sign in failed",
+        variant: "destructive",
+      });
+    },
+    flow: "implicit",
+  });
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -166,9 +215,9 @@ const Auth: React.FC = () => {
       <div className="flex w-full min-h-full">
         {/* Left Side - Form */}
         <div className="flex-1 bg-white">
-          <div className="w-[534px] min-h-[667.7px] mx-auto pt-[116px]">
+          <div className="w-[534px] mb-[115px] mx-auto mt-[116px] ">
             {/* Logo and Welcome Text Container */}
-            <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px]">
+            <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px] ">
               <div className="flex flex-col items-center">
                 <img
                   src="/assets/images/Group.svg"
@@ -181,13 +230,13 @@ const Auth: React.FC = () => {
                   className="h-[16px] w-[83px] mt-2"
                 />
               </div>
-              <div className="w-full">
-                <h2 className="text-black text-[45px] font-bold leading-[1.2] mb-[8px] ">
-                  {isSignUp ? "Signup" : "Welcome back!"}
+              <div className="w-[534px]">
+                <h2 className="text-black text-[45px] font-bold whitespace-nowrap leading-[1.2] mb-[8px]  ">
+                  {isSignUp ? "Regitser Your Business" : "Welcome back!"}
                 </h2>
-                <p className="text-black text-[18px] font-normal">
+                <p className="text-black whitespace-nowrap text-[18px] font-normal">
                   {isSignUp
-                    ? "Create Your Account"
+                    ? "Create your account to manage your team & jobs."
                     : "Please, enter your email & password"}
                 </p>
               </div>
@@ -295,7 +344,7 @@ const Auth: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-[145px] h-[50px] rounded-[10px] text-base font-bold">
+                      className="w-[167px] h-[50px] rounded-[10px] text-base font-bold">
                       {isLoading && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
@@ -328,79 +377,23 @@ const Auth: React.FC = () => {
               </div>
 
               {/* Google Button */}
-              <div className="w-full">
+              <div className="w-[534px] flex flex-col items-center">
+                {/* Custom Google Login Button */}
                 <button
-                  onClick={() => {
-                    const googleButton = document.querySelector(
-                      'div[role="button"][aria-label*="Google"]',
-                    ) as HTMLElement;
-                    if (googleButton) googleButton.click();
-                  }}
-                  className="w-full h-[45px] border border-[#686D76] rounded-[10px] flex items-center justify-center gap-2 bg-white hover:bg-gray-50 transition-colors">
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => googleLogin()}
+                  className="w-full h-[45px] px-[15px] border-[1px] py-[11px] rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-[#686D76] inline-flex justify-center items-center overflow-hidden"
+                  style={{ maxWidth: 534 }}>
                   <img
-                    src="https://www.google.com/favicon.ico"
+                    src="/assets/images/google-logo.svg"
                     alt="Google"
-                    className="w-[20.25px] h-[20.25px]"
+                    className="h-[20.25px] w-[20.25px] mr-[8px]"
                   />
-                  <span className="text-black font-semibold text-base">
-                    {isSignUp ? "Google" : "Google"}
+                  <span className="text-center justify-start text-black text-base font-semibold">
+                    Google
                   </span>
                 </button>
-                <div className="hidden">
-                  <GoogleLogin
-                    text={isSignUp ? "signup_with" : "signin_with"}
-                    onSuccess={async (credentialResponse) => {
-                      if (credentialResponse.credential) {
-                        setIsLoading(true);
-                        try {
-                          const { data } = await axios.post(
-                            `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
-                            { token: credentialResponse.credential },
-                            {
-                              headers: { "Content-Type": "application/json" },
-                            },
-                          );
-
-                          if (data.success) {
-                            localStorage.setItem("token", data.data.token);
-                            localStorage.setItem(
-                              "user",
-                              JSON.stringify(data.data.user),
-                            );
-                            toast({
-                              title: "Sign in successful",
-                              description: "Welcome back!",
-                            });
-                            window.location.href = "/dashboard";
-                          } else {
-                            toast({
-                              title: "Sign in failed",
-                              description:
-                                data.message || "Google sign in failed",
-                              variant: "destructive",
-                            });
-                          }
-                        } catch (error) {
-                          console.error("Google auth error:", error);
-                          toast({
-                            title: "Sign in failed",
-                            description: "An unexpected error occurred",
-                            variant: "destructive",
-                          });
-                        } finally {
-                          setIsLoading(false);
-                        }
-                      }
-                    }}
-                    onError={() => {
-                      toast({
-                        title: "Sign in failed",
-                        description: "Google sign in failed",
-                        variant: "destructive",
-                      });
-                    }}
-                  />
-                </div>
               </div>
             </div>
           </div>
