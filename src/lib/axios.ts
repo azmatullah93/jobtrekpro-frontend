@@ -36,7 +36,8 @@ api.interceptors.response.use(
         requestUrl.includes("/auth/login") ||
         requestUrl.includes("/auth/signup") ||
         requestUrl.includes("/auth/forgot-password") ||
-        requestUrl.includes("/auth/reset-password");
+        requestUrl.includes("/auth/reset-password") ||
+        requestUrl.includes("/auth/profile");
 
       // If we're already on the auth page or this 401 came from an auth route,
       // let the caller handle it so toasts/messages can be shown without reload
@@ -46,10 +47,18 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
-      // Otherwise, treat as session expired and redirect to auth
-      localStorage.removeItem("token");
-      if (typeof window !== "undefined") {
-        window.location.href = "/auth";
+      // Only logout on critical auth failures, not on missing endpoints
+      // Check if this is a critical auth failure (like invalid token)
+      const token = localStorage.getItem("token");
+      if (!token) {
+        // No token, redirect to auth
+        if (typeof window !== "undefined") {
+          window.location.href = "/auth";
+        }
+      } else {
+        // Has token but got 401, might be expired - let the component handle it
+        console.warn("401 response with valid token, letting component handle it");
+        return Promise.reject(error);
       }
     }
     return Promise.reject(error);
