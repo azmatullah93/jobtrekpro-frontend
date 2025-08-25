@@ -105,12 +105,11 @@ const Auth: React.FC = () => {
   const {
     register: registerSignUp,
     handleSubmit: handleSubmitSignUp,
-    formState: { errors: signUpErrors, isValid },
-    reset: resetSignUp,
-  } = useForm<SignUpForm>({
-    defaultValues: { email: "", password: "", confirmPassword: "" },
-    mode: "onChange",
-  });
+    formState: { errors: signUpErrors },
+    watch,
+  } = useForm<SignUpForm>();
+
+  const password = watch("password");
 
   const onSignUp = async (data: SignUpForm) => {
     setIsLoading(true);
@@ -136,7 +135,6 @@ const Auth: React.FC = () => {
           title: "Account created successfully",
           description: "Please verify your email to continue.",
         });
-        resetSignUp();
         navigate("/verify-email", { replace: true });
       }
     } catch (err) {
@@ -150,55 +148,6 @@ const Auth: React.FC = () => {
       setIsLoading(false);
     }
   };
-
-  // Custom Google login handler using useGoogleLogin hook
-  const googleLogin = useGoogleLogin({
-    onSuccess: async (credentialResponse) => {
-      if (credentialResponse && credentialResponse.access_token) {
-        setIsLoading(true);
-        try {
-          const { data } = await axios.post(
-            `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
-            { token: credentialResponse.access_token },
-            { headers: { "Content-Type": "application/json" } },
-          );
-
-          if (data.success) {
-            localStorage.setItem("token", data.data.token);
-            localStorage.setItem("user", JSON.stringify(data.data.user));
-            toast({
-              title: "Sign in successful",
-              description: "Welcome back!",
-            });
-            window.location.href = "/dashboard";
-          } else {
-            toast({
-              title: "Sign in failed",
-              description: data.message || "Google sign in failed",
-              variant: "destructive",
-            });
-          }
-        } catch (error) {
-          console.error("Google auth error:", error);
-          toast({
-            title: "Sign in failed",
-            description: "An unexpected error occurred",
-            variant: "destructive",
-          });
-        } finally {
-          setIsLoading(false);
-        }
-      }
-    },
-    onError: () => {
-      toast({
-        title: "Sign in failed",
-        description: "Google sign in failed",
-        variant: "destructive",
-      });
-    },
-    flow: "implicit",
-  });
 
   if (loading) {
     return (
@@ -232,7 +181,7 @@ const Auth: React.FC = () => {
               </div>
               <div className="w-[534px]">
                 <h2 className="text-black text-[45px] font-bold whitespace-nowrap leading-[1.2] mb-[8px]  ">
-                  {isSignUp ? "Regitser Your Business" : "Welcome back!"}
+                  {isSignUp ? "Register Your Business" : "Welcome back!"}
                 </h2>
                 <p className="text-black whitespace-nowrap text-[18px] font-normal">
                   {isSignUp
@@ -311,21 +260,52 @@ const Auth: React.FC = () => {
                   <Input
                     {...registerSignUp("email")}
                     type="email"
+                    required
                     placeholder="Email Address"
                     className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76]"
                   />
                   <Input
-                    {...registerSignUp("password")}
+                    {...registerSignUp("password", {
+                      required: "Password is required",
+                      minLength: {
+                        value: 8,
+                        message: "Password must be at least 8 characters",
+                      },
+                    })}
                     type="password"
-                    placeholder="Create a password"
-                    className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76]"
+                    required
+                    placeholder="Create a password (min 8 characters)"
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                      signUpErrors.password
+                        ? "border-red-500"
+                        : "border-[#686D76]"
+                    }`}
                   />
+                  {signUpErrors.password && (
+                    <p className="text-red-500 text-sm mt-1">
+                      {signUpErrors.password.message}
+                    </p>
+                  )}
                   <Input
-                    {...registerSignUp("confirmPassword")}
+                    {...registerSignUp("confirmPassword", {
+                      required: "Please confirm your password",
+                      validate: (value) =>
+                        value === password || "Passwords do not match",
+                    })}
                     type="password"
+                    required
                     placeholder="Confirm your password"
-                    className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76]"
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                      signUpErrors.confirmPassword
+                        ? "border-red-500"
+                        : "border-[#686D76]"
+                    }`}
                   />
+                  {signUpErrors.confirmPassword && (
+                    <p className="text-red-500 text-sm mt-1">
+                      {signUpErrors.confirmPassword.message}
+                    </p>
+                  )}
 
                   <div className="mt-[27px] flex items-center gap-2.5">
                     <Checkbox
@@ -378,22 +358,81 @@ const Auth: React.FC = () => {
 
               {/* Google Button */}
               <div className="w-[534px] flex flex-col items-center">
-                {/* Custom Google Login Button */}
                 <button
-                  type="button"
-                  disabled={isLoading}
-                  onClick={() => googleLogin()}
-                  className="w-full h-[45px] px-[15px] border-[1px] py-[11px] rounded-[10px] outline outline-1 outline-offset-[-0.50px] outline-[#686D76] inline-flex justify-center items-center overflow-hidden"
-                  style={{ maxWidth: 534 }}>
+                  onClick={() => {
+                    // This will trigger the Google One Tap UI
+                    const googleLoginButton =
+                      document.querySelector('div[role="button"]');
+                    if (googleLoginButton) {
+                      (googleLoginButton as HTMLElement).click();
+                    }
+                  }}
+                  className="w-full h-[45px] flex items-center justify-center border border-[#686D76] rounded-lg bg-white hover:bg-gray-50 transition-colors">
                   <img
-                    src="/assets/images/google-logo.svg"
+                    src="https://www.google.com/favicon.ico"
                     alt="Google"
-                    className="h-[20.25px] w-[20.25px] mr-[8px]"
+                    className="w-[20.25px] h-[20.25px] mr-[8px]"
                   />
-                  <span className="text-center justify-start text-black text-base font-semibold">
-                    Google
+                  <span className="text-[#000000] text-[18px] font-semibold">
+                    {isSignUp ? "Google" : "Google"}
                   </span>
                 </button>
+                {/* Hidden Google Login Component */}
+                <div className="hidden">
+                  <GoogleLogin
+                    onSuccess={async (credentialResponse) => {
+                      if (credentialResponse.credential) {
+                        setIsLoading(true);
+                        try {
+                          const { data } = await axios.post(
+                            `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
+                            { token: credentialResponse.credential },
+                            { headers: { "Content-Type": "application/json" } },
+                          );
+
+                          if (data.success) {
+                            localStorage.setItem("token", data.data.token);
+                            localStorage.setItem(
+                              "user",
+                              JSON.stringify(data.data.user),
+                            );
+                            toast({
+                              title: "Sign in successful",
+                              description: "Welcome back!",
+                            });
+                            window.location.href = "/dashboard";
+                          } else {
+                            toast({
+                              title: "Sign in failed",
+                              description:
+                                data.message || "Google sign in failed",
+                              variant: "destructive",
+                            });
+                          }
+                        } catch (error) {
+                          console.error("Google auth error:", error);
+                          toast({
+                            title: "Sign in failed",
+                            description: "An unexpected error occurred",
+                            variant: "destructive",
+                          });
+                        } finally {
+                          setIsLoading(false);
+                        }
+                      }
+                    }}
+                    onError={() => {
+                      toast({
+                        title: "Sign in failed",
+                        description: "Google sign in failed",
+                        variant: "destructive",
+                      });
+                    }}
+                    useOneTap
+                    auto_select
+                    cancel_on_tap_outside={false}
+                  />
+                </div>
               </div>
             </div>
           </div>
