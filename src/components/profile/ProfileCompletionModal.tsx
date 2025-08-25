@@ -571,7 +571,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Input
                       id="businessAddress"
                       {...register("businessAddress")}
-                      placeholder="Business Address"
+                      placeholder="Business Address (Optional)"
                       className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
                     />
                     {errors.businessAddress && (
@@ -583,7 +583,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Textarea
                       id="businessDescription"
                       {...register("businessDescription")}
-                      placeholder="Business Description"
+                      placeholder="Business Description (Optional)"
                       className="w-full h-[109px] rounded-[10px] border-[#686D76] border-[1px] py-15px px-55px opacity-50 justify-start text-black text-base font-normal"
                     />
                     {errors.businessDescription && (
@@ -595,7 +595,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Input
                       id="website"
                       {...register("website")}
-                      placeholder="Your Website Url"
+                      placeholder="Your Website Url (Optional)"
                       className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
                     />
                     {errors.website && (
@@ -607,7 +607,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Input
                       id="licenseNumber"
                       {...register("licenseNumber")}
-                      placeholder="License Number"
+                      placeholder="License Number (Optional)"
                       className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
                     />
                     {errors.licenseNumber && (
@@ -619,7 +619,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Input
                       id="taxId"
                       {...register("taxId")}
-                      placeholder="Tax ID/EIN"
+                      placeholder="Tax ID/EIN (Optional)"
                       className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
                     />
                     {errors.taxId && (
