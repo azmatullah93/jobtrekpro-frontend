@@ -35,7 +35,7 @@ export default function UserManagement() {
   // Create admin user object from current logged-in user
   const createCurrentAdminUser = () => {
     if (!currentUser) return null;
-    
+
     return {
       id: currentUser.id,
       name: `${currentUser.firstName} ${currentUser.lastName}`,
@@ -52,7 +52,7 @@ export default function UserManagement() {
     try {
       setAdminUsersLoading(true);
       // Use a safer endpoint that exists
-      const response = await api.get('/auth/profile');
+      const response = await api.get('/profile');
       console.log('Fetch Admin Users Response:', response.data);
 
       if (response.data.success) {
@@ -75,12 +75,12 @@ export default function UserManagement() {
       }
     } catch (error: any) {
       console.error('Error fetching admin users:', error);
-      
+
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
         console.warn('Unauthorized access, but user is authenticated - using current user data');
       }
-      
+
       // If API fails, just show current user
       const currentAdmin = createCurrentAdminUser();
       if (currentAdmin) {
@@ -114,14 +114,14 @@ export default function UserManagement() {
       }
     } catch (error: any) {
       console.error('Error fetching contractors:', error);
-      
+
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
         console.warn('Unauthorized access to contractors endpoint - setting empty array');
       } else if (error.response?.status === 404) {
         console.warn('Contractors endpoint not found - setting empty array');
       }
-      
+
       // Don't show error toast for contractors, just set empty array
       setContractors([]);
     } finally {
@@ -134,7 +134,7 @@ export default function UserManagement() {
     try {
       setVaLoading(true);
       // Try the VA endpoint, but don't fail if it doesn't exist
-      const response = await api.get('/va-assistants/all');
+      const response = await api.get('/va');
       console.log('Fetch VA Assistants Response:', response.data);
 
       if (response.data.success) {
@@ -147,14 +147,14 @@ export default function UserManagement() {
       }
     } catch (error: any) {
       console.error('Error fetching VA Assistants:', error);
-      
+
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
         console.warn('Unauthorized access to VA endpoint - setting empty array');
       } else if (error.response?.status === 404) {
         console.warn('VA endpoint not found - setting empty array');
       }
-      
+
       // Don't show error toast for VA, just set empty array
       setVaAssistants([]);
     } finally {
@@ -172,7 +172,7 @@ export default function UserManagement() {
         mobile_number: newVA.mobile_number,
       };
 
-      const response = await api.post("/va-assistants", vaFormData);
+      const response = await api.post("/va", vaFormData);
 
       if (response.data.success) {
         toast({
@@ -254,14 +254,14 @@ export default function UserManagement() {
   useEffect(() => {
     if (currentUser && currentUser.id) {
       console.log('Current user authenticated, fetching data...');
-      
+
       // Add a small delay to ensure authentication is stable
       const timer = setTimeout(() => {
         fetchAdminUsers();
         fetchContractors();
         fetchVaAssistants();
       }, 100);
-      
+
       return () => clearTimeout(timer);
     } else {
       console.log('No current user, skipping data fetch');
@@ -290,24 +290,24 @@ export default function UserManagement() {
   // Combine all users for the Team Members table in the order: admins first, then contractors, then VA
   const combinedUsers = [
     ...adminUsers.map(user => ({ ...user, isAdmin: true, userType: 'admin' })),
-         ...contractors.map(contractor => ({
-       id: contractor.id,
-       name: `${contractor.first_name} ${contractor.last_name}`,
-       email: contractor.email,
-       role: 'contractor', // Fixed role for contractors
-       status: contractor.status || 'pending', // Use real contractor status
-       lastLogin: 'N/A',
-       avatar: contractor.avatar_url || '/placeholder.svg',
-       isAdmin: false,
-       userType: 'contractor',
-       // Additional contractor fields
-       phone: contractor.phone,
-       location: contractor.home_base_address,
-       specializations: contractor.specializations
-     })),
+    ...contractors.map(contractor => ({
+      id: contractor.id,
+      name: `${contractor.firstName} ${contractor.lastName}`,
+      email: contractor.email,
+      role: 'contractor', // Fixed role for contractors
+      status: contractor.status || 'pending', // Use real contractor status
+      lastLogin: 'N/A',
+      avatar: contractor.avatar_url || '/placeholder.svg',
+      isAdmin: false,
+      userType: 'contractor',
+      // Additional contractor fields
+      phone: contractor.phone,
+      location: contractor.home_base_address,
+      specializations: contractor.specializations
+    })),
     ...vaAssistants.map(va => ({
       id: va.id,
-      name: `${va.first_name} ${va.last_name}`,
+      name: `${va.firstName} ${va.lastName}`,
       email: va.email,
       role: 'va', // Fixed role for VA assistants
       status: va.status || 'active',
@@ -321,6 +321,8 @@ export default function UserManagement() {
     }))
   ];
 
+  console.log(combinedUsers, "COMBINED USERS");
+
   const userStats = {
     total: adminUsers.length + contractors.length + vaAssistants.length,
     active: adminUsers.filter(u => u.status === 'active').length + contractors.filter(c => c.status === 'approved').length + vaAssistants.filter(v => v.status === 'active').length,
@@ -328,6 +330,9 @@ export default function UserManagement() {
     technicians: contractors.length,
     vaAssistants: vaAssistants.length,
   };
+
+
+  console.log(userStats, "userStats");
 
   if (!currentUser) {
     return (
@@ -345,9 +350,9 @@ export default function UserManagement() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">Loading users...</p>
-          <Button 
-            onClick={retryFailedCalls} 
-            variant="outline" 
+          <Button
+            onClick={retryFailedCalls}
+            variant="outline"
             className="mt-4"
           >
             Retry
@@ -548,38 +553,38 @@ export default function UserManagement() {
                           <RoleIcon className="h-4 w-4" />
                           <Badge variant={getRoleBadgeVariant(user.role)}>
                             {user.userType === 'admin' ? (
-                              user.role === 'owner' ? 'Owner' : 
-                              user.role === 'va_admin' ? 'VA Admin' : 'Admin'
+                              user.role === 'owner' ? 'Owner' :
+                                user.role === 'va_admin' ? 'VA Admin' : 'Admin'
                             ) : user.userType === 'contractor' ? (
-                              user.specializations && user.specializations.length > 0 
-                                ? user.specializations[0] 
+                              user.specializations && user.specializations.length > 0
+                                ? user.specializations[0]
                                 : 'Contractor'
                             ) : user.userType === 'va' ? (
                               'VA Assistant'
                             ) : (
-                              user.role === 'owner' ? 'Owner' : 
-                              user.role === 'va_admin' ? 'VA Admin' : 
-                              user.role === 'technician' ? 'Technician' : 'User'
+                              user.role === 'owner' ? 'Owner' :
+                                user.role === 'va_admin' ? 'VA Admin' :
+                                  user.role === 'technician' ? 'Technician' : 'User'
                             )}
                           </Badge>
                         </div>
                       </TableCell>
-                        <TableCell>
-                         <Badge variant={
-                           user.userType === 'contractor' 
-                             ? (user.status === 'approved' ? 'default' : 
-                                user.status === 'rejected' ? 'destructive' : 
+                      <TableCell>
+                        <Badge variant={
+                          user.userType === 'contractor'
+                            ? (user.status === 'approved' ? 'default' :
+                              user.status === 'rejected' ? 'destructive' :
                                 user.status === 'pending' ? 'secondary' : 'outline')
-                             : (user.status === 'active' ? 'default' : 'secondary')
-                         } className="hover-scale">
-                           {user.userType === 'contractor' 
-                             ? (user.status === 'approved' ? 'Approved' : 
-                                user.status === 'rejected' ? 'Rejected' : 
+                            : (user.status === 'active' ? 'default' : 'secondary')
+                        } className="hover-scale">
+                          {user.userType === 'contractor'
+                            ? (user.status === 'approved' ? 'Approved' :
+                              user.status === 'rejected' ? 'Rejected' :
                                 user.status === 'pending' ? 'Pending' : 'Unknown')
-                             : (user.isAdmin ? user.status : 'active')
-                           }
-                         </Badge>
-                       </TableCell>
+                            : (user.isAdmin ? user.status : 'active')
+                          }
+                        </Badge>
+                      </TableCell>
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">

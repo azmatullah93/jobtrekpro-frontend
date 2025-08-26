@@ -888,7 +888,7 @@ const Contractors = () => {
                         <img src={contractor.avatarUrl} alt="avatar" className="h-9 w-9 rounded-full object-cover" />
                       ) : (
                         <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                          {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)}
+                          {/* {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)} */}
                         </div>
                       )}
                       <div>
@@ -930,7 +930,7 @@ const Contractors = () => {
             <div className="space-y-6">
               <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl">
                 <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                  {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                  {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
                 </div>
                 <div className="flex-1 ml-3">
                   <div className="font-semibold text-lg">{selectedContractor.firstName} {selectedContractor.lastName}</div>
@@ -1288,7 +1288,7 @@ const Contractors = () => {
                 <div key={c.id} className="flex items-center justify-between rounded-xl border p-4">
                   <div className="flex items-center gap-4">
                     <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                      {c.firstName.charAt(0)}{c.lastName.charAt(0)}
+                      {/* {c.firstName.charAt(0)}{c.lastName.charAt(0)} */}
                     </div>
                     <div className="grid grid-cols-4 gap-6 text-sm">
                       <div>
@@ -1353,7 +1353,7 @@ const Contractors = () => {
                     <div className={`h-14 w-14 rounded-full text-white flex items-center justify-center text-lg font-bold ${
                       selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                     }`}>
-                      {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                      {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
                     </div>
                   )}
                   <div className="flex items-center gap-2">

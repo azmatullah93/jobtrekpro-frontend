@@ -595,7 +595,7 @@ const Settings = () => {
                             alt="Business Logo"
                           />
                           <AvatarFallback className="bg-primary text-white text-xl">
-                            {formData.business_name?.charAt(0) || "B"}
+                            {/* {formData.business_name?.charAt(0) || "B"} */}
                           </AvatarFallback>
                         </Avatar>
                         {formData.logo_url && (

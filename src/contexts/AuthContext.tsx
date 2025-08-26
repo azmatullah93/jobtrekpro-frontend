@@ -190,6 +190,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           profileStatus: status,
         } = res.data.data;
 
+
         // Merge user and profile data
         const userWithProfile: User = {
           id: userData.id,
@@ -205,6 +206,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           role: profile.role,
           picture: (profile as unknown as { avatar_url?: string | null; picture?: string | null })?.avatar_url || (profile as unknown as { picture?: string | null })?.picture || null,
         };
+
 
         setUser(userWithProfile);
         setProfileStatus(status);

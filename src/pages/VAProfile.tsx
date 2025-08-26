@@ -84,7 +84,7 @@ const VAProfile: React.FC = () => {
               <div className="relative">
                 <Avatar className="w-16 h-16 border">
                   <AvatarImage src={user?.picture || undefined} alt="Profile" />
-                  <AvatarFallback>{(firstName || "U").charAt(0)}</AvatarFallback>
+                  {/* <AvatarFallback>{(firstName || "U").charAt(0)}</AvatarFallback> */}
                 </Avatar>
                 {uploading && (
                   <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center">

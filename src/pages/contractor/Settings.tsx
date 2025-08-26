@@ -206,7 +206,7 @@ const ContractorSettings: React.FC = () => {
                 <Avatar className="w-16 h-16 border">
                   <AvatarImage src={avatarUrl || undefined} alt="Profile" />
                   <AvatarFallback>
-                    {(form.firstName || 'U').charAt(0)}
+                    {/* {(form.firstName || 'U').charAt(0)} */}
                   </AvatarFallback>
                 </Avatar>
                 {uploadingAvatar && (
