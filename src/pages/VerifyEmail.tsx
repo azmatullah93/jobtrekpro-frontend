@@ -31,8 +31,8 @@ const VerifyEmail = () => {
     console.log('🔄 Starting email verification with token:', verificationToken);
     setVerifying(true);
     try {
-      console.log('📤 Sending verification request to /auth/verify-email');
-      const response = await axios.post('/auth/verify-email', {
+      console.log('📤 Sending verification request to /auth/verify');
+      const response = await axios.post('/auth/verify', {
         token: verificationToken
       });
 
