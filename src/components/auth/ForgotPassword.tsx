@@ -38,7 +38,7 @@ const ForgotPassword: React.FC = () => {
     setIsLoading(true);
     const { email } = data;
     try {
-      const response = await axios.post("/auth/forgot-password", { email });
+      const response = await axios.post("/auth/reset-password", { email });
       setSubmittedEmail(email);
       setIsSuccess(true);
       setError(null);
