@@ -52,7 +52,7 @@ const ResetPassword: React.FC = () => {
 
     try {
       // First, reset the password
-      const response = await axios.post("/auth/reset-password", {
+      const response = await axios.post("/auth/new-password", {
         token,
         newPassword,
       });

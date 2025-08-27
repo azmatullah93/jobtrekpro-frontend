@@ -45,7 +45,7 @@ export default function VASetup() {
       setIsValidating(true);
       
       // Call backend to validate token and get VA info
-      const response = await api.get(`/va-assistants/validate-invitation?token=${token}`);
+      const response = await api.get(`/va/validate-invitation?token=${token}`);
       
       if (response.data.success) {
         setTokenValid(true);
