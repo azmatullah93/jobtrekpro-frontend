@@ -31,6 +31,10 @@ export default function UserManagement() {
   });
 
   const [isOpen, setIsOpen] = useState(false);
+  const [editingVA, setEditingVA] = useState(null);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [deletingVA, setDeletingVA] = useState(null);
 
   // Create admin user object from current logged-in user
   const createCurrentAdminUser = () => {
@@ -224,6 +228,99 @@ export default function UserManagement() {
     setUsers(users.filter(user => user.id !== userId));
   };
 
+  // Handle VA Assistant deletion confirmation
+  const handleDeleteVAClick = (va: any) => {
+    setDeletingVA(va);
+    setIsDeleteOpen(true);
+  };
+
+  // Handle VA Assistant deletion
+  const handleDeleteVA = async () => {
+    if (!deletingVA) return;
+    
+    try {
+      const response = await api.delete(`/va/${deletingVA.id}/delete`);
+
+      if (response.data.success) {
+        toast({
+          title: "Success",
+          description: "VA Assistant deleted successfully!",
+        });
+
+        // Reset state and close modal
+        setDeletingVA(null);
+        setIsDeleteOpen(false);
+
+        // Refresh VA Assistants list
+        fetchVaAssistants();
+      } else {
+        toast({
+          title: "Error",
+          description: response.data.message || "Failed to delete VA Assistant",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting VA Assistant:', error);
+      toast({
+        title: "Error",
+        description: "Failed to delete VA Assistant",
+        variant: "destructive"
+      });
+    }
+  };
+
+  // Handle VA Assistant editing
+  const handleEditVA = (va: any) => {
+    setEditingVA({
+      id: va.id,
+      first_name: va.firstName || va.first_name,
+      last_name: va.lastName || va.last_name,
+      email: va.email,
+      mobile_number: va.mobileNumber || va.mobile_number
+    });
+    setIsEditOpen(true);
+  };
+
+  // Handle VA Assistant update
+  const handleUpdateVA = async () => {
+    try {
+      const response = await api.put(`/va/${editingVA.id}/edit`, {
+        first_name: editingVA.first_name,
+        last_name: editingVA.last_name,
+        email: editingVA.email,
+        mobile_number: editingVA.mobile_number
+      });
+
+      if (response.data.success) {
+        toast({
+          title: "Success",
+          description: "VA Assistant updated successfully!",
+        });
+
+        // Reset form and close modal
+        setEditingVA(null);
+        setIsEditOpen(false);
+
+        // Refresh VA Assistants list
+        fetchVaAssistants();
+      } else {
+        toast({
+          title: "Error",
+          description: response.data.message || "Failed to update VA Assistant",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error updating VA Assistant:', error);
+      toast({
+        title: "Error",
+        description: "Failed to update VA Assistant",
+        variant: "destructive"
+      });
+    }
+  };
+
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'owner':
@@ -307,17 +404,19 @@ export default function UserManagement() {
     })),
     ...vaAssistants.map(va => ({
       id: va.id,
-      name: `${va.firstName} ${va.lastName}`,
+      name: `${va.firstName || va.first_name} ${va.lastName || va.last_name}`,
       email: va.email,
       role: 'va', // Fixed role for VA assistants
       status: va.status || 'active',
-      lastLogin: va.last_login_at ? new Date(va.last_login_at).toLocaleDateString() : 'N/A',
-      avatar: va.avatar_url || '/placeholder.svg',
+      lastLogin: va.lastLoginAt || va.last_login_at ? new Date(va.lastLoginAt || va.last_login_at).toLocaleDateString() : 'N/A',
+      avatar: va.avatarUrl || va.avatar_url || '/placeholder.svg',
       isAdmin: false,
       userType: 'va',
-      // Additional VA fields
-      mobile_number: va.mobile_number,
-      created_at: va.created_at
+      // Additional VA fields for editing
+      firstName: va.firstName || va.first_name,
+      lastName: va.lastName || va.last_name,
+      mobileNumber: va.mobileNumber || va.mobile_number,
+      created_at: va.createdAt || va.created_at
     }))
   ];
 
@@ -432,6 +531,107 @@ export default function UserManagement() {
                 <Button onClick={handleCreateVA} className="w-full">
                   Add VA Assistant
                 </Button>
+              </DialogContent>
+            </Dialog>
+
+            {/* Edit VA Assistant Modal */}
+            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Edit VA Assistant</DialogTitle>
+                </DialogHeader>
+                {editingVA && (
+                  <div className="grid gap-4 py-4">
+                    <div className="grid gap-2">
+                      <Label htmlFor="edit_va_first_name">First Name</Label>
+                      <Input
+                        id="edit_va_first_name"
+                        value={editingVA.first_name}
+                        onChange={(e) => setEditingVA({ ...editingVA, first_name: e.target.value })}
+                        placeholder="Enter first name"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="edit_va_last_name">Last Name</Label>
+                      <Input
+                        id="edit_va_last_name"
+                        value={editingVA.last_name}
+                        onChange={(e) => setEditingVA({ ...editingVA, last_name: e.target.value })}
+                        placeholder="Enter last name"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="edit_va_email">Email</Label>
+                      <Input
+                        id="edit_va_email"
+                        type="email"
+                        value={editingVA.email}
+                        onChange={(e) => setEditingVA({ ...editingVA, email: e.target.value })}
+                        placeholder="Enter email address"
+                      />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="edit_va_mobile">Mobile Number</Label>
+                      <Input
+                        id="edit_va_mobile"
+                        value={editingVA.mobile_number}
+                        onChange={(e) => setEditingVA({ ...editingVA, mobile_number: e.target.value })}
+                        placeholder="Enter mobile number"
+                      />
+                    </div>
+                    
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <Button onClick={handleUpdateVA} className="flex-1">
+                    Update VA Assistant
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      setIsEditOpen(false);
+                      setEditingVA(null);
+                    }}
+                    className="flex-1"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* Delete VA Assistant Confirmation Modal */}
+            <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Delete VA Assistant</DialogTitle>
+                </DialogHeader>
+                {deletingVA && (
+                  <div className="py-4">
+                    <p className="text-muted-foreground mb-4">
+                      Are you sure you want to delete <strong>{deletingVA.name}</strong>? This action cannot be undone.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button 
+                        onClick={handleDeleteVA} 
+                        variant="destructive"
+                        className="flex-1"
+                      >
+                        Delete VA Assistant
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        onClick={() => {
+                          setIsDeleteOpen(false);
+                          setDeletingVA(null);
+                        }}
+                        className="flex-1"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </DialogContent>
             </Dialog>
           </div>
@@ -588,20 +788,46 @@ export default function UserManagement() {
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">
-                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                            <Shield className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteUser(user.id)}
-                            className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          {user.userType === 'va' ? (
+                            <>
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                onClick={() => handleEditVA(user)}
+                                className="hover-scale h-8 w-8 p-0"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
+                                <Shield className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteVAClick(user)}
+                                className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
+                                <Shield className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteUser(user.id)}
+                                className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
