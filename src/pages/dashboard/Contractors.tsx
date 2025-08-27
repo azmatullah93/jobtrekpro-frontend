@@ -51,6 +51,8 @@ interface ContractorProfile {
   onboardingCompleted: boolean;
   createdAt: string;
   lastActive: string;
+  creatorName?: string;
+  creatorEmail?: string;
 }
 
 
@@ -126,6 +128,8 @@ const Contractors = () => {
         created_at?: string;
         updated_at?: string;
         avatar_url?: string | null;
+        creator_name?: string | null;
+        creator_email?: string | null;
       }) => ({
         id: contractor.id,
         firstName: contractor.first_name,
@@ -153,7 +157,9 @@ const Contractors = () => {
         createdAt: contractor.created_at?.split('T')[0] || '',
         lastActive: contractor.updated_at?.split('T')[0] || '',
         // pass through avatar for cards/details
-        avatarUrl: contractor.avatar_url || undefined
+        avatarUrl: contractor.avatar_url || undefined,
+        creatorName: contractor.creator_name || 'Unknown',
+        creatorEmail: contractor.creator_email || null
       }));
       console.log('🔄 Transformed contractors:', transformedData);
       setContractors(transformedData);
@@ -868,8 +874,13 @@ const Contractors = () => {
             ) : displayedContractors.length === 0 ? (
               <div className="text-center py-8">
                 <Users className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-2 text-sm font-semibold text-foreground">No contractors</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Get started by adding your first contractor.</p>
+                <h3 className="mt-2 text-sm font-semibold text-foreground">No contractors available</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {contractors.length === 0 
+                    ? "Get started by adding your first contractor."
+                    : "No contractors match your current access level or filters."
+                  }
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -896,10 +907,14 @@ const Contractors = () => {
                         <div className="text-xs text-muted-foreground">{contractor.email}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                       <DollarSign className="h-4 w-4" />
                       <div className="font-semibold text-foreground">${contractor.hourlyRate}</div>
                       <span>Per Hour</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+                      <Users className="h-4 w-4" />
+                      <span>Added by: <span className="font-medium text-foreground">{contractor.creatorName}</span></span>
                     </div>
                     <div className="flex gap-3">
                       <Button variant="outline" size="sm" onClick={() => openContractorDetails(contractor)}>View Details</Button>
@@ -974,6 +989,21 @@ const Contractors = () => {
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Address</div>
                   <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {selectedContractor.homeBaseAddress || 'Not provided'}</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Added By</div>
+                  <div className="flex items-center gap-2"><Users className="h-4 w-4" /> {selectedContractor.creatorName}</div>
+                </div>
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Creator Email</div>
+                  <div className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedContractor.creatorEmail || 'Not available'}</div>
+                </div>
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Date Added</div>
+                  <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {selectedContractor.createdAt}</div>
                 </div>
               </div>
 
@@ -1256,7 +1286,9 @@ const Contractors = () => {
                       onboardingCompleted: true,
                       createdAt: u.created_at?.split('T')[0] || '',
                       lastActive: u.updated_at?.split('T')[0] || '',
-                      avatarUrl: undefined
+                      avatarUrl: undefined,
+                      creatorName: selectedContractor.creatorName,
+                      creatorEmail: selectedContractor.creatorEmail
                     };
                     setContractors((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
                     setSelectedContractor(updated);
@@ -1282,7 +1314,12 @@ const Contractors = () => {
           </DialogHeader>
           <div className="space-y-4 max-h-[70vh] overflow-y-auto">
             {pendingContractors.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">No contractor applications found</div>
+              <div className="text-center py-8 text-muted-foreground">
+                {contractors.length === 0 
+                  ? "No contractor applications found"
+                  : "No pending contractor applications available for your access level"
+                }
+              </div>
             ) : (
               pendingContractors.map((c) => (
                 <div key={c.id} className="flex items-center justify-between rounded-xl border p-4">
@@ -1290,7 +1327,7 @@ const Contractors = () => {
                     <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                       {/* {c.firstName.charAt(0)}{c.lastName.charAt(0)} */}
                     </div>
-                    <div className="grid grid-cols-4 gap-6 text-sm">
+                    <div className="grid grid-cols-5 gap-6 text-sm">
                       <div>
                         <div className="text-xs text-muted-foreground">Name</div>
                         <div className="font-medium">{c.firstName} {c.lastName}</div>
@@ -1298,6 +1335,10 @@ const Contractors = () => {
                       <div>
                         <div className="text-xs text-muted-foreground">Service Type</div>
                         <div className="font-medium">{c.specializations?.[0] || '—'}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-muted-foreground">Added By</div>
+                        <div className="font-medium">{c.creatorName || '—'}</div>
                       </div>
                       <div>
                         <div className="text-xs text-muted-foreground">Application Date</div>
@@ -1399,10 +1440,10 @@ const Contractors = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Pay Rate</div>
+                    <div className="text-xs text-muted-foreground mb-1">Added By</div>
                     <div className="flex items-center gap-2 font-medium">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">👥</span>
-                      {selectedContractor.hourlyRate ? `$${selectedContractor.hourlyRate}/hr` : '—'}
+                      {selectedContractor.creatorName || 'Unknown'}
                     </div>
                   </div>
                   <div>

@@ -61,7 +61,6 @@ interface UserProfile {
   role: string;
   website: string;
   phone: string;
-  mobile_number: string;
 }
 
 const Settings = () => {
@@ -84,7 +83,7 @@ const Settings = () => {
     first_name: "",
     last_name: "",
     business_phone: "",
-    mobile_number: "",
+    phone: "",
     website: "",
     // Business Information
     business_name: "",
@@ -172,7 +171,7 @@ const Settings = () => {
             full_name: data.full_name || "",
             first_name: data.first_name || "",
             last_name: data.last_name || "",
-            mobile_number: data.mobile_number || "",
+            phone: data.mobile_number || "",
             business_phone: "",
             business_name: "",
             business_address: "",
@@ -191,7 +190,7 @@ const Settings = () => {
             full_name: data.full_name || "",
             first_name: data.first_name || "",
             last_name: data.last_name || "",
-            mobile_number: data.mobile_number || "",
+            phone: data.phone || data.mobile_number || "",
             business_phone: data.business_phone || "",
             business_name: data.business_name || "",
             business_address: data.business_address || "",
@@ -421,7 +420,7 @@ const Settings = () => {
           first_name: formData.first_name,
           last_name: formData.last_name,
           full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-          mobile_number: formData.mobile_number,
+                      phone: formData.phone,
         }
         : {
           ...formData,
@@ -863,32 +862,7 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {!isVA && (
-                  <div className="flex justify-end">
-                    <Button
-                      variant="destructive"
-                      onClick={async () => {
-                        if (!confirm("Are you sure you want to delete your profile and account? This action cannot be undone.")) return;
-                        try {
-                          if (isVA) {
-                            toast({ title: "Info", description: "VA users cannot delete their profiles" });
-                            return;
-                          }
-                          await api.delete("/profile");
-                          toast({ title: "Profile deleted", description: "Your profile and account have been removed." });
-                          // Clear local state and redirect
-                          localStorage.removeItem("user");
-                          localStorage.removeItem("token");
-                          window.location.href = "/auth";
-                        } catch (err) {
-                          toast({ title: "Delete failed", description: "Could not delete profile.", variant: "destructive" });
-                        }
-                      }}
-                    >
-                      Delete Profile
-                    </Button>
-                  </div>
-                )}
+                {/* Delete Profile button moved to Security tab (AccountDeletionSection) */}
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base font-semibold">Personal Avatar</Label>
@@ -984,16 +958,16 @@ const Settings = () => {
                   {/* Removed generic phone; using mobile_number instead */}
 
                   <div className="space-y-2">
-                    <Label htmlFor="mobile_number">Personal Phone (Mobile)</Label>
+                    <Label htmlFor="phone">Personal Phone (Mobile)</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
-                        id="mobile_number"
-                        value={formData.mobile_number}
+                        id="phone"
+                        value={formData.phone}
                         onChange={(e) =>
                           setFormData({
                             ...formData,
-                            mobile_number: e.target.value,
+                            phone: e.target.value,
                           })
                         }
                         placeholder="(555) 987-6543"

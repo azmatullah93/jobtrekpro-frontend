@@ -84,6 +84,7 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
             businessName: user?.businessName,
             company_size: user?.companySize,
             website: user?.website,
+            phone: user?.phone,
           }}
         />
       </>

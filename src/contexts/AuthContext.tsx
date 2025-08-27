@@ -31,6 +31,7 @@ interface AuthContextType {
   signIn: (
     email: string,
     password: string,
+    remember?: boolean
   ) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
@@ -46,8 +47,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Synchronously read auth state to enable instant redirects in new tabs
   let initialUser: User | null = null;
   try {
-    const raw = localStorage.getItem("user");
-    const token = localStorage.getItem("token");
+    const raw = localStorage.getItem("user") || sessionStorage.getItem("user");
+    const token = localStorage.getItem("token") || sessionStorage.getItem("token");
     if (raw && raw !== "null" && raw !== "undefined" && token) {
       const parsed = JSON.parse(raw);
       if (parsed?.emailVerified) {
@@ -58,6 +59,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // If parsing fails, clear invalid storage
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+    sessionStorage.removeItem("token");
   }
 
   const [user, setUser] = useState<User | null>(initialUser);
@@ -69,8 +72,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Best-effort validation of stored state (does not block initial render)
   useEffect(() => {
     try {
-      const raw = localStorage.getItem("user");
-      const token = localStorage.getItem("token");
+      const raw = localStorage.getItem("user") || sessionStorage.getItem("user");
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!raw || !token) {
         setUser(null);
         return;
@@ -90,7 +93,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }, [user]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = async (email: string, password: string, remember: boolean = true) => {
     try {
       const res = await axios.post("/auth/login", { email, password });
       const userData = res.data.data.user;
@@ -108,10 +111,15 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       // User is verified, store both user and token (include role if available)
       const userWithRole = { ...userData, role: profile?.role, picture: (profile as any)?.avatar_url || (profile as any)?.picture || null } as User;
-      localStorage.setItem("user", JSON.stringify(userWithRole));
-      localStorage.setItem("token", accessToken);
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem("user", JSON.stringify(userWithRole));
+      storage.setItem("token", accessToken);
+      // Clear the other storage to avoid confusion
+      const other = remember ? sessionStorage : localStorage;
+      other.removeItem("user");
+      other.removeItem("token");
 
-      // Set user state AFTER storing in localStorage to ensure consistency
+      // Set user state AFTER storing to ensure consistency
       setUser(userWithRole);
 
       return { error: null };
@@ -174,7 +182,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const fetchUserProfile = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (!token) return;
 
       const res = await axios.get("/auth/me", {
@@ -246,7 +254,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const signOut = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token");
       if (token) {
         // Include auth header for logout request
         await axios.post(
@@ -268,6 +276,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setProfileStatus(null);
       localStorage.removeItem("user");
       localStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("token");
     }
   };
 
@@ -277,7 +287,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         user,
         profileStatus,
         loading,
-        isAuthenticated: !!(user && localStorage.getItem("token")),
+        isAuthenticated: !!(user && (localStorage.getItem("token") || sessionStorage.getItem("token"))),
         signIn,
         signUp,
         signOut,

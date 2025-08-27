@@ -20,33 +20,24 @@ const AccountDeletionSection = () => {
 
     setSubmitting(true);
     try {
-      // Schedule deletion 30 days from now (grace period)
-      const scheduledDate = new Date();
-      scheduledDate.setDate(scheduledDate.getDate() + 30);
-
-      const { error } = await supabase
-        .from('account_deletion_requests')
-        .insert({
-          user_id: user.id,
-          reason: reason || null,
-          status: 'pending',
-          scheduled_deletion_date: scheduledDate.toISOString()
-        });
-
-      if (error) throw error;
+      // Call backend to delete profile and account immediately
+      await api.delete('/profile');
 
       toast({
-        title: "Account deletion scheduled",
-        description: "Your account will be deleted in 30 days. You can cancel this request anytime before then.",
+        title: "Profile deleted",
+        description: "Your profile and account have been removed.",
       });
 
-      // Sign out the user
+      // Sign out and clear local state
       await signOut();
+      if (typeof window !== 'undefined') {
+        window.location.href = '/auth';
+      }
     } catch (error) {
-      console.error('Error scheduling account deletion:', error);
+      console.error('Error deleting account:', error);
       toast({
         title: "Error",
-        description: "Failed to schedule account deletion. Please try again.",
+        description: "Failed to delete account. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -124,7 +115,6 @@ const AccountDeletionSection = () => {
               </AlertDialogTitle>
               <AlertDialogDescription className="space-y-2">
                 <p>This action cannot be undone. This will permanently delete your account and remove all your data from our servers.</p>
-                <p className="font-medium">Your account will be scheduled for deletion in 30 days. You can cancel this request anytime before the deletion date.</p>
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

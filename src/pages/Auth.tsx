@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 type SignInForm = {
   email: string;
   password: string;
+  remember?: boolean;
 };
 
 type SignUpForm = {
@@ -46,14 +47,14 @@ const Auth: React.FC = () => {
     formState: { errors: signInErrors },
     reset: resetSignIn,
     setError: setSignInError,
-  } = useForm<SignInForm>({ defaultValues: { email: "", password: "" } });
+  } = useForm<SignInForm>({ defaultValues: { email: "", password: "", remember: true } });
 
   const onSignIn = async (data: SignInForm) => {
     setIsLoading(true);
-    const { email, password } = data;
+    const { email, password, remember } = data;
 
     try {
-      const { error } = await signIn(email, password);
+      const { error } = await signIn(email, password, remember ?? true);
       if (error) {
         const message = typeof error === "string" ? error : "Sign in failed";
         // Map specific errors to inline field messages for clarity
@@ -216,6 +217,7 @@ const Auth: React.FC = () => {
                       <Checkbox
                         id="remember"
                         className="rounded-[4px] border-2"
+                        {...registerSignIn('remember')}
                       />
                       <label
                         htmlFor="remember"

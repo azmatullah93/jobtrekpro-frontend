@@ -30,6 +30,7 @@ interface ProfileCompletionData {
   licenseNumber?: string;
   taxId?: string;
   logoUrl?: string;
+  phone?: string;
   // Payment fields (dummy data)
   cardNumber?: string;
   expiration?: string;
@@ -47,6 +48,7 @@ interface ProfileCompletionModalProps {
     businessName?: string;
     company_size?: string;
     website?: string;
+    phone?: string;
     [key: string]: unknown;
   };
 }
@@ -122,6 +124,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       businessName: (currentProfile?.businessName as string) || "",
       companySize: (currentProfile?.company_size as string) || undefined,
       website: (currentProfile?.website as string) || "",
+      phone: (currentProfile?.phone as string) || "",
       industry: (currentProfile?.industry as string) || undefined,
       country: "",
     },
@@ -178,6 +181,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           business_name: data.businessName,
           company_size: data.companySize,
           website: emptyToNull(data.website),
+          phone: emptyToNull(data.phone),
           business_address: emptyToNull(data.businessAddress),
           business_email: emptyToNull(data.businessEmail),
           business_phone: emptyToNull(data.businessPhone),
@@ -701,7 +705,16 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </p>
                     )}
 
-                    {/* Phone removed per requirements */}
+                    <Input
+                      {...register("phone")}
+                      placeholder="Phone Number (Optional)"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                    />
+                    {errors.phone && (
+                      <p className="text-sm text-red-500">
+                        {errors.phone.message}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
