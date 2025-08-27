@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import api from "@/lib/axios";
-import { Crown, Edit, Settings, Shield, Trash2, UserCheck, Users } from "lucide-react";
+import { Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function UserManagement() {
@@ -35,6 +35,8 @@ export default function UserManagement() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deletingVA, setDeletingVA] = useState(null);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
 
   // Create admin user object from current logged-in user
   const createCurrentAdminUser = () => {
@@ -247,9 +249,11 @@ export default function UserManagement() {
           description: "VA Assistant deleted successfully!",
         });
 
-        // Reset state and close modal
+        // Reset state and close modals
         setDeletingVA(null);
         setIsDeleteOpen(false);
+        setIsDetailsOpen(false); // Close the details modal
+        setSelectedUser(null); // Clear selected user
 
         // Refresh VA Assistants list
         fetchVaAssistants();
@@ -268,6 +272,12 @@ export default function UserManagement() {
         variant: "destructive"
       });
     }
+  };
+
+  // Open user details modal
+  const openUserDetails = (user) => {
+    setSelectedUser(user);
+    setIsDetailsOpen(true);
   };
 
   // Handle VA Assistant editing
@@ -677,17 +687,17 @@ export default function UserManagement() {
             </CardContent>
           </Card>
 
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Technicians</CardTitle>
-              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
-                <Settings className="h-4 w-4 text-orange-600" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">{userStats.technicians}</div>
-            </CardContent>
-          </Card>
+                     <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+               <CardTitle className="text-sm font-medium text-muted-foreground">Contractors</CardTitle>
+               <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
+                 <Settings className="h-4 w-4 text-orange-600" />
+               </div>
+             </CardHeader>
+             <CardContent>
+               <div className="text-2xl font-bold text-orange-600">{userStats.technicians}</div>
+             </CardContent>
+           </Card>
 
           <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
@@ -755,11 +765,9 @@ export default function UserManagement() {
                             {user.userType === 'admin' ? (
                               user.role === 'owner' ? 'Owner' :
                                 user.role === 'va_admin' ? 'VA Admin' : 'Admin'
-                            ) : user.userType === 'contractor' ? (
-                              user.specializations && user.specializations.length > 0
-                                ? user.specializations[0]
-                                : 'Contractor'
-                            ) : user.userType === 'va' ? (
+                                                         ) : user.userType === 'contractor' ? (
+                               'Contractor'
+                             ) : user.userType === 'va' ? (
                               'VA Assistant'
                             ) : (
                               user.role === 'owner' ? 'Owner' :
@@ -788,46 +796,15 @@ export default function UserManagement() {
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">
-                          {user.userType === 'va' ? (
-                            <>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                onClick={() => handleEditVA(user)}
-                                className="hover-scale h-8 w-8 p-0"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                                <Shield className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteVAClick(user)}
-                                className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
-                          ) : (
-                            <>
-                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button variant="ghost" size="sm" className="hover-scale h-8 w-8 p-0">
-                                <Shield className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteUser(user.id)}
-                                className="hover-scale hover:bg-destructive/10 hover:text-destructive h-8 w-8 p-0"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </>
-                          )}
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            onClick={() => openUserDetails(user)}
+                            className="hover-scale"
+                          >
+                            View Details
+                          </Button>
+                         
                         </div>
                       </TableCell>
                     </TableRow>
@@ -838,6 +815,113 @@ export default function UserManagement() {
           </CardContent>
         </Card>
       </div>
+
+      {/* User Details Modal */}
+      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+          {selectedUser && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-12 w-12">
+                    <AvatarImage src={selectedUser.avatar} alt={selectedUser.name} />
+                    <AvatarFallback className="bg-gradient-primary text-white text-lg font-bold">
+                      {selectedUser.name.split(' ').map(n => n[0]).join('')}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="font-semibold text-lg">{selectedUser.name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {selectedUser.userType === 'admin' ? 'Administrator' :
+                       selectedUser.userType === 'contractor' ? 'Contractor' :
+                       selectedUser.userType === 'va' ? 'VA Assistant' : 'User'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {selectedUser.userType === 'va' && (
+                    <>
+                      <Button variant="outline" size="sm" onClick={() => handleEditVA(selectedUser)}>
+                        Edit
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => handleDeleteVAClick(selectedUser)}>
+                        Delete
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Email</div>
+                  <div className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedUser.email}</div>
+                </div>
+                {selectedUser.phone && (
+                  <div className="p-4 rounded-xl border">
+                    <div className="text-xs text-muted-foreground mb-1">Phone Number</div>
+                    <div className="flex items-center gap-2"><Phone className="h-4 w-4" /> {selectedUser.phone}</div>
+                  </div>
+                )}
+                {selectedUser.location && (
+                  <div className="p-4 rounded-xl border">
+                    <div className="text-xs text-muted-foreground mb-1">Location</div>
+                    <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {selectedUser.location}</div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                 <div className="p-4 rounded-xl border">
+                   <div className="text-xs text-muted-foreground mb-1">Role</div>
+                   <div className="flex items-center gap-2">
+                     {selectedUser.userType === 'admin' ? (
+                       <Badge variant="destructive">
+                         {selectedUser.role === 'owner' ? 'Owner' : 'VA Admin'}
+                       </Badge>
+                     ) : selectedUser.userType === 'contractor' ? (
+                       <Badge variant="secondary">
+                         {selectedUser.specializations && selectedUser.specializations.length > 0
+                           ? selectedUser.specializations[0]
+                           : 'Contractor'}
+                       </Badge>
+                     ) : (
+                       <Badge variant="default">VA Assistant</Badge>
+                     )}
+                   </div>
+                 </div>
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Status</div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={
+                      selectedUser.userType === 'contractor'
+                        ? (selectedUser.status === 'approved' ? 'default' :
+                          selectedUser.status === 'rejected' ? 'destructive' :
+                          selectedUser.status === 'pending' ? 'secondary' : 'outline')
+                        : (selectedUser.status === 'active' ? 'default' : 'secondary')
+                    }>
+                      {selectedUser.userType === 'contractor'
+                        ? (selectedUser.status === 'approved' ? 'Approved' :
+                          selectedUser.status === 'rejected' ? 'Rejected' :
+                          selectedUser.status === 'pending' ? 'Pending' : 'Unknown')
+                        : (selectedUser.status || 'Active')
+                      }
+                    </Badge>
+                  </div>
+                </div>
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Last Login</div>
+                  <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {selectedUser.lastLogin}</div>
+                </div>
+              </div>
+
+              
+
+              
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
