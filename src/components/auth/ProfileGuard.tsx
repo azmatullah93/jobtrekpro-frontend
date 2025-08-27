@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import ProfileCompletionModal from '@/components/profile/ProfileCompletionModal';
@@ -27,15 +28,12 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
   }, [user?.id, user?.emailVerified]); // Only depend on user ID and email verification status
 
   useEffect(() => {
-      // Skip onboarding for VA users and admin users; otherwise enforce completion
-  if (user?.role === 'va_admin' || user?.role === 'admin') {
-    console.log("🔍 ProfileGuard: Skipping profile completion for", user?.role);
-    setShowProfileCompletion(false);
-    return;
-  }
+    // Enforce onboarding for all roles when profile is incomplete
     if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
-      console.log("🔍 ProfileGuard: Profile incomplete, showing completion modal");
+      console.log("🔍 ProfileGuard: Profile incomplete, showing completion modal for role:", user?.role);
       setShowProfileCompletion(true);
+    } else {
+      setShowProfileCompletion(false);
     }
   }, [profileStatus, user]);
 
@@ -56,12 +54,10 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
     );
   }
 
-  // If profile is incomplete, show modal and block access (skip for VA and admin users)
-  if (user?.role !== 'va_admin' && user?.role !== 'admin' && profileStatus && !profileStatus.isComplete && user?.emailVerified) {
+  // If profile is incomplete, show modal and block access for any role
+  if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
     console.log("🔍 ProfileGuard Debug:", {
       userRole: user?.role,
-      isVA: user?.role === 'va_admin',
-      isAdmin: user?.role === 'admin',
       profileStatus,
       isComplete: profileStatus?.isComplete,
       emailVerified: user?.emailVerified,
@@ -82,13 +78,23 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
           open={showProfileCompletion}
           onComplete={handleProfileCompletion}
           missingFields={profileStatus.missingFields || []}
-          currentProfile={user}
+          currentProfile={{
+            firstName: user?.firstName,
+            lastName: user?.lastName,
+            businessName: user?.businessName,
+            company_size: user?.companySize,
+            website: user?.website,
+          }}
         />
       </>
     );
   }
 
   // Profile is complete, render protected content
+  // If user just completed onboarding, redirect to dashboard index
+  if (user?.emailVerified && profileStatus?.isComplete) {
+    return <>{children}</>;
+  }
   return <>{children}</>;
 };
 

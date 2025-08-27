@@ -30,7 +30,6 @@ interface ProfileCompletionData {
   licenseNumber?: string;
   taxId?: string;
   logoUrl?: string;
-  mobileNumber?: string;
   // Payment fields (dummy data)
   cardNumber?: string;
   expiration?: string;
@@ -100,6 +99,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
+  const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const steps = [
     "Business Information",
     "Personal Information",
@@ -122,7 +123,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       companySize: (currentProfile?.company_size as string) || undefined,
       website: (currentProfile?.website as string) || "",
       industry: (currentProfile?.industry as string) || undefined,
-      mobileNumber: "",
       country: "",
     },
   });
@@ -147,6 +147,28 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
         return value === "" ? null : value || null;
       };
 
+      // Upload any selected images now (deferred until save)
+      if (pendingLogoFile) {
+        const logoForm = new FormData();
+        logoForm.append("logo", pendingLogoFile);
+        await axios.post("/profile/upload-logo", logoForm, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        });
+      }
+      if (pendingAvatarFile) {
+        const avatarForm = new FormData();
+        avatarForm.append("avatar", pendingAvatarFile);
+        await axios.post("/profile/upload-avatar", avatarForm, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        });
+      }
+
       const response = await axios.put(
         "/profile/",
         {
@@ -163,7 +185,6 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           industry: data.industry,
           license_number: emptyToNull(data.licenseNumber),
           tax_id: emptyToNull(data.taxId),
-          mobile_number: emptyToNull(data.mobileNumber),
         },
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -176,6 +197,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           description: "Your profile has been completed successfully!",
           variant: "default",
         });
+        setPendingLogoFile(null);
+        setPendingAvatarFile(null);
         onComplete();
       }
     } catch (error: unknown) {
@@ -224,39 +247,17 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      setIsUploadingLogo(true);
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("No authentication token found");
-      const formData = new FormData();
-      formData.append("logo", file);
-      await axios.post("/profile/upload-logo", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
-      });
       const reader = new FileReader();
       reader.onloadend = () => setBusinessLogoPreview(reader.result as string);
       reader.readAsDataURL(file);
-      toast({
-        title: "Logo uploaded",
-        description: "Business logo updated successfully.",
-      });
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      toast({
-        title: "Upload failed",
-        description:
-          axiosErr?.response?.data?.message || "Failed to upload logo",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingLogo(false);
-    }
+      setPendingLogoFile(file);
+      // toast({ title: "Logo selected" });
+    } catch (_) {}
   };
 
   const handleRemoveBusinessLogo = () => {
     setBusinessLogoPreview(null);
+    setPendingLogoFile(null);
     const fileInput = document.getElementById(
       "business-logo-upload",
     ) as HTMLInputElement;
@@ -267,39 +268,17 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      setIsUploadingAvatar(true);
-      const token = localStorage.getItem("token");
-      if (!token) throw new Error("No authentication token found");
-      const formData = new FormData();
-      formData.append("avatar", file);
-      await axios.post("/profile/upload-avatar", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "multipart/form-data",
-        },
-      });
       const reader = new FileReader();
       reader.onloadend = () => setAvatarPreview(reader.result as string);
       reader.readAsDataURL(file);
-      toast({
-        title: "Avatar uploaded",
-        description: "Personal photo updated successfully.",
-      });
-    } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string } } };
-      toast({
-        title: "Upload failed",
-        description:
-          axiosErr?.response?.data?.message || "Failed to upload avatar",
-        variant: "destructive",
-      });
-    } finally {
-      setIsUploadingAvatar(false);
-    }
+      setPendingAvatarFile(file);
+      // toast({ title: "Avatar selected" });
+    } catch (_) {}
   };
 
   const handleRemoveAvatar = () => {
     setAvatarPreview(null);
+    setPendingAvatarFile(null);
     const fileInput = document.getElementById(
       "avatar-upload",
     ) as HTMLInputElement;
@@ -722,11 +701,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </p>
                     )}
 
-                    <Input
-                      {...register("mobileNumber")}
-                      placeholder="Personal Phone Number (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
-                    />
+                    {/* Phone removed per requirements */}
                   </div>
                 </div>
               )}

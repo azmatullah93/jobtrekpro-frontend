@@ -18,6 +18,7 @@ const VerifyEmail = () => {
   const [verificationStatus, setVerificationStatus] = useState<'pending' | 'success' | 'error'>('pending');
   const [showProfileCompletion, setShowProfileCompletion] = useState(false);
   const [profileData, setProfileData] = useState<any>(null);
+  const [verificationProfileStatus, setVerificationProfileStatus] = useState<any>(null);
 
   const token = searchParams.get('token');
 
@@ -74,6 +75,7 @@ const VerifyEmail = () => {
           if (profileStatus && !profileStatus.isComplete) {
             console.log("Profile incomplete, showing completion modal");
             setProfileData(profile);
+            setVerificationProfileStatus(profileStatus);
             setShowProfileCompletion(true);
           } else {
             // Profile is complete, navigate to dashboard
@@ -150,20 +152,29 @@ const VerifyEmail = () => {
             </CardHeader>
             <CardContent className="text-center space-y-4">
               <p className="text-muted-foreground">
-                Your email has been successfully verified. Redirecting you to the dashboard...
+                {showProfileCompletion ? 'Please complete onboarding to continue.' : 'Your email has been successfully verified. Redirecting you to the dashboard...'}
               </p>
-              <Loader2 className="h-4 w-4 animate-spin mx-auto" />
+              {!showProfileCompletion && <Loader2 className="h-4 w-4 animate-spin mx-auto" />}
               <div className="pt-4">
                 <Button
                   onClick={() => window.location.href = '/dashboard'}
                   variant="outline"
                   size="sm"
                 >
-                  Continue to Dashboard
+                  {showProfileCompletion ? 'Go to Dashboard' : 'Continue to Dashboard'}
                 </Button>
               </div>
             </CardContent>
           </Card>
+
+          {showProfileCompletion && profileData && (
+            <ProfileCompletionModal
+              open={showProfileCompletion}
+              onComplete={handleProfileCompletion}
+              missingFields={verificationProfileStatus?.missingFields || []}
+              currentProfile={profileData}
+            />
+          )}
         </div>
       );
     }

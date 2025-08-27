@@ -3,7 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { GoogleLogin, googleLogout, useGoogleLogin } from "@react-oauth/google";
+import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
 import { Loader2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -275,11 +275,10 @@ const Auth: React.FC = () => {
                     type="password"
                     required
                     placeholder="Create a password (min 8 characters)"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.password
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${signUpErrors.password
                         ? "border-red-500"
                         : "border-[#686D76]"
-                    }`}
+                      }`}
                   />
                   {signUpErrors.password && (
                     <p className="text-red-500 text-sm mt-1">
@@ -295,11 +294,10 @@ const Auth: React.FC = () => {
                     type="password"
                     required
                     placeholder="Confirm your password"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.confirmPassword
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${signUpErrors.confirmPassword
                         ? "border-red-500"
                         : "border-[#686D76]"
-                    }`}
+                      }`}
                   />
                   {signUpErrors.confirmPassword && (
                     <p className="text-red-500 text-sm mt-1">
