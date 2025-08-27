@@ -47,7 +47,9 @@ const Auth: React.FC = () => {
     formState: { errors: signInErrors },
     reset: resetSignIn,
     setError: setSignInError,
-  } = useForm<SignInForm>({ defaultValues: { email: "", password: "", remember: true } });
+  } = useForm<SignInForm>({
+    defaultValues: { email: "", password: "", remember: true },
+  });
 
   const onSignIn = async (data: SignInForm) => {
     setIsLoading(true);
@@ -161,7 +163,12 @@ const Auth: React.FC = () => {
   const showVerificationMessage = user && !user.emailVerified;
 
   return (
-    <div className="w-screen h-screen overflow-y-auto">
+    <div
+      className="w-screen h-screen overflow-y-auto"
+      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <style>{`
+            .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
+          `}</style>
       <div className="flex w-full min-h-full">
         {/* Left Side - Form */}
         <div className="flex-1 bg-white">
@@ -202,14 +209,14 @@ const Auth: React.FC = () => {
                     type="email"
                     required
                     placeholder="Email Address"
-                    className="w-full h-[50px] mb-[24px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] opacity-50 justify-start text-black text-base font-normal"
+                    className="w-full h-[50px] mb-[24px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
                   <Input
                     {...registerSignIn("password")}
                     type="password"
                     required
                     placeholder="Password"
-                    className="w-full h-[50px] mb-[27px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] opacity-50 justify-start text-black text-base font-normal"
+                    className="w-full h-[50px] mb-[27px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
 
                   <div className="mb-[46px] flex justify-between items-center w-full">
@@ -217,7 +224,7 @@ const Auth: React.FC = () => {
                       <Checkbox
                         id="remember"
                         className="rounded-[4px] border-2"
-                        {...registerSignIn('remember')}
+                        {...registerSignIn("remember")}
                       />
                       <label
                         htmlFor="remember"
@@ -264,7 +271,7 @@ const Auth: React.FC = () => {
                     type="email"
                     required
                     placeholder="Email Address"
-                    className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76]"
+                    className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
                   <Input
                     {...registerSignUp("password", {
@@ -277,10 +284,11 @@ const Auth: React.FC = () => {
                     type="password"
                     required
                     placeholder="Create a password (min 8 characters)"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${signUpErrors.password
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                      signUpErrors.password
                         ? "border-red-500"
                         : "border-[#686D76]"
-                      }`}
+                    }`}
                   />
                   {signUpErrors.password && (
                     <p className="text-red-500 text-sm mt-1">
@@ -296,10 +304,11 @@ const Auth: React.FC = () => {
                     type="password"
                     required
                     placeholder="Confirm your password"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${signUpErrors.confirmPassword
+                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                      signUpErrors.confirmPassword
                         ? "border-red-500"
                         : "border-[#686D76]"
-                      }`}
+                    }`}
                   />
                   {signUpErrors.confirmPassword && (
                     <p className="text-red-500 text-sm mt-1">

@@ -39,8 +39,9 @@ import VAProfile from "./pages/VAProfile";
 
 const queryClient = new QueryClient();
 const App = () => (
-
-  <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com"> {/* ✅ wrap here */}
+  <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com">
+    {" "}
+    {/* ✅ wrap here */}
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <TooltipProvider>
@@ -48,38 +49,50 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<Auth />} />
               <Route path="/features" element={<Features />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/va-setup" element={<VASetup />} />
               <Route path="/contractor-signup" element={<ContractorSignup />} />
-              <Route path="/contractor" element={
-                <RoleGuard allowed={["contractor"]} redirectTo="/dashboard">
-                  <ContractorLayout />
-                </RoleGuard>
-              }>
+              <Route
+                path="/contractor"
+                element={
+                  <RoleGuard allowed={["contractor"]} redirectTo="/dashboard">
+                    <ContractorLayout />
+                  </RoleGuard>
+                }>
                 <Route index element={<Navigate to="settings" replace />} />
                 <Route path="settings" element={<ContractorSettings />} />
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               {/* Redirect VA page to main dashboard */}
-              <Route path="/va" element={
-                <RoleGuard allowed={["va_admin"]} redirectTo="/dashboard">
-                  <Navigate to="/dashboard" replace />
-                </RoleGuard>
-              } />
-              <Route path="/dashboard" element={
-                <RoleGuard allowed={["owner", "va_admin", "admin", undefined]} redirectTo="/contractor">
-                  <DashboardLayout />
-                </RoleGuard>
-              }>
+              <Route
+                path="/va"
+                element={
+                  <RoleGuard allowed={["va_admin"]} redirectTo="/dashboard">
+                    <Navigate to="/dashboard" replace />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/dashboard"
+                element={
+                  <RoleGuard
+                    allowed={["owner", "va_admin", "admin", undefined]}
+                    redirectTo="/contractor">
+                    <DashboardLayout />
+                  </RoleGuard>
+                }>
                 <Route index element={<Dashboard />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />
-                <Route path="contractor-portal" element={<ContractorPortal />} />
+                <Route
+                  path="contractor-portal"
+                  element={<ContractorPortal />}
+                />
                 <Route path="clients" element={<Clients />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="va" element={<VADashboard />} />

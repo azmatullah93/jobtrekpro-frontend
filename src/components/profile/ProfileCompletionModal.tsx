@@ -304,32 +304,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 flex min-h-screen bg-white">
+    <div className="fixed inset-0 flex min-h-screen overflow-y-auto bg-white">
       {/* Left side - Form content with scrollable container */}
-      <div
-        className="flex-1 overflow-y-auto"
-        style={{
-          maxWidth: "calc(100vw - 621px)",
-          scrollbarWidth: "thin",
-          scrollbarColor: "#cbd5e0 #f7fafc",
-        }}>
-        <style>{`
-          .flex-1::-webkit-scrollbar {
-            width: 6px;
-          }
-          .flex-1::-webkit-scrollbar-track {
-            background: #f7fafc;
-            border-radius: 3px;
-          }
-          .flex-1::-webkit-scrollbar-thumb {
-            background: #cbd5e0;
-            border-radius: 3px;
-          }
-          .flex-1::-webkit-scrollbar-thumb:hover {
-            background: #a0aec0;
-          }
-        `}</style>
-
+      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <div className="flex items-center justify-center min-h-full py-8">
           <div className="w-[534px] mx-auto px-0 py-6">
             {/* Logo */}
@@ -457,7 +434,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         required: "Business name is required",
                       })}
                       placeholder="Business Name"
-                      className="w-full h-[50px] mb-[24px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] mb-[24px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.businessName && (
                       <p className="text-sm text-red-500">
@@ -474,7 +451,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         },
                       })}
                       placeholder="Business Email"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.businessEmail && (
                       <p className="text-sm text-red-500">
@@ -487,7 +464,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         required: "Business phone is required",
                       })}
                       placeholder="Business Phone Number"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.businessPhone && (
                       <p className="text-sm text-red-500">
@@ -503,7 +480,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}>
-                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
+                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
                             <SelectValue placeholder="Industry / Service Type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -532,7 +509,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}>
-                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
+                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
                             <SelectValue placeholder="No. of Employees" />
                           </SelectTrigger>
                           <SelectContent>
@@ -555,7 +532,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       id="businessAddress"
                       {...register("businessAddress")}
                       placeholder="Business Address (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.businessAddress && (
                       <p className="text-sm text-red-500">
@@ -579,7 +556,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       id="website"
                       {...register("website")}
                       placeholder="Your Website Url (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.website && (
                       <p className="text-sm text-red-500">
@@ -591,7 +568,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       id="licenseNumber"
                       {...register("licenseNumber")}
                       placeholder="License Number (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.licenseNumber && (
                       <p className="text-sm text-red-500">
@@ -603,7 +580,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       id="taxId"
                       {...register("taxId")}
                       placeholder="Tax ID/EIN (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.taxId && (
                       <p className="text-sm text-red-500">
@@ -684,7 +661,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         required: "First name is required",
                       })}
                       placeholder="First Name"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.firstName && (
                       <p className="text-sm text-red-500">
@@ -697,7 +674,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         required: "Last name is required",
                       })}
                       placeholder="Last Name"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.lastName && (
                       <p className="text-sm text-red-500">
@@ -708,7 +685,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <Input
                       {...register("phone")}
                       placeholder="Phone Number (Optional)"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
                     {errors.phone && (
                       <p className="text-sm text-red-500">
@@ -733,7 +710,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         id="cardNumber"
                         {...register("cardNumber")}
                         placeholder="XXXX-XXXX-XXXX"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                       />
                       {errors.cardNumber && (
                         <p className="text-sm text-red-500">
@@ -748,7 +725,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         id="expiration"
                         {...register("expiration")}
                         placeholder="22/08/2029"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                       />
                       {errors.expiration && (
                         <p className="text-sm text-red-500">
@@ -764,7 +741,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                           id="cvc"
                           {...register("cvc")}
                           placeholder="XXX-X"
-                          className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                          className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                         />
                         <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
                           <div className="w-4 h-4 bg-gray-400 rounded-sm"></div>
@@ -812,7 +789,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <Input
                         id="zipCode"
                         placeholder="Zip Code"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px opacity-50 justify-start text-black text-base font-normal"
+                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                       />
                       {/* {errors.zipCode && (
                         <p className="text-sm text-red-500">
@@ -826,12 +803,26 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             </div>
 
             {/* Navigation Buttons */}
-            <div className="flex justify-center mt-[46px]">
+            <div
+              className={`flex ${
+                currentStep > 0 ? "justify-between" : "justify-center"
+              } mt-[46px]`}>
+              {currentStep > 0 && (
+                <Button
+                  type="button"
+                  onClick={() => setCurrentStep((prev) => prev - 1)}
+                  variant="outline"
+                  className="w-[196px] h-[50px] rounded-[10px] border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-center justify-center text-base font-bold">
+                  Back
+                </Button>
+              )}
               {currentStep < steps.length - 1 ? (
                 <Button
                   type="button"
                   onClick={handleNext}
-                  className="w-[196px] h-[50px] rounded-[10px] bg-blue-600 text-center justify-center text-white text-base font-bold ">
+                  className={`w-[196px] h-[50px] rounded-[10px] bg-blue-600 text-center justify-center text-white text-base font-bold ${
+                    currentStep > 0 ? "" : "ml-0"
+                  }`}>
                   Next
                   <ChevronRight className="w-[4.5px] h-[9px] ml-[5px]" />
                 </Button>
@@ -857,11 +848,11 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       </div>
 
       {/* Right side - Logo/Image */}
-      <div className="w-[621px] flex items-center justify-center relative overflow-hidden">
+      <div className="w-auto flex items-center justify-center relative">
         <img
           src="/assets/images/SAVE.png"
           alt="Large Logo"
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain"
         />
       </div>
     </div>

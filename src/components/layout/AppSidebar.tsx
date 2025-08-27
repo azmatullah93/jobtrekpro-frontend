@@ -127,11 +127,6 @@ const IconPriceBook = makeImgIcon(
 const taskManagementItems: MenuItem[] = [
   { title: "Jobs", url: "/dashboard/jobs", icon: IconJobs },
   {
-    title: "Create New Job",
-    url: "/dashboard/create-job",
-    icon: IconCreateJob,
-  },
-  {
     title: "Task Management",
     url: "/dashboard/tasks",
     icon: IconTaskManagement,
@@ -140,11 +135,7 @@ const taskManagementItems: MenuItem[] = [
 
 const billingItems: MenuItem[] = [
   { title: "Invoices", url: "/dashboard/invoices", icon: IconInvoices },
-  {
-    title: "Payments History",
-    url: "/dashboard/payments-history",
-    icon: IconPaymentsHistory,
-  },
+
   { title: "Price Book", url: "/dashboard/price-book", icon: IconPriceBook },
 ];
 
@@ -167,21 +158,16 @@ const teamManagementItems: MenuItem[] = [
     url: "/dashboard/contractor-availability",
     icon: IconContractorAvailability,
   },
+  { title: "Clients", url: "/dashboard/clients", icon: IconClients },
   {
     title: "User Management",
     url: "/dashboard/users",
     icon: IconUserManagement,
   },
-  { title: "Clients", url: "/dashboard/clients", icon: IconClients },
 ];
 
 const reportsItems: MenuItem[] = [
   { title: "Reports", url: "/dashboard/reports", icon: IconReports },
-  {
-    title: "Service Logs",
-    url: "/dashboard/service-logs",
-    icon: IconServiceLogs,
-  },
 ];
 
 const settingsItems: MenuItem[] = [
@@ -191,16 +177,6 @@ const settingsItems: MenuItem[] = [
     icon: IconVADashboard,
   },
   { title: "Settings", url: "/dashboard/settings", icon: IconSettings },
-  {
-    title: "Communication",
-    url: "/dashboard/communication",
-    icon: IconCommunication,
-  },
-  {
-    title: "Permissions & Roles",
-    url: "/dashboard/permissions",
-    icon: IconPermissions,
-  },
 ];
 
 const vaMenuItems = [
@@ -227,20 +203,20 @@ export function AppSidebar() {
   const isActive = (path: string) => currentPath === path;
   const getNavCls = (isActive: boolean) => {
     const baseClasses =
-      "mx-2 px-3 text-[16px] py-2.5 flex items-center gap-3 text-md font-regular transition-all duration-200";
+      "w-full h-[52px] pl-6 pr-2 flex items-center justify-start gap-[12px] text-[16px] font-regular transition-all duration-200 rounded-l-none rounded-r-none";
     const activeClasses =
-      "bg-gradient-to-r from-primary/20 to-primary/10 font-semibold border-r-2 border-primary shadow-sm";
+      "bg-gradient-to-r from-primary/20 to-primary/10  font-semibold border-primary shadow-sm";
 
     return isActive ? `${baseClasses} ${activeClasses}` : `${baseClasses}`;
   };
 
   const renderMenuGroup = (title: string, items: MenuItem[]) => (
-    <SidebarGroup className="px-2 mt-4">
-      <SidebarGroupLabel className="text-xs font-regular text-[14px] text-muted-foreground/80 mb-2 px-4">
+    <SidebarGroup className="w-full -p-2">
+      <SidebarGroupLabel className="text-[#202020] font-regular text-[14px] opacity-70 mb-[13px] pl-[25px] flex items-center">
         {title}
       </SidebarGroupLabel>
       <SidebarGroupContent>
-        <SidebarMenu className="space-y-1 gap-[13px]">
+        <SidebarMenu className="w-[254px]">
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild>
@@ -253,7 +229,7 @@ export function AppSidebar() {
                       : "inherit",
                   }}>
                   <item.icon
-                    className={`h-5 w-5 flex-shrink-0 ${
+                    className={`h-[24px] w-[24px] flex-shrink-0 ${
                       isActive(item.url)
                         ? "[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]"
                         : ""
@@ -272,11 +248,14 @@ export function AppSidebar() {
   return (
     <Sidebar
       className={`${
-        collapsed ? "w-14" : "w-60"
-      } bg-gradient-to-b from-muted/50 to-background border-r border-border/50`}
+        collapsed ? "w-14" : "w-[254px]"
+      } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
+      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
       collapsible="icon">
-      <SidebarContent className="bg-gradient-to-b from-background via-muted/20 to-background">
-        <div className="p-4  border-border/50">
+      <SidebarContent
+        className="bg-gradient-to-b from-background via-muted/20 to-background overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden w-full"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+        <div className="px-5 py-4 border-border/50 w-full">
           <div className="flex items-center gap-3">
             {/* Brand logo */}
             <img
@@ -295,20 +274,40 @@ export function AppSidebar() {
               />
             )}
           </div>
+          {!collapsed && (
+            <div className="mt-8 flex flex-col items-center justify-center w-[209px] h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#F6F7F9] pt-[17px] pr-[33px] pb-[16px] pl-[33px] mx-0">
+              <img
+                src="/assets/images/Mask.svg"
+                alt=""
+                className="w-[75px]  h-[75px] mb-[8px]"
+              />
+              <p className="text-center text-[18px] line-height-[134%] font-semibold text-[#000000]">
+                Tributify
+                <br />
+                <span className="text-[#202020] font-regular text-[13px] line-height-[100%]">
+                  contact@tributify.com
+                </span>
+              </p>
+            </div>
+          )}
         </div>
 
-        {user?.role !== 'va_admin' ? (
+        {user?.role !== "va_admin" ? (
           <>
             {renderMenuGroup("Main Menu", menuItems)}
             {renderMenuGroup("Team Management", teamManagementItems)}
             {renderMenuGroup("Task Management", taskManagementItems)}
-            {renderMenuGroup("Billing & Invoicing", billingItems)}
             {renderMenuGroup("Reports & Analytics", reportsItems)}
+            {renderMenuGroup("Billing & Invoicing", billingItems)}
             {renderMenuGroup("Settings & Controls", settingsItems)}
           </>
         ) : (
           renderMenuGroup("Settings", [
-            { title: "Settings", url: "/dashboard/settings", icon: IconSettings },
+            {
+              title: "Settings",
+              url: "/dashboard/settings",
+              icon: IconSettings,
+            },
           ])
         )}
 

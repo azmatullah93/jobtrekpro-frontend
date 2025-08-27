@@ -54,7 +54,10 @@ const ForgotPassword: React.FC = () => {
     }
   };
   return (
-    <div className="w-screen h-screen overflow-y-auto">
+    <div className="w-screen h-screen overflow-y-auto" style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+      <style>{`
+            .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
+          `}</style>
       <div className="flex w-full min-h-full">
         {/* Left Side - Form */}
         <div className="flex-1 bg-white">

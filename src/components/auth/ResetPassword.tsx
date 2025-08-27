@@ -98,9 +98,9 @@ const ResetPassword: React.FC = () => {
         // Redirect based on role
         const stored = localStorage.getItem("user");
         const u = stored ? JSON.parse(stored) : null;
-        const isContractor = u?.role === 'contractor';
-        const isVA = u?.role === 'va_admin';
-        navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard');
+        const isContractor = u?.role === "contractor";
+        const isVA = u?.role === "va_admin";
+        navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard");
       }
     } catch (error: any) {
       toast({
@@ -117,7 +117,12 @@ const ResetPassword: React.FC = () => {
 
   if (!token) {
     return (
-      <div className="min-h-screen w-full flex bg-white">
+      <div
+        className="min-h-screen w-full flex bg-white"
+        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+        <style>{`
+            .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
+          `}</style>
         {/* Left Side - Message */}
         <div className="w-[60%] bg-white flex items-center justify-center p-12 overflow-y-auto">
           <div className="max-w-md w-full">

@@ -39,7 +39,11 @@ import {
   Save,
   Settings as SettingsIcon,
   User,
-  X
+  Briefcase,
+  Users,
+  LockKeyhole,
+  BriefcaseBusiness,
+  X,
 } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 
@@ -61,11 +65,12 @@ interface UserProfile {
   role: string;
   website: string;
   phone: string;
+  mobile_number: string;
 }
 
 const Settings = () => {
   const { user, loading: authLoading, fetchUserProfile } = useAuth();
-  const isVA = user?.role === 'va_admin';
+  const isVA = user?.role === "va_admin";
   const { toast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,7 +88,7 @@ const Settings = () => {
     first_name: "",
     last_name: "",
     business_phone: "",
-    phone: "",
+    mobile_number: "",
     website: "",
     // Business Information
     business_name: "",
@@ -171,7 +176,7 @@ const Settings = () => {
             full_name: data.full_name || "",
             first_name: data.first_name || "",
             last_name: data.last_name || "",
-            phone: data.mobile_number || "",
+            mobile_number: data.mobile_number || "",
             business_phone: "",
             business_name: "",
             business_address: "",
@@ -190,7 +195,7 @@ const Settings = () => {
             full_name: data.full_name || "",
             first_name: data.first_name || "",
             last_name: data.last_name || "",
-            phone: data.phone || data.mobile_number || "",
+            mobile_number: data.mobile_number || "",
             business_phone: data.business_phone || "",
             business_name: data.business_name || "",
             business_address: data.business_address || "",
@@ -346,11 +351,20 @@ const Settings = () => {
       const form = new FormData();
       form.append("avatar", file);
 
-      console.log("🚀 Starting avatar upload:", file.name, file.size, file.type);
+      console.log(
+        "🚀 Starting avatar upload:",
+        file.name,
+        file.size,
+        file.type,
+      );
 
-      const response = await api.post(isVA ? "/va-assistants/upload-avatar" : "/profile/upload-avatar", form, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      const response = await api.post(
+        isVA ? "/va-assistants/upload-avatar" : "/profile/upload-avatar",
+        form,
+        {
+          headers: { "Content-Type": "multipart/form-data" },
+        },
+      );
 
       console.log("✅ Avatar upload successful:", response.data);
 
@@ -360,14 +374,15 @@ const Settings = () => {
       setProfile((prev) => {
         if (!prev) return prev;
         const updated: UserProfile = { ...prev } as UserProfile;
-        (updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || "";
+        (updated as unknown as { avatar_url?: string }).avatar_url =
+          avatarUrl || "";
         return updated;
       });
 
       // Show success message
       toast({
         title: "Avatar Uploaded!",
-        description: "Your profile picture has been updated successfully"
+        description: "Your profile picture has been updated successfully",
       });
 
       // Refresh user profile to sync with backend
@@ -380,7 +395,6 @@ const Settings = () => {
 
       // Clear the file input
       event.target.value = "";
-
     } catch (error) {
       console.error("❌ Avatar upload failed:", error);
 
@@ -388,7 +402,8 @@ const Settings = () => {
 
       if (error.response) {
         if (error.response.status === 400) {
-          errorMessage = "Invalid image file. Please check the format and size.";
+          errorMessage =
+            "Invalid image file. Please check the format and size.";
         } else if (error.response.status === 401) {
           errorMessage = "Unauthorized. Please log in again.";
         } else if (error.response.status === 413) {
@@ -417,34 +432,44 @@ const Settings = () => {
       console.log("Sending profile update data:", formData);
       const payload = isVA
         ? {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-                      phone: formData.phone,
-        }
+            first_name: formData.first_name,
+            last_name: formData.last_name,
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            mobile_number: formData.mobile_number,
+          }
         : {
-          ...formData,
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-        };
-      const response = await (isVA ? api.put("/va-assistants/me", payload) : api.put("/profile", payload));
+            ...formData,
+            first_name: formData.first_name,
+            last_name: formData.last_name,
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+          };
+      const response = await (isVA
+        ? api.put("/va-assistants/me", payload)
+        : api.put("/profile", payload));
       console.log("Profile update response:", response.data);
 
       // Update the profile state with the response data and preserve avatar_url if missing
       if (response.data.data) {
-        const updated = response.data.data as unknown as { avatar_url?: string };
+        const updated = response.data.data as unknown as {
+          avatar_url?: string;
+        };
         setProfile((prev) => {
-          const prevAvatar = (prev as unknown as { avatar_url?: string })?.avatar_url;
+          const prevAvatar = (prev as unknown as { avatar_url?: string })
+            ?.avatar_url;
           if (!updated.avatar_url && prevAvatar) {
-            return { ...(updated as object), avatar_url: prevAvatar } as unknown as UserProfile;
+            return {
+              ...(updated as object),
+              avatar_url: prevAvatar,
+            } as unknown as UserProfile;
           }
           return updated as unknown as UserProfile;
         });
       }
 
       // Refresh global user/profile to keep header avatar in sync
-      try { fetchUserProfile?.(); } catch (_) { }
+      try {
+        fetchUserProfile?.();
+      } catch (_) {}
 
       toast({
         title: "Success",
@@ -513,53 +538,60 @@ const Settings = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-secondary/20">
+    <div className="min-h-screen bg-[#F5F8FF]">
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mx-6 mb-8 shadow-hero">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-transparent to-secondary/20" />
-        <div className="relative p-8">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-gradient-primary rounded-2xl flex items-center justify-center shadow-glow">
-              <SettingsIcon className="h-7 w-7 text-white" />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-card-foreground">
-                Account Settings
-              </h1>
-              <p className="text-muted-foreground mt-1">
-                Manage your personal and business information
-              </p>
-            </div>
-          </div>
+      <div className="mx-6 mb-6">
+        <div>
+          <h1 className="text-[30px] font-bold text-[#000000] mb-[8px]">
+            Account Settings
+          </h1>
+          <p className="font-regular text-[14px] text-[#6B7280]">
+            Manage your personal and business information
+          </p>
         </div>
       </div>
 
-      <div className="animate-fade-in space-y-6 px-6">
-        <Tabs defaultValue={isVA ? "personal" : "business"} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 bg-card/50 backdrop-blur-sm border border-border/50">
+      <div className="animate-fade-in rounded-[45px] bg-[#FFFFFF] border-[1px] border-border/50">
+        <Tabs
+          defaultValue={isVA ? "personal" : "business"}
+          className="space-y-0">
+          <TabsList className="grid h-[64px] rounded-[99px] w-full grid-cols-4 p-[4px] bg-[#DFE9FF] border border-border/50">
             {!isVA && (
               <TabsTrigger
                 value="business"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000] ">
+                <BriefcaseBusiness className="h-6 w-6 text-[#000000] group-data-[state=active]:text-[#FA7E16] transition-colors" />
                 Business Info
               </TabsTrigger>
             )}
             <TabsTrigger
               value="personal"
-              className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]">
+              <User className="h-6 w-6 text-[#000000] group-data-[state=active]:text-[#FA7E16] transition-colors" />
               Personal Info
             </TabsTrigger>
             {!isVA && (
               <TabsTrigger
                 value="va-access"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-                VA Access Control
+                className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]">
+                <img
+                  src="/assets/images/Va-Access.svg"
+                  className="h-6 w-6 transition-colors group-data-[state=active]:hidden"
+                  alt="VA Access"
+                />
+                <img
+                  src="/assets/images/Va-Access-active.svg"
+                  className="h-6 w-6 transition-colors hidden group-data-[state=active]:block"
+                  alt="VA Access Active"
+                />
+                <span>VA Access Control</span>
               </TabsTrigger>
             )}
             {!isVA && (
               <TabsTrigger
                 value="security"
-                className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]">
+                <LockKeyhole className="h-6 w-6 text-[#000000] group-data-[state=active]:text-[#FA7E16] transition-colors" />
                 Security
               </TabsTrigger>
             )}
@@ -567,34 +599,37 @@ const Settings = () => {
 
           {/* Business Information Tab */}
           {!isVA && (
-            <TabsContent value="business" className="space-y-6">
-              <Card className="glass-card border-border/50">
+            <TabsContent value="business" className=" mt-0 pt-0">
+              <Card className="glass-card border-none">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                      <Building className="h-4 w-4 text-blue-600" />
+                  <CardTitle className="flex items-center font-semibold text-[24px] text-[#000000] gap-2">
+                    <div className="flex items-center w-[22.86px] h-[22.86px] rounded-[4px] justify-center border-2 border-[#D1D5DB]">
+                      <img
+                        src="/assets/images/business-info.svg"
+                        className="h-[18px] w-[18px] text-blue-600 pr-[2.38px] pl-[2.48px] pt-[2.26px] pb-[2.6px]"
+                      />
                     </div>
                     Business Information
                   </CardTitle>
-                  <CardDescription>
+                  <p className="ml-8 text-[#6B7280] font-regular text-[14px]">
                     Update your business details and branding
-                  </CardDescription>
+                  </p>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Business Logo (Upload + Remove) */}
                   <div className="space-y-4">
-                    <Label className="text-base font-semibold">
-                      Business Logo
+                    <Label className="text-base text-[#000000] text-[14px] font-semibold">
+                      Profile
                     </Label>
                     <div className="flex items-center gap-6">
                       <div className="relative">
-                        <Avatar className="w-24 h-24 border-4 border-border">
+                        <Avatar className="w-[84px] h-[84px]">
                           <AvatarImage
                             src={formData.logo_url}
                             alt="Business Logo"
                           />
-                          <AvatarFallback className="bg-primary text-white text-xl">
-                            {/* {formData.business_name?.charAt(0) || "B"} */}
+                          <AvatarFallback className="bg-[#FABE15] text-black text-5xl">
+                            {formData.business_name?.charAt(0) || "B"}
                           </AvatarFallback>
                         </Avatar>
                         {formData.logo_url && (
@@ -603,19 +638,32 @@ const Settings = () => {
                             onClick={async () => {
                               try {
                                 if (isVA) {
-                                  toast({ title: "Info", description: "VA users don't have business logos" });
+                                  toast({
+                                    title: "Info",
+                                    description:
+                                      "VA users don't have business logos",
+                                  });
                                   return;
                                 }
                                 await api.delete("/profile/logo");
-                                setFormData((prev) => ({ ...prev, logo_url: "" }));
-                                toast({ title: "Logo removed", description: "Business logo removed." });
+                                setFormData((prev) => ({
+                                  ...prev,
+                                  logo_url: "",
+                                }));
+                                toast({
+                                  title: "Logo removed",
+                                  description: "Business logo removed.",
+                                });
                               } catch (e) {
-                                toast({ title: "Remove failed", description: "Failed to remove logo", variant: "destructive" });
+                                toast({
+                                  title: "Remove failed",
+                                  description: "Failed to remove logo",
+                                  variant: "destructive",
+                                });
                               }
                             }}
                             className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-                            aria-label="Remove business logo"
-                          >
+                            aria-label="Remove business logo">
                             <X className="w-3 h-3" />
                           </button>
                         )}
@@ -633,9 +681,8 @@ const Settings = () => {
                               document.getElementById("logo-upload")?.click()
                             }
                             disabled={uploadingLogo}
-                            className="bg-background/50">
-                            <Camera className="h-4 w-4 mr-2" />
-                            {uploadingLogo ? "Uploading..." : "Upload Logo"}
+                            className="bg-[#DFE9FF] w-[139px] h-[41px] rounded-[8px] border-[1px] border-[#0051FE]">
+                            {uploadingLogo ? "Uploading..." : "Upload Image"}
                           </Button>
                           <input
                             id="logo-upload"
@@ -645,20 +692,18 @@ const Settings = () => {
                             className="hidden"
                           />
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          <p>Recommended size: 200x200px</p>
-                          <p>Max file size: 5MB</p>
-                        </div>
                       </div>
                     </div>
                   </div>
 
-
-
                   {/* Business Details */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="business_name">Company Name *</Label>
+                      <Label
+                        htmlFor="business_name"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Business Name
+                      </Label>
                       <Input
                         id="business_name"
                         value={formData.business_name}
@@ -669,19 +714,23 @@ const Settings = () => {
                           })
                         }
                         placeholder="Your Business Name"
-                        className="bg-background/50 border-border/50"
+                        className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                       />
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="industry">Industry Type</Label>
+                      <Label
+                        htmlFor="industry"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Business Type
+                      </Label>
                       <Select
                         value={formData.industry}
                         onValueChange={(value) =>
                           setFormData({ ...formData, industry: value })
                         }>
-                        <SelectTrigger className="bg-background/50 border-border/50">
-                          <SelectValue placeholder="Select business type">
+                        <SelectTrigger className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black placeholder:text-[#6B7280] font-regular text-[14px] [&>svg]:text-[#0051FE] [&>svg]:w-[18px] [&>svg]:h-[18px]">
+                          <SelectValue placeholder="Your business type">
                             {formData.industry}
                           </SelectValue>
                         </SelectTrigger>
@@ -696,9 +745,12 @@ const Settings = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="business_email">Business Email</Label>
+                      <Label
+                        htmlFor="business_email"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Business Email
+                      </Label>
                       <div className="relative">
-                        <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="business_email"
                           type="email"
@@ -709,16 +761,19 @@ const Settings = () => {
                               business_email: e.target.value,
                             })
                           }
-                          placeholder="business@example.com"
-                          className="pl-10 bg-background/50 border-border/50"
+                          placeholder="Your Business Email"
+                          className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="business_phone">Business Phone</Label>
+                      <Label
+                        htmlFor="business_phone"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Business Phone
+                      </Label>
                       <div className="relative">
-                        <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="business_phone"
                           value={formData.business_phone}
@@ -728,32 +783,41 @@ const Settings = () => {
                               business_phone: e.target.value,
                             })
                           }
-                          placeholder="(555) 123-4567"
-                          className="pl-10 bg-background/50 border-border/50"
+                          placeholder="+34"
+                          className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="website">Website</Label>
+                      <Label
+                        htmlFor="website"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Website Url
+                      </Label>
                       <div className="relative">
-                        <Globe className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="website"
                           value={formData.website}
                           onChange={(e) =>
-                            setFormData({ ...formData, website: e.target.value })
+                            setFormData({
+                              ...formData,
+                              website: e.target.value,
+                            })
                           }
-                          placeholder="https://yourwebsite.com"
-                          className="pl-10 bg-background/50 border-border/50"
+                          placeholder="Your Website Url"
+                          className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="tax_id">Tax ID / EIN</Label>
+                      <Label
+                        htmlFor="tax_id"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Tax ID / EIN
+                      </Label>
                       <div className="relative">
-                        <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input
                           id="tax_id"
                           value={formData.tax_id}
@@ -761,19 +825,23 @@ const Settings = () => {
                             setFormData({ ...formData, tax_id: e.target.value })
                           }
                           placeholder="XX-XXXXXXX"
-                          className="pl-10 bg-background/50 border-border/50"
+                          className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="industry">Company Size</Label>
+                      <Label
+                        htmlFor="industry"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        Company Size
+                      </Label>
                       <Select
                         value={formData.company_size}
                         onValueChange={(value) =>
                           setFormData({ ...formData, company_size: value })
                         }>
-                        <SelectTrigger className="bg-background/50 border-border/50">
+                        <SelectTrigger className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black placeholder:text-[#6B7280] font-regular text-[14px] [&>svg]:text-[#0051FE] [&>svg]:w-[18px] [&>svg]:h-[18px]">
                           <SelectValue placeholder="Select business type">
                             {formData.company_size}
                           </SelectValue>
@@ -788,7 +856,11 @@ const Settings = () => {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="license_number">License Number</Label>
+                      <Label
+                        htmlFor="license_number"
+                        className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                        License Number
+                      </Label>
                       <Input
                         id="license_number"
                         value={formData.license_number}
@@ -798,17 +870,20 @@ const Settings = () => {
                             license_number: e.target.value,
                           })
                         }
-                        placeholder="Professional license number"
-                        className="bg-background/50 border-border/50"
+                        placeholder="Professional License Number"
+                        className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_address">Business Address</Label>
+                    <Label
+                      htmlFor="business_address"
+                      className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                      Business Address
+                    </Label>
                     <div className="relative">
-                      <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Textarea
+                      <Input
                         id="business_address"
                         value={formData.business_address}
                         onChange={(e) =>
@@ -817,15 +892,16 @@ const Settings = () => {
                             business_address: e.target.value,
                           })
                         }
-                        placeholder="Enter your business address"
-                        rows={2}
-                        className="pl-10 bg-background/50 border-border/50"
+                        placeholder="Your Business Address"
+                        className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="business_description">
+                    <Label
+                      htmlFor="business_description"
+                      className="self-stretch justify-start mb-[16px] font-semibold text-[14px] text-[#000000]">
                       Business Description
                     </Label>
                     <Textarea
@@ -837,10 +913,19 @@ const Settings = () => {
                           business_description: e.target.value,
                         })
                       }
-                      placeholder="Describe your business and services..."
-                      rows={3}
-                      className="bg-background/50 border-border/50"
+                      placeholder="Describe your business & services..."
+                      className="h-[128px] pt-2 border-[1px] border-[#D1D5DB] outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-[#6B7280] font-regular text-[14px] justify-start gap-[7.62px] pr-[15px] pl-[15px] pb-[77px] rounded-[8px]"
                     />
+                  </div>
+
+                  {/* Save Button */}
+                  <div className="flex justify-center pb-4">
+                    <Button
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="bg-[#0051FE] w-[139px] h-[41px] rounded-[8px] text-[#FFFFFF] font-bold text-[14px]">
+                      Save Changes
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -849,59 +934,135 @@ const Settings = () => {
 
           {/* Personal Information Tab */}
           <TabsContent value="personal" className="space-y-6">
-            <Card className="glass-card border-border/50">
+            <Card className="glass-card border-none">
               <CardHeader>
-                <CardTitle className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center">
-                    <User className="h-4 w-4 text-green-600" />
+                <CardTitle className="flex items-center font-semibold text-[24px] text-[#000000] gap-2">
+                  <div className="flex items-center w-[22.86px] h-[22.86px] rounded-[4px] justify-center border-2 border-[#D1D5DB]">
+                    <img
+                      src="/assets/images/business-info.svg"
+                      className="h-[18px] w-[18px] text-blue-600 pr-[2.38px] pl-[2.48px] pt-[2.26px] pb-[2.6px]"
+                    />
                   </div>
                   Personal Information
                 </CardTitle>
-                <CardDescription>
-                  Update your personal details and contact information
-                </CardDescription>
+                <p className="ml-8 text-[#6B7280] font-regular text-[14px]">
+                  Update your personal details & contact information
+                </p>
               </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Delete Profile button moved to Security tab (AccountDeletionSection) */}
+              <CardContent className="">
+                {/* {!isVA && (
+                  <div className="flex justify-end">
+                    <Button
+                      variant="destructive"
+                      onClick={async () => {
+                        if (
+                          !confirm(
+                            "Are you sure you want to delete your profile and account? This action cannot be undone.",
+                          )
+                        )
+                          return;
+                        try {
+                          if (isVA) {
+                            toast({
+                              title: "Info",
+                              description:
+                                "VA users cannot delete their profiles",
+                            });
+                            return;
+                          }
+                          await api.delete("/profile");
+                          toast({
+                            title: "Profile deleted",
+                            description:
+                              "Your profile and account have been removed.",
+                          });
+                          // Clear local state and redirect
+                          localStorage.removeItem("user");
+                          localStorage.removeItem("token");
+                          window.location.href = "/auth";
+                        } catch (err) {
+                          toast({
+                            title: "Delete failed",
+                            description: "Could not delete profile.",
+                            variant: "destructive",
+                          });
+                        }
+                      }}>
+                      Delete Profile
+                    </Button>
+                  </div>
+                )} */}
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
-                  <Label className="text-base font-semibold">Personal Avatar</Label>
+                  <Label className="text-base text-[#000000] text-[14px] font-semibold">
+                    Personal Avatar
+                  </Label>
                   <div className="flex items-center gap-6">
-                    <div className="relative group">
-                      <Avatar className="w-24 h-24 border-4 border-border transition-all duration-300 group-hover:scale-105">
+                    <div className="relative">
+                      <Avatar className="w-[84px] h-[84px]">
                         <AvatarImage
-                          src={(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture || ""}
+                          src={
+                            (profile as unknown as { avatar_url?: string })
+                              ?.avatar_url ||
+                            user?.picture ||
+                            ""
+                          }
                           alt="Personal Avatar"
-                          className="object-cover"
                         />
-                        <AvatarFallback className="bg-primary text-white text-xl font-semibold">
-                          {(formData.first_name || formData.full_name)?.charAt(0) || "U"}
+                        <AvatarFallback className="bg-[#FABE15] text-black text-5xl">
+                          {(formData.first_name || formData.full_name)?.charAt(
+                            0,
+                          ) || "U"}
                         </AvatarFallback>
                       </Avatar>
 
-                     
-                      {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture) && (
+                      {Boolean(
+                        (profile as unknown as { avatar_url?: string })
+                          ?.avatar_url || user?.picture,
+                      ) && (
                         <button
                           type="button"
                           onClick={async () => {
-                            if (!confirm("Are you sure you want to remove your avatar?")) return;
+                            if (
+                              !confirm(
+                                "Are you sure you want to remove your avatar?",
+                              )
+                            )
+                              return;
                             try {
-                              await api.delete(isVA ? "/va-assistants/avatar" : "/profile/avatar");
+                              await api.delete(
+                                isVA
+                                  ? "/va-assistants/avatar"
+                                  : "/profile/avatar",
+                              );
                               setProfile((prev) => {
                                 if (!prev) return prev;
-                                const updated: UserProfile = { ...prev } as UserProfile;
-                                (updated as unknown as { avatar_url?: string }).avatar_url = "";
+                                const updated: UserProfile = {
+                                  ...prev,
+                                } as UserProfile;
+                                (
+                                  updated as unknown as { avatar_url?: string }
+                                ).avatar_url = "";
                                 return updated;
                               });
-                              toast({ title: "Avatar removed", description: "Personal avatar removed successfully." });
-                              try { fetchUserProfile?.(); } catch (_) { }
+                              toast({
+                                title: "Avatar removed",
+                                description:
+                                  "Personal avatar removed successfully.",
+                              });
+                              try {
+                                fetchUserProfile?.();
+                              } catch (_) {}
                             } catch (e) {
-                              toast({ title: "Remove failed", description: "Failed to remove avatar", variant: "destructive" });
+                              toast({
+                                title: "Remove failed",
+                                description: "Failed to remove avatar",
+                                variant: "destructive",
+                              });
                             }
                           }}
                           className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
-                          aria-label="Remove personal avatar"
-                        >
+                          aria-label="Remove personal avatar">
                           <X className="w-3 h-3" />
                         </button>
                       )}
@@ -912,9 +1073,10 @@ const Settings = () => {
                       <div className="flex gap-2">
                         <Button
                           variant="outline"
-                          onClick={() => document.getElementById("avatar-upload")?.click()}
-                          className="bg-background/50 hover:bg-background/80 transition-colors">
-                          <Camera className="h-4 w-4 mr-2" />
+                          onClick={() =>
+                            document.getElementById("avatar-upload")?.click()
+                          }
+                          className="bg-[#DFE9FF] w-[139px] h-[41px] rounded-[8px] border-[1px] border-[#0051FE]">
                           Upload New Avatar
                         </Button>
                         <input
@@ -925,84 +1087,101 @@ const Settings = () => {
                           className="hidden"
                         />
                       </div>
-
                     </div>
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="first_name">First Name</Label>
+                  <div className="space-y-[16px]">
+                    <Label
+                      htmlFor="first_name"
+                      className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                      Full Name
+                    </Label>
                     <Input
                       id="first_name"
-                      value={formData.first_name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, first_name: e.target.value })
-                      }
-                      placeholder="First name"
-                      className="bg-background/50 border-border/50"
+                      value={`${formData.first_name || ""} ${
+                        formData.last_name || ""
+                      }`.trim()}
+                      onChange={(e) => {
+                        const fullName = e.target.value.trim();
+                        const [firstName, ...lastNameParts] =
+                          fullName.split(" ");
+                        const lastName = lastNameParts.join(" ");
+                        setFormData({
+                          ...formData,
+                          first_name: firstName || "",
+                          last_name: lastName,
+                        });
+                      }}
+                      placeholder="John Doe"
+                      className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="last_name">Last Name</Label>
+                  <div className="space-y-[16px]">
+                    <Label
+                      htmlFor="role"
+                      className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                      Account Role
+                    </Label>
                     <Input
-                      id="last_name"
-                      value={formData.last_name}
-                      onChange={(e) =>
-                        setFormData({ ...formData, last_name: e.target.value })
-                      }
-                      placeholder="Last name"
-                      className="bg-background/50 border-border/50"
+                      id="role"
+                      value={profile?.role || "owner"}
+                      readOnly
+                      className="bg-[#DFE9FF] text-black w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex font-regular text-[14px] justify-start items-center"
                     />
                   </div>
 
                   {/* Removed generic phone; using mobile_number instead */}
-
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Personal Phone (Mobile)</Label>
+                  <div>
+                    <Label
+                      htmlFor="email"
+                      className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                      Personal Email Address
+                    </Label>
+                    <p className="text-[14px] font-regular text-[#DA2323] mb-[16px]">
+                      (Email can’t be changed here. Contact Support if you want
+                      to change)
+                    </p>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="phone"
-                        value={formData.phone}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            phone: e.target.value,
-                          })
-                        }
-                        placeholder="(555) 987-6543"
-                        className="pl-10 bg-background/50 border-border/50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email Address</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="email"
                         type="email"
                         value={user?.email || ""}
-                        disabled
-                        className="pl-10 bg-muted/50 border-border/50 text-muted-foreground"
+                        readOnly
+                        className="bg-[#DFE9FF] w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
                       />
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Email cannot be changed from here. Contact support if
-                      needed.
-                    </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="role">Account Role</Label>
-                    <Input
-                      id="role"
-                      value={profile?.role || "owner"}
-                      disabled
-                      className="bg-muted/50 border-border/50 text-muted-foreground capitalize"
-                    />
+                  <div className="space-y-[16px] mt-5">
+                    <Label
+                      htmlFor="mobile_number"
+                      className="self-stretch justify-start font-semibold text-[14px] text-[#000000]">
+                      Personal Phone Number
+                    </Label>
+                    <div className="relative">
+                      <Input
+                        id="mobile_number"
+                        value={formData.mobile_number}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            mobile_number: e.target.value,
+                          })
+                        }
+                        placeholder="(555) 987-6543"
+                        className="w-[534px] h-10 border-[1px] border-[#D1D5DB] gap-[7.62px] px-[15px] py-[3.81px] rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 inline-flex text-black font-regular text-[14px] justify-start items-center placeholder:text-[#6B7280]"
+                      />
+                    </div>
                   </div>
+                </div>
+                <div className="flex justify-center pb-8">
+                  <Button
+                    onClick={handleSave}
+                    disabled={saving}
+                    className="bg-[#0051FE] w-[139px] h-[41px] rounded-[8px] text-[#FFFFFF] font-bold text-[14px] mt-[44px]">
+                    Save Changes
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -1010,15 +1189,21 @@ const Settings = () => {
 
           {/* Security Tab */}
           {!isVA && (
-            <TabsContent value="security" className="space-y-6">
-              {/* Data Export Section */}
-              <DataExportSection />
+            <TabsContent
+              value="security"
+              className="space-y-6 bg-[#FFFFFF] mt-0 pt-0">
+              <Card className="glass-card border-none ">
+                <CardContent className="space-y-6">
+                  {/* Data Export Section */}
+                  <DataExportSection />
 
-              {/* Audit Logs Section */}
-              <AuditLogsSection />
+                  {/* Audit Logs Section */}
+                  <AuditLogsSection />
 
-              {/* Account Deletion Section */}
-              <AccountDeletionSection />
+                  {/* Account Deletion Section */}
+                  <AccountDeletionSection />
+                </CardContent>
+              </Card>
             </TabsContent>
           )}
 
@@ -1029,21 +1214,6 @@ const Settings = () => {
             </TabsContent>
           )}
         </Tabs>
-
-        {/* Save Button */}
-        <div className="flex justify-end pb-8">
-          <Button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white">
-            {saving ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            Save Changes
-          </Button>
-        </div>
       </div>
 
       {/* Privacy Policy Modal */}
