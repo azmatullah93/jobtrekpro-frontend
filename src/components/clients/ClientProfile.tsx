@@ -20,6 +20,8 @@ import {
   MessageSquare,
   Edit,
   Save,
+  Trash2,
+  Loader2,
   X,
   Plus,
   History,
@@ -65,6 +67,7 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
   const [editForm, setEditForm] = useState<Partial<Client>>({});
   const [newNote, setNewNote] = useState('');
   const [newTag, setNewTag] = useState('');
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -117,6 +120,25 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
         variant: "destructive",
       });
     }
+  };
+
+  const handleDeleteClient = async () => {
+    if (!client) return;
+    if (!confirm(`Delete client "${client.name}"? This cannot be undone.`)) return;
+    try {
+      setDeleting(true);
+      await api.delete(`/clients/${clientId}`);
+      toast({ title: "Client deleted", description: `${client.name} was removed.` });
+      if (typeof window !== 'undefined') {
+        window.location.reload();
+      } else {
+        onClose();
+      }
+    } catch (error: any) {
+      console.error('Error deleting client:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to delete client';
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
+    } finally { setDeleting(false); }
   };
 
   const addTag = async () => {
@@ -248,13 +270,20 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                   </Button>
                 </>
               ) : (
-                <Button onClick={() => setEditing(true)} size="sm" variant="outline">
-                  <Edit className="h-4 w-4 mr-2" />
-                  Edit
-                </Button>
+                <div className="flex gap-2">
+                  <Button onClick={() => setEditing(true)} size="sm" variant="outline">
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit
+                  </Button>
+                  <Button onClick={handleDeleteClient} size="sm" variant="destructive" disabled={deleting}>
+                    {deleting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
+                    {deleting ? 'Deleting...' : 'Delete'}
+                  </Button>
+                </div>
               )}
               <Button onClick={onClose} size="sm" variant="outline">
                 <X className="h-4 w-4" />
+                Close
               </Button>
             </div>
           </div>

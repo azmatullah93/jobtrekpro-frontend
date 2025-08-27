@@ -1,10 +1,18 @@
 // src/lib/axios.ts
 import axios from "axios";
 
-// Prefer configurable API base URL via Vite env, fallback to local dev default
+// Resolve base URL: if app is opened from localhost, force local API
+const isLocalhost =
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+
+const resolvedBase = isLocalhost
+  ? "http://localhost:3000"
+  : import.meta.env.VITE_API_BASE_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "");
+
 const api = axios.create({
-  // baseURL: "http://localhost:3000/api", // Updated to include /api prefix
-  baseURL: `${import.meta.env.VITE_API_BASE_URL}/api`,
+  baseURL: `${resolvedBase}/api`,
   withCredentials: true, // send cookies if your backend uses sessions
   headers: {
     "Content-Type": "application/json",
@@ -57,7 +65,9 @@ api.interceptors.response.use(
         }
       } else {
         // Has token but got 401, might be expired - let the component handle it
-        console.warn("401 response with valid token, letting component handle it");
+        console.warn(
+          "401 response with valid token, letting component handle it"
+        );
         return Promise.reject(error);
       }
     }
