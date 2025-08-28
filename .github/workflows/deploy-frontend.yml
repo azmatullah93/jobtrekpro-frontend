@@ -38,36 +38,99 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build project
-        run: npm run build
-
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USERNAME }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          port: ${{ secrets.EC2_PORT || 22 }}
+          port: 22
+          timeout: 300s
+          command_timeout: 120s
           script: |
-            echo "🚀 Starting deployment..."
-            cd /home/ec2-user/jobtrek-frontend
+            echo "🚀 Starting deployment process..."
+            echo "📍 Connected to: $(hostname)"
+            echo "👤 Current user: $(whoami)"
+            
+            # Navigate to project directory
+            echo "📁 Navigating to project directory..."
+            cd /home/ec2-user/jobtrek-frontend || {
+              echo "❌ Failed to navigate to /home/ec2-user/jobtrek-frontend"
+              echo "📂 Current directory contents:"
+              ls -la /home/ec2-user/
+              exit 1
+            }
+            
             echo "📁 Current directory: $(pwd)"
-            echo "📥 Pulling latest changes..."
-            git pull origin main
+            echo "📂 Directory contents:"
+            ls -la
+            
+            # Check git status
+            echo "📊 Current git status:"
+            git status --porcelain
+            
+            # Pull latest changes
+            echo "📥 Pulling latest changes from main branch..."
+            git fetch origin || {
+              echo "❌ Git fetch failed"
+              exit 1
+            }
+            
+            git pull origin main || {
+              echo "❌ Git pull failed"
+              echo "🔍 Checking git remote:"
+              git remote -v
+              exit 1
+            }
+            
+            # Show latest commit
+            echo "✅ Latest commit:"
+            git log --oneline -1
+            
+            # Install dependencies
             echo "📦 Installing dependencies..."
-            npm ci
+            npm ci || {
+              echo "❌ npm ci failed"
+              echo "🔍 Checking package.json exists:"
+              ls -la package.json
+              exit 1
+            }
+            
+            # Build project
             echo "🔨 Building project..."
-            npm run build
+            npm run build || {
+              echo "❌ Build failed"
+              echo "🔍 Checking build script in package.json:"
+              cat package.json | grep -A 5 -B 5 '"scripts"'
+              exit 1
+            }
+            
+            # Check if PM2 is running the process
+            echo "🔍 Checking current PM2 processes..."
+            pm2 list
+            
+            # Restart PM2 process
             echo "🔄 Restarting PM2 process..."
-            pm2 restart frontend-jobtrek
-            echo "✅ Deployment completed!"
-            pm2 list | grep frontend-jobtrek
+            if pm2 describe frontend-jobtrek > /dev/null 2>&1; then
+              echo "♻️  Process exists, restarting..."
+              pm2 restart frontend-jobtrek
+            else
+              echo "🆕 Process doesn't exist, starting new one..."
+              # You might need to adjust this based on your PM2 ecosystem file or start command
+              pm2 start npm --name "frontend-jobtrek" -- start
+            fi
+            
+            # Verify deployment
+            echo "✅ Verifying deployment..."
+            pm2 list | grep frontend-jobtrek || {
+              echo "❌ frontend-jobtrek process not found in PM2"
+              pm2 list
+              exit 1
+            }
+            
+            # Save PM2 configuration
+            pm2 save
+            
+            echo "🎉 Deployment completed successfully!"
+            echo "📊 Final PM2 status:"
+            pm2 show frontend-jobtrek
