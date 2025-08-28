@@ -1,8 +1,10 @@
 import TinyClock from '@/components/icons/tiny-clock'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { ChartLine, CircleDollarSignIcon, Clock, Download, FileUp, Plus, Text } from 'lucide-react'
+import { useDisclosure } from '@mantine/hooks'
+import { ChartLine, CircleDollarSignIcon, Clock, FileUp, Plus, Text } from 'lucide-react'
 import { useParams } from 'react-router-dom'
+import { CreatePriceBookItemModal, PriceBookItemsEmptyState } from './components'
 import { usePriceBookItems } from './hooks'
 
 interface PriceBookItem {
@@ -22,6 +24,7 @@ interface PriceBookItem {
 export default function PriceBookItem() {
   const { id } = useParams()
   const { data: priceBookItems, isLoading, error } = usePriceBookItems(id)
+  const [opened, { open, close }] = useDisclosure(false)
 
   // const exportToCsv = () => {
   //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
@@ -62,22 +65,34 @@ export default function PriceBookItem() {
     )
   }
 
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-muted-foreground">Error loading price book items</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col">
+      <CreatePriceBookItemModal opened={opened} close={close} priceBookId={id} />
+
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
           <h1 className="text-3xl font-bold">Price Book Manager</h1>
           <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
         </div>
         <div className="flex gap-x-4">
-          <Button
+          {/* <Button
             size="lg"
             className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
           >
             <Download className="size-5" />
             <span>Export CSV</span>
-          </Button>
-          <Button size="lg" className="px-3 gap-x-2 font-bold">
+          </Button> */}
+          <Button size="lg" className="px-3 gap-x-2 font-bold" onClick={open}>
             <Plus className="size-5" />
             <span>Add Service</span>
           </Button>
@@ -103,99 +118,103 @@ export default function PriceBookItem() {
           </div> */}
         </CardHeader>
 
-        <CardContent className="grid grid-cols-1 gap-4">
-          {priceBookItems.data.map((item) => (
-            <div
-              key={item.id}
-              className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3 flex gap-x-8 h-36 items-center"
-            >
-              <div className="aspect-video bg-muted-foreground/40 rounded-md overflow-hidden group h-full">
-                {item.image && (
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
-                  />
-                )}
+        {priceBookItems.data.length > 0 ? (
+          <CardContent className="grid grid-cols-1 gap-4">
+            {priceBookItems.data.map((item) => (
+              <div
+                key={item.id}
+                className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3 flex gap-x-8 h-36 items-center"
+              >
+                <div className="aspect-video bg-muted-foreground/40 rounded-md overflow-hidden group h-full">
+                  {item.image && (
+                    <img
+                      src={item.image.url}
+                      alt={item.name}
+                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
+                </div>
+
+                {/* Item Details */}
+                <div className="flex flex-col gap-y-2 w-64">
+                  <h3 className="text-lg font-bold truncate">{item.name}</h3>
+                  <p className="text-sm text-muted-foreground line-clamp-3">{item.description}</p>
+                </div>
+
+                {/* Feature Grid */}
+                <div className="w-96 grid grid-cols-3 gap-6">
+                  {/* Category */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <FileUp className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5">
+                      <p className="font-bold">Cleaning</p>
+                      <p className="text-xs text-muted-foreground">Category</p>
+                    </div>
+                  </div>
+
+                  {/* Base Price */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <CircleDollarSignIcon className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5">
+                      <p className="font-bold">${item.basePrice}</p>
+                      <p className="text-xs text-muted-foreground">Base Price</p>
+                    </div>
+                  </div>
+
+                  {/* Keywords */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <Text className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5 max-w-full">
+                      <p className="font-bold truncate">{item.keywords.join(', ')}</p>
+                      <p className="text-xs text-muted-foreground">Keywords</p>
+                    </div>
+                  </div>
+
+                  {/* Labor Hours */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <Clock className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5">
+                      <p className="font-bold">{item.duration}h</p>
+                      <p className="text-xs text-muted-foreground">Labor Hours</p>
+                    </div>
+                  </div>
+
+                  {/* Materials Cost */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <CircleDollarSignIcon className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5">
+                      <p className="font-bold">${item.materialsCost}</p>
+                      <p className="text-xs text-muted-foreground">Materials Cost</p>
+                    </div>
+                  </div>
+
+                  {/* Markup % */}
+                  <div className="flex gap-1.5">
+                    <div className="shrink-0 mt-0.5">
+                      <ChartLine className="size-5 text-muted-foreground" />
+                    </div>
+                    <div className="flex flex-col gap-y-0.5">
+                      <p className="font-bold">{item.markup}%</p>
+                      <p className="text-xs text-muted-foreground">Markup %</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-
-              {/* Item Details */}
-              <div className="flex flex-col gap-y-2 w-64">
-                <h3 className="text-lg font-bold truncate">{item.name}</h3>
-                <p className="text-sm text-muted-foreground line-clamp-3">{item.description}</p>
-              </div>
-
-              {/* Feature Grid */}
-              <div className="w-96 grid grid-cols-3 gap-6">
-                {/* Category */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <FileUp className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5">
-                    <p className="font-bold">Cleaning</p>
-                    <p className="text-xs text-muted-foreground">Category</p>
-                  </div>
-                </div>
-
-                {/* Base Price */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <CircleDollarSignIcon className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5">
-                    <p className="font-bold">${item.base_price}</p>
-                    <p className="text-xs text-muted-foreground">Base Price</p>
-                  </div>
-                </div>
-
-                {/* Keywords */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <Text className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5 max-w-full">
-                    <p className="font-bold truncate">{item.keywords.join(', ')}</p>
-                    <p className="text-xs text-muted-foreground">Keywords</p>
-                  </div>
-                </div>
-
-                {/* Labor Hours */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <Clock className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5">
-                    <p className="font-bold">{item.duration}h</p>
-                    <p className="text-xs text-muted-foreground">Labor Hours</p>
-                  </div>
-                </div>
-
-                {/* Materials Cost */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <CircleDollarSignIcon className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5">
-                    <p className="font-bold">${item.materials_cost}</p>
-                    <p className="text-xs text-muted-foreground">Materials Cost</p>
-                  </div>
-                </div>
-
-                {/* Markup % */}
-                <div className="flex gap-1.5">
-                  <div className="shrink-0 mt-0.5">
-                    <ChartLine className="size-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex flex-col gap-y-0.5">
-                    <p className="font-bold">{item.markup}%</p>
-                    <p className="text-xs text-muted-foreground">Markup %</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </CardContent>
+            ))}
+          </CardContent>
+        ) : (
+          <PriceBookItemsEmptyState />
+        )}
       </Card>
     </div>
   )

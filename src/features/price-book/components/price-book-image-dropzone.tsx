@@ -5,14 +5,14 @@ import { useDeleteUpload, useUploadFile } from '@/features/uploads/hook'
 import { UploadModel } from '@/features/uploads/schema'
 import { cn } from '@/lib/utils'
 import { Loader2, X } from 'lucide-react'
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
 
-interface Props {
+type Props = Omit<ComponentProps<'div'>, 'onChange'> & {
   onChange: (id: string | null) => void
 }
 
-export default function PriceBookImageDropzone({ onChange }: Props) {
+export default function PriceBookImageDropzone({ onChange, ...props }: Props) {
   const { mutate: uploadFile, isPending } = useUploadFile()
   const { mutate: deleteUpload, isPending: isDeleting } = useDeleteUpload()
   const input = useRef<HTMLInputElement | null>(null)
@@ -50,7 +50,7 @@ export default function PriceBookImageDropzone({ onChange }: Props) {
   }, [deleteUpload, upload])
 
   return (
-    <Fragment>
+    <div {...props}>
       {upload ? (
         <div className="flex size-20 relative">
           {isDeleting && (
@@ -99,6 +99,6 @@ export default function PriceBookImageDropzone({ onChange }: Props) {
           )}
         </div>
       )}
-    </Fragment>
+    </div>
   )
 }

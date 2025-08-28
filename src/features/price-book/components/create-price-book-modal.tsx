@@ -14,7 +14,7 @@ interface Props {
   close: () => void
 }
 
-export default function CreateServiceModal({ close, opened }: Props) {
+export default function CreatePriceBookModal({ close, opened }: Props) {
   const { mutate: createPriceBook, isPending } = useCreatePriceBook()
 
   const form = useForm<PriceBook>({
@@ -45,7 +45,7 @@ export default function CreateServiceModal({ close, opened }: Props) {
           <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-y-6">
             <DialogHeader className="flex flex-row justify-between items-center">
               <DialogTitle className="text-3xl font-bold">Create Service</DialogTitle>
-              <Button size="icon" onClick={close} className="p-0 rounded-full size-10">
+              <Button type="button" size="icon" onClick={close} className="p-0 rounded-full size-10">
                 <X className="!size-6" />
               </Button>
             </DialogHeader>

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { useDisclosure } from '@mantine/hooks'
 import { ChevronRight, Download, Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { CreateServiceModal, UploadPriceBook } from './components'
+import { CreatePriceBookModal, PriceBookEmptyState, UploadPriceBook } from './components'
 import { usePriceBooks } from './hooks'
 
 interface PriceBookItem {
@@ -67,7 +67,7 @@ export default function PriceBook() {
 
   return (
     <div className="flex flex-col">
-      <CreateServiceModal opened={opened} close={close} />
+      <CreatePriceBookModal opened={opened} close={close} />
 
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
@@ -89,13 +89,15 @@ export default function PriceBook() {
         </div>
       </div>
 
-      <UploadPriceBook />
+      {priceBooks.data.length === 0 && <UploadPriceBook />}
 
       <Card className="mt-10">
         <CardHeader className="flex flex-row justify-between items-center">
           <div className="flex items-center gap-x-2">
             <TinyClock className="size-6 text-primary" />
-            <h2 className="text-xl font-bold">Your Price Book Services</h2>
+            <h2 className="text-xl font-bold">
+              {priceBooks.data.length > 0 ? 'Your Price Book Services' : 'Your Price Book (0 services)'}
+            </h2>
           </div>
 
           <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md max-w-xs w-full h-11">
@@ -110,32 +112,36 @@ export default function PriceBook() {
           </div>
         </CardHeader>
 
-        <CardContent className="grid grid-cols-3 gap-4">
-          {priceBooks.data.map((item) => (
-            <div key={item.id} className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3">
-              <div className="aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
-                {item.image && (
-                  <img
-                    src={item.image.url}
-                    alt={item.name}
-                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
-                  />
-                )}
-              </div>
+        {priceBooks.data.length > 0 ? (
+          <CardContent className="grid grid-cols-3 gap-4">
+            {priceBooks.data.map((item) => (
+              <div key={item.id} className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3">
+                <div className="aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
+                  {item.image && (
+                    <img
+                      src={item.image.url}
+                      alt={item.name}
+                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                    />
+                  )}
+                </div>
 
-              <div className="flex justify-between items-center">
-                <h3 className="font-semibold">{item.name}</h3>
-                <Link
-                  to={`/dashboard/price-book/${item.id}`}
-                  className="font-bold text-primary flex items-center gap-x-0.5 text-sm"
-                >
-                  <span>View Now</span>
-                  <ChevronRight className="size-[1.125rem]" />
-                </Link>
+                <div className="flex justify-between items-center">
+                  <h3 className="font-semibold">{item.name}</h3>
+                  <Link
+                    to={`/dashboard/price-book/${item.id}`}
+                    className="font-bold text-primary flex items-center gap-x-0.5 text-sm"
+                  >
+                    <span>View Now</span>
+                    <ChevronRight className="size-[1.125rem]" />
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
-        </CardContent>
+            ))}
+          </CardContent>
+        ) : (
+          <PriceBookEmptyState />
+        )}
       </Card>
     </div>
   )
