@@ -15,7 +15,7 @@ export function usePriceBooks() {
   })
 }
 
-export function useAddPriceBook() {
+export function useCreatePriceBook() {
   return useMutation({
     mutationFn: async (data: PriceBook) => {
       await axios.post('/price-book', data)

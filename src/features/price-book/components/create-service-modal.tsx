@@ -3,10 +3,11 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { zodResolver } from '@/lib/utils'
-import { X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import { useCreatePriceBook } from '../hooks'
 import { PriceBook, PriceBookSchema } from '../schema'
-import PriceBookDropzone from './price-book-dropzone'
+import PriceBookImageDropzone from './price-book-image-dropzone'
 
 interface Props {
   opened?: boolean
@@ -14,16 +15,31 @@ interface Props {
 }
 
 export default function CreateServiceModal({ close, opened }: Props) {
+  const { mutate: createPriceBook, isPending } = useCreatePriceBook()
+
   const form = useForm<PriceBook>({
-    resolver: zodResolver(PriceBookSchema)
+    resolver: zodResolver(PriceBookSchema),
+    defaultValues: {
+      name: '',
+      imageId: null,
+      description: ''
+    }
   })
 
   const handleSubmit = (data: PriceBook) => {
-    console.log(data)
+    createPriceBook(form.getValues(), {
+      onSuccess: () => {
+        close()
+      }
+    })
+  }
+
+  const handleImageChange = (id: string | null) => {
+    form.setValue('imageId', id || null)
   }
 
   return (
-    <Dialog open={opened} onOpenChange={(opened) => !opened && close()}>
+    <Dialog open={opened}>
       <DialogContent className="sm:max-w-[50vw] max-h-[70vh]" closeButton={false}>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-y-6">
@@ -48,10 +64,13 @@ export default function CreateServiceModal({ close, opened }: Props) {
               )}
             />
 
-            <PriceBookDropzone />
+            <PriceBookImageDropzone onChange={handleImageChange} />
 
             <DialogFooter>
-              <Button type="submit">Submit</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="size-4 animate-spin" />}
+                {isPending ? 'Creating' : 'Create'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

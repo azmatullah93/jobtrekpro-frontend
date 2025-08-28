@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { useDisclosure } from '@mantine/hooks'
 import { ChevronRight, Download, Plus, Search } from 'lucide-react'
-import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { CreateServiceModal, UploadPriceBook } from './components'
 import { usePriceBooks } from './hooks'
@@ -26,10 +25,6 @@ interface PriceBookItem {
 export default function PriceBook() {
   const { data: priceBooks, isLoading, error } = usePriceBooks()
   const [opened, { open, close }] = useDisclosure(false)
-
-  useEffect(() => {
-    open()
-  }, [open])
 
   // const exportToCsv = () => {
   //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
@@ -121,7 +116,7 @@ export default function PriceBook() {
               <div className="aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
                 {item.image && (
                   <img
-                    src={item.image}
+                    src={item.image.url}
                     alt={item.name}
                     className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
                   />
