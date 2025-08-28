@@ -73,7 +73,6 @@ const DashboardLayout = () => {
           <div className="flex flex-col flex-1">
             <header className="h-16 border-b bg-card/80 backdrop-blur-md flex items-center justify-between px-2 z-10">
               <div className="flex items-center gap-4">
-                <SidebarTrigger className="hover:bg-accent rounded-md p-2 transition-colors" />
               </div>
               <div className="flex items-center p-1.5 mx-2 flex-1 border pr-2 bg-[#F5F8FF] rounded-full focus:ring-2  focus:border-transparent">
                 <div className="relative bg-[#F5F8FF] flex-1">

@@ -1,106 +1,87 @@
-import React, { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
-import { useAuth } from '@/contexts/AuthContext';
-import ClientProfile from '@/components/clients/ClientProfile';
-import AddClientModal from '@/components/clients/AddClientModal';
-import api from '@/lib/axios';
-import { 
-  Plus, 
-  Search, 
-  Filter, 
-  User, 
-  Phone, 
-  Mail, 
-  MapPin, 
-  Calendar,
-  DollarSign,
-  Eye,
-  Users,
-  Repeat,
-  UserCheck,
-  TrendingUp,
-  Clock,
-  Tag
-} from 'lucide-react';
+import AddClientModal from '@/components/clients/AddClientModal'
+import ClientProfile from '@/components/clients/ClientProfile'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useAuth } from '@/contexts/AuthContext'
+import api from '@/lib/axios'
+import { Eye, Mail, Phone, Plus, User, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 interface Client {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  notes: string;
-  tags: string[];
-  created_at: string;
-  updated_at: string;
+  id: string
+  name: string
+  email: string
+  phone: string
+  address: string
+  notes: string
+  tags: string[]
+  created_at: string
+  updated_at: string
 }
 
 interface Job {
-  id: string;
-  client_id: string;
-  title: string;
-  status: string;
-  total_amount: number;
-  scheduled_date: string;
-  created_at: string;
+  id: string
+  client_id: string
+  title: string
+  status: string
+  total_amount: number
+  scheduled_date: string
+  created_at: string
 }
 
 interface ClientWithJobs extends Client {
-  jobs: Job[];
-  lastJobDate: string | null;
-  totalRevenue: number;
-  jobCount: number;
-  isRecurring: boolean;
+  jobs: Job[]
+  lastJobDate: string | null
+  totalRevenue: number
+  jobCount: number
+  isRecurring: boolean
 }
 
 const Clients = () => {
-  const { user } = useAuth();
-  const [clients, setClients] = useState<ClientWithJobs[]>([]);
-  const [filteredClients, setFilteredClients] = useState<ClientWithJobs[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [typeFilter, setTypeFilter] = useState('all');
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [activeTab, setActiveTab] = useState('all');
+  const { user } = useAuth()
+  const [clients, setClients] = useState<ClientWithJobs[]>([])
+  const [filteredClients, setFilteredClients] = useState<ClientWithJobs[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [typeFilter, setTypeFilter] = useState('all')
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null)
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [activeTab, setActiveTab] = useState('all')
 
   useEffect(() => {
     if (user) {
-      fetchClients();
+      fetchClients()
     }
-  }, [user]);
+  }, [user])
 
   useEffect(() => {
-    filterClients();
-  }, [clients, searchTerm, statusFilter, typeFilter, activeTab]);
+    filterClients()
+  }, [clients, searchTerm, statusFilter, typeFilter, activeTab])
 
   const fetchClients = async () => {
-    setLoading(true);
-    
+    setLoading(true)
+
     try {
       // Fetch clients
-      const clientsResponse = await api.get('/clients');
-      const clientsData = clientsResponse.data.data;
+      const clientsResponse = await api.get('/clients')
+      const clientsData = clientsResponse.data.data
 
       // Fetch all jobs
-      const jobsResponse = await api.get('/jobs');
-      const jobsData = jobsResponse.data.data;
+      const jobsResponse = await api.get('/jobs')
+      const jobsData = jobsResponse.data.data
 
       // Combine client and job data
       const clientsWithJobs = (clientsData || []).map((client: any) => {
-        const clientJobs = (jobsData || []).filter((job: any) => job.client_id === client.id);
-        const totalRevenue = clientJobs.reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0);
-        const completedJobs = clientJobs.filter((job: any) => job.status === 'completed');
-        const lastJob = clientJobs.length > 0 ? clientJobs[0] : null;
-        
+        const clientJobs = (jobsData || []).filter((job: any) => job.client_id === client.id)
+        const totalRevenue = clientJobs.reduce((sum: number, job: any) => sum + (job.total_amount || 0), 0)
+        const completedJobs = clientJobs.filter((job: any) => job.status === 'completed')
+        const lastJob = clientJobs.length > 0 ? clientJobs[0] : null
+
         return {
           ...client,
           jobs: clientJobs,
@@ -108,138 +89,139 @@ const Clients = () => {
           totalRevenue,
           jobCount: clientJobs.length,
           isRecurring: completedJobs.length > 1
-        };
-      });
+        }
+      })
 
-      setClients(clientsWithJobs);
+      setClients(clientsWithJobs)
     } catch (error) {
-      console.error('Error fetching clients:', error);
+      console.error('Error fetching clients:', error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const filterClients = () => {
-    let filtered = clients;
+    let filtered = clients
 
     // Search filter
     if (searchTerm) {
-      filtered = filtered.filter(client =>
-        client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        client.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        client.address?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      filtered = filtered.filter(
+        (client) =>
+          client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          client.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          client.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          client.address?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
     }
 
     // Type filter
     if (typeFilter === 'recurring') {
-      filtered = filtered.filter(client => client.isRecurring);
+      filtered = filtered.filter((client) => client.isRecurring)
     } else if (typeFilter === 'one-time') {
-      filtered = filtered.filter(client => !client.isRecurring);
+      filtered = filtered.filter((client) => !client.isRecurring)
     }
 
     // Tab filter
     if (activeTab === 'recurring') {
-      filtered = filtered.filter(client => client.isRecurring);
+      filtered = filtered.filter((client) => client.isRecurring)
     } else if (activeTab === 'one-time') {
-      filtered = filtered.filter(client => !client.isRecurring);
+      filtered = filtered.filter((client) => !client.isRecurring)
     }
 
-    setFilteredClients(filtered);
-  };
+    setFilteredClients(filtered)
+  }
 
   const getStatusBadge = (client: ClientWithJobs) => {
-    const now = new Date();
-    const lastJobDate = client.lastJobDate ? new Date(client.lastJobDate) : null;
-    const daysSinceLastJob = lastJobDate ? Math.floor((now.getTime() - lastJobDate.getTime()) / (1000 * 60 * 60 * 24)) : null;
+    const now = new Date()
+    const lastJobDate = client.lastJobDate ? new Date(client.lastJobDate) : null
+    const daysSinceLastJob = lastJobDate
+      ? Math.floor((now.getTime() - lastJobDate.getTime()) / (1000 * 60 * 60 * 24))
+      : null
 
     if (client.jobCount === 0) {
-      return <Badge variant="outline" className="bg-gray-100 text-gray-800">New</Badge>;
+      return (
+        <Badge variant="outline" className="bg-gray-100 text-gray-800">
+          New
+        </Badge>
+      )
     } else if (client.isRecurring) {
-      return <Badge className="bg-green-100 text-green-800 border-green-200">Recurring</Badge>;
+      return <Badge className="bg-green-100 text-green-800 border-green-200">Recurring</Badge>
     } else if (daysSinceLastJob && daysSinceLastJob > 90) {
-      return <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">Inactive</Badge>;
+      return (
+        <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+          Inactive
+        </Badge>
+      )
     } else {
-      return <Badge className="bg-blue-100 text-blue-800 border-blue-200">Active</Badge>;
+      return <Badge className="bg-blue-100 text-blue-800 border-blue-200">Active</Badge>
     }
-  };
+  }
 
-  const recurringClients = clients.filter(client => client.isRecurring);
-  const oneTimeClients = clients.filter(client => !client.isRecurring);
-  const totalRevenue = clients.reduce((sum, client) => sum + client.totalRevenue, 0);
-  const avgJobValue = clients.length > 0 ? totalRevenue / clients.reduce((sum, client) => sum + client.jobCount, 0) : 0;
+  const recurringClients = clients.filter((client) => client.isRecurring)
+  const oneTimeClients = clients.filter((client) => !client.isRecurring)
+  const totalRevenue = clients.reduce((sum, client) => sum + client.totalRevenue, 0)
+  const avgJobValue = clients.length > 0 ? totalRevenue / clients.reduce((sum, client) => sum + client.jobCount, 0) : 0
 
   return (
-    <div className="min-h-screen bg-gradient-secondary/20">
+    <div className="min-h-screen bg-[#F5F8FF]">
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mx-6 mb-8 shadow-hero">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-transparent to-secondary/20" />
-        <div className="relative p-8">
+        <div className=" pt-2">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-gradient-primary rounded-2xl flex items-center justify-center shadow-glow">
-                <Users className="h-7 w-7 text-white" />
-              </div>
               <div>
-                <h1 className="text-3xl font-bold text-card-foreground">Client Management</h1>
-                <p className="text-muted-foreground mt-1">Build and manage your customer relationships</p>
+                <h1 className="text-[30px] font-bold text-[#000000]">Client Management</h1>
+                <p className="text-[14px] text-[#6b7280] font-regular mt-[8px]">
+                  Build and manage your customer relationships
+                </p>
               </div>
             </div>
-            
-            <Button 
+
+            <Button
               onClick={() => setShowAddModal(true)}
-              className="bg-gradient-primary hover:opacity-90 transition-all hover-scale shadow-glow text-white"
+              className="bg-[#0051FE] font-bold text-[14px] w-[137px] h-[41px] rounded-[8px] text-white"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 " />
               Add Client
             </Button>
           </div>
 
           {/* Quick Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover-scale">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                  <Users className="h-5 w-5 text-blue-600" />
+            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+              <p className="text-[14px] font-semibold text-[#000000] mb-4">Total Clients</p>
+              <div className="flex items-end gap-3">
+                <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
+                  <img src="/assets/images/2User.svg" className="h-5 w-5 text-blue-600" />
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Clients</p>
-                  <p className="text-2xl font-bold text-blue-600">{clients.length}</p>
-                </div>
+                <p className="text-[32px] font-bold text-[#000000]">{clients.length}</p>
               </div>
             </div>
-            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover-scale">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
-                  <Repeat className="h-5 w-5 text-green-600" />
+            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+              <p className="text-[14px] font-semibold text-[#000000] mb-4">Recurring</p>
+              <div className="flex items-end gap-3">
+                <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
+                  <img src="/assets/images/repeat.svg" className="h-5 w-5 text-green-600" />
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Recurring</p>
-                  <p className="text-2xl font-bold text-green-600">{recurringClients.length}</p>
-                </div>
+                <p className="text-[32px] font-bold text-[#000000]">{recurringClients.length}</p>
               </div>
             </div>
-            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover-scale">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center">
-                  <DollarSign className="h-5 w-5 text-purple-600" />
+            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+              <p className="text-[14px] font-semibold text-[#000000] mb-4">Total Revenue</p>
+              <div className="flex items-end gap-3">
+                <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
+                  <img src="/assets/images/revenue.svg" className="h-5 w-5 text-purple-600" />
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Total Revenue</p>
-                  <p className="text-2xl font-bold text-purple-600">${totalRevenue.toFixed(0)}</p>
-                </div>
+                <p className="text-[32px] font-bold text-[#000000]">${totalRevenue.toFixed(0)}</p>
               </div>
             </div>
-            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border border-border/50 hover-scale">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-orange-500/20 rounded-lg flex items-center justify-center">
-                  <TrendingUp className="h-5 w-5 text-orange-600" />
+            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+              <p className="text-[14px] font-semibold text-[#000000] mb-4">Avg Job Value</p>
+              <div className="flex items-end gap-3">
+                <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
+                  <img src="/assets/images/avg-job.svg" className="h-5 w-5 text-orange-600" />
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Avg Job Value</p>
-                  <p className="text-2xl font-bold text-orange-600">${avgJobValue.toFixed(0)}</p>
-                </div>
+                <p className="text-[32px] font-bold text-[#000000]">${avgJobValue.toFixed(0)}</p>
               </div>
             </div>
           </div>
@@ -247,51 +229,64 @@ const Clients = () => {
       </div>
 
       <div className="animate-fade-in space-y-6 px-6">
-        {/* Filters */}
-        <Card className="glass-card border-border/50">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row gap-4">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search clients by name, email, phone, or address..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 bg-background/50 border-border/50"
-                  />
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <Select value={typeFilter} onValueChange={setTypeFilter}>
-                  <SelectTrigger className="w-40 bg-background/50 border-border/50">
-                    <SelectValue placeholder="Client Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Types</SelectItem>
-                    <SelectItem value="recurring">Recurring</SelectItem>
-                    <SelectItem value="one-time">One-time</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" size="sm" className="border-border/50">
-                  <Filter className="h-4 w-4 mr-2" />
-                  More Filters
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 bg-card/50 backdrop-blur-sm border border-border/50">
-            <TabsTrigger value="all" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              All Clients ({clients.length})
+          <TabsList className="grid w-full grid-cols-3 h-[64px] rounded-[99px] p-[4px] bg-[#DFE9FF]">
+            <TabsTrigger
+              value="all"
+              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'all' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+            >
+              <img
+                src="/assets/images/2User.svg"
+                className="h-5 w-5 mr-[8px]"
+                style={
+                  activeTab === 'all'
+                    ? {
+                        filter:
+                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                      }
+                    : { filter: 'brightness(0) saturate(100%)' }
+                }
+                alt="clients"
+              />
+              All Clients
             </TabsTrigger>
-            <TabsTrigger value="recurring" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              Recurring ({recurringClients.length})
+            <TabsTrigger
+              value="recurring"
+              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'recurring' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+            >
+              <img
+                src="/assets/images/repeat-black.svg"
+                className={`h-5 w-5 mr-[8px] ${activeTab === 'recurring' ? 'filter-orange' : ''}`}
+                style={
+                  activeTab === 'recurring'
+                    ? {
+                        filter:
+                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                      }
+                    : {}
+                }
+                alt="clients"
+              />
+              Recurring
             </TabsTrigger>
-            <TabsTrigger value="one-time" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            <TabsTrigger
+              value="one-time"
+              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'one-time' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+            >
+              <img
+                src="/assets/images/Info-Square.svg"
+                className={`h-5 w-5 mr-[8px] ${activeTab === 'one-time' ? 'filter-orange' : ''}`}
+                style={
+                  activeTab === 'one-time'
+                    ? {
+                        filter:
+                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                      }
+                    : {}
+                }
+                alt="clients"
+              />
               One-time ({oneTimeClients.length})
             </TabsTrigger>
           </TabsList>
@@ -318,13 +313,12 @@ const Clients = () => {
                     {clients.length === 0 ? 'No clients yet' : 'No clients found'}
                   </h3>
                   <p className="text-muted-foreground mb-6 text-lg">
-                    {clients.length === 0 
+                    {clients.length === 0
                       ? 'Start building your customer base by adding your first client'
-                      : 'Try adjusting your search or filter criteria'
-                    }
+                      : 'Try adjusting your search or filter criteria'}
                   </p>
                   {clients.length === 0 && (
-                    <Button 
+                    <Button
                       onClick={() => setShowAddModal(true)}
                       size="lg"
                       className="bg-gradient-primary hover:shadow-glow transition-all duration-300 hover-scale"
@@ -371,7 +365,11 @@ const Clients = () => {
                                   <div className="font-semibold">{client.name}</div>
                                   <div className="flex flex-wrap gap-1 mt-1">
                                     {client.tags?.slice(0, 2).map((tag) => (
-                                      <Badge key={tag} variant="secondary" className="text-xs bg-primary/10 text-primary border-primary/20">
+                                      <Badge
+                                        key={tag}
+                                        variant="secondary"
+                                        className="text-xs bg-primary/10 text-primary border-primary/20"
+                                      >
                                         {tag}
                                       </Badge>
                                     ))}
@@ -407,22 +405,16 @@ const Clients = () => {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <div className="font-semibold text-green-600">
-                                ${client.totalRevenue.toFixed(2)}
-                              </div>
+                              <div className="font-semibold text-green-600">${client.totalRevenue.toFixed(2)}</div>
                             </TableCell>
                             <TableCell>
                               {client.lastJobDate ? (
-                                <div className="text-sm">
-                                  {new Date(client.lastJobDate).toLocaleDateString()}
-                                </div>
+                                <div className="text-sm">{new Date(client.lastJobDate).toLocaleDateString()}</div>
                               ) : (
                                 <span className="text-muted-foreground text-sm">Never</span>
                               )}
                             </TableCell>
-                            <TableCell>
-                              {getStatusBadge(client)}
-                            </TableCell>
+                            <TableCell>{getStatusBadge(client)}</TableCell>
                             <TableCell>
                               <Button
                                 onClick={() => setSelectedClientId(client.id)}
@@ -447,27 +439,20 @@ const Clients = () => {
       </div>
 
       {/* Add Client Modal */}
-      <AddClientModal
-        open={showAddModal}
-        onOpenChange={setShowAddModal}
-        onClientAdded={fetchClients}
-      />
+      <AddClientModal open={showAddModal} onOpenChange={setShowAddModal} onClientAdded={fetchClients} />
 
       {/* Client Profile Modal */}
       <Dialog open={!!selectedClientId} onOpenChange={() => setSelectedClientId(null)}>
         <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto p-0">
           <div className="p-6">
             {selectedClientId && (
-              <ClientProfile
-                clientId={selectedClientId}
-                onClose={() => setSelectedClientId(null)}
-              />
+              <ClientProfile clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />
             )}
           </div>
         </DialogContent>
       </Dialog>
     </div>
-  );
-};
+  )
+}
 
-export default Clients;
+export default Clients
