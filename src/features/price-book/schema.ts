@@ -1,5 +1,11 @@
+import { ModelSchema } from '@/lib/schemas'
 import { z } from 'zod'
-import { ModelSchema } from './model.schema'
+
+export const PriceBookSchema = z.object({
+  name: z.string(),
+  image: z.string().nullable(),
+  description: z.string().nullable()
+})
 
 export const PriceBookItemSchema = z.object({
   name: z.string(),
@@ -12,7 +18,10 @@ export const PriceBookItemSchema = z.object({
   keywords: z.array(z.string()).nullable()
 })
 
+export const PriceBookModelSchema = ModelSchema.extend(PriceBookSchema.shape)
 export const PriceBookItemModelSchema = ModelSchema.extend(PriceBookItemSchema.shape)
 
+export type PriceBook = z.infer<typeof PriceBookSchema>
 export type PriceBookItem = z.infer<typeof PriceBookItemSchema>
+export type PriceBookModel = z.infer<typeof PriceBookModelSchema>
 export type PriceBookItemModel = z.infer<typeof PriceBookItemModelSchema>

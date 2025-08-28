@@ -1,8 +1,8 @@
 import axios from '@/lib/axios'
-import { PriceBook, PriceBookItem, PriceBookItemModel, PriceBookModel } from '@/lib/schemas'
 import { wait } from '@/lib/utils'
 import { ApiResponse } from '@/types/common'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { PriceBook, PriceBookItem, PriceBookItemModel, PriceBookModel } from './schema'
 
 export function usePriceBooks() {
   return useQuery<ApiResponse<PriceBookModel[]>>({

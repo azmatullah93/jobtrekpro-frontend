@@ -1,0 +1,135 @@
+import TinyClock from '@/components/icons/tiny-clock'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { ChevronRight, Download, Plus, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { usePriceBooks } from './hooks'
+
+interface PriceBookItem {
+  id: string
+  service_name: string
+  description: string
+  category: string
+  base_price: number
+  unit: string
+  keywords: string[]
+  labor_hours: number
+  materials_cost: number
+  markup_percentage: number
+  is_active: boolean
+}
+
+export default function PriceBook() {
+  const { data: priceBooks, isLoading, error } = usePriceBooks()
+
+  // const exportToCsv = () => {
+  //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
+  //   const csvContent = [
+  //     headers.join(','),
+  //     ...filteredItems.map(item => [
+  //       `"${item.service_name}"`,
+  //       `"${item.description || ''}"`,
+  //       `"${item.category}"`,
+  //       item.base_price,
+  //       `"${item.unit}"`,
+  //       `"${(item.keywords && item.keywords.length > 0) ? item.keywords.join(';') : ''}"`,
+  //       item.labor_hours,
+  //       item.materials_cost,
+  //       item.markup_percentage
+  //     ].join(','))
+  //   ].join('\n');
+
+  //   const blob = new Blob([csvContent], { type: 'text/csv' });
+  //   const url = window.URL.createObjectURL(blob);
+  //   const a = document.createElement('a');
+  //   a.href = url;
+  //   a.download = 'price-book.csv';
+  //   document.body.appendChild(a);
+  //   a.click();
+  //   document.body.removeChild(a);
+  //   window.URL.revokeObjectURL(url);
+  // };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading price book...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex justify-between">
+        <div className="flex flex-col gap-y-2.5">
+          <h1 className="text-3xl font-bold">Price Book Manager</h1>
+          <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
+        </div>
+        <div className="flex gap-x-4">
+          <Button
+            size="lg"
+            className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+          >
+            <Download className="size-5" />
+            <span>Export CSV</span>
+          </Button>
+          <Button size="lg" className="px-3 gap-x-2 font-bold">
+            <Plus className="size-5" />
+            <span>Add Service</span>
+          </Button>
+        </div>
+      </div>
+
+      <Card className="mt-10">
+        <CardHeader className="flex flex-row justify-between items-center">
+          <div className="flex items-center gap-x-2">
+            <TinyClock className="size-6 text-primary" />
+            <h2 className="text-xl font-bold">Your Price Book Services</h2>
+          </div>
+
+          <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md max-w-xs w-full h-11">
+            <Search className="absolute top-1/2 left-2 -translate-y-1/2 size-[1.125rem] text-muted-foreground shrink-0" />
+            <Input
+              placeholder="Search services..."
+              className="bg-transparent border-none grow focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none pl-6"
+            />
+            <Button className="shrink-0 py-0 px-2 w-20 h-7 rounded-full" size="icon">
+              Search
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="grid grid-cols-3 gap-4">
+          {priceBooks.data.map((item) => (
+            <div key={item.id} className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3">
+              <div className="aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
+                {item.image && (
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                  />
+                )}
+              </div>
+
+              <div className="flex justify-between items-center">
+                <h3 className="font-semibold">{item.name}</h3>
+                <Link
+                  to={`/dashboard/price-book/${item.id}`}
+                  className="font-bold text-primary flex items-center gap-x-0.5 text-sm"
+                >
+                  <span>View Now</span>
+                  <ChevronRight className="size-[1.125rem]" />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
