@@ -182,7 +182,7 @@ const Clients = () => {
               className="bg-[#0051FE] font-bold text-[14px] w-[137px] h-[41px] rounded-[8px] text-white"
             >
               <Plus className="h-4 w-4 " />
-              Add Client
+              Add User
             </Button>
           </div>
 
