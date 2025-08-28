@@ -2,7 +2,7 @@ name: Deploy Frontend to EC2
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
 
@@ -39,15 +39,17 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
+        uses: easingthemes/ssh-deploy@main
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
+          REMOTE_HOST: ${{ secrets.EC2_HOST }}
+          REMOTE_USER: ${{ secrets.EC2_USERNAME }}
+          TARGET: /home/ec2-user/jobtrek-frontend
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USERNAME }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          port: 22
-          timeout: 300s
-          command_timeout: 120s
-          script: |
+          source: "./"
+          target: ${{ env.TARGET }}
+          exclude: "/dist/, /node_modules/, /.git/, /.github/"
+          script_after: |
             echo "🚀 Starting deployment process..."
             echo "📍 Connected to: $(hostname)"
             echo "👤 Current user: $(whoami)"
@@ -64,28 +66,6 @@ jobs:
             echo "📁 Current directory: $(pwd)"
             echo "📂 Directory contents:"
             ls -la
-            
-            # Check git status
-            echo "📊 Current git status:"
-            git status --porcelain
-            
-            # Pull latest changes
-            echo "📥 Pulling latest changes from main branch..."
-            git fetch origin || {
-              echo "❌ Git fetch failed"
-              exit 1
-            }
-            
-            git pull origin main || {
-              echo "❌ Git pull failed"
-              echo "🔍 Checking git remote:"
-              git remote -v
-              exit 1
-            }
-            
-            # Show latest commit
-            echo "✅ Latest commit:"
-            git log --oneline -1
             
             # Install dependencies
             echo "📦 Installing dependencies..."
