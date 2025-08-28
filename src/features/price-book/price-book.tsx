@@ -2,8 +2,11 @@ import TinyClock from '@/components/icons/tiny-clock'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { useDisclosure } from '@mantine/hooks'
 import { ChevronRight, Download, Plus, Search } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { CreateServiceModal, UploadPriceBook } from './components'
 import { usePriceBooks } from './hooks'
 
 interface PriceBookItem {
@@ -22,6 +25,11 @@ interface PriceBookItem {
 
 export default function PriceBook() {
   const { data: priceBooks, isLoading, error } = usePriceBooks()
+  const [opened, { open, close }] = useDisclosure(false)
+
+  useEffect(() => {
+    open()
+  }, [open])
 
   // const exportToCsv = () => {
   //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
@@ -64,6 +72,8 @@ export default function PriceBook() {
 
   return (
     <div className="flex flex-col">
+      <CreateServiceModal opened={opened} close={close} />
+
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
           <h1 className="text-3xl font-bold">Price Book Manager</h1>
@@ -77,12 +87,14 @@ export default function PriceBook() {
             <Download className="size-5" />
             <span>Export CSV</span>
           </Button>
-          <Button size="lg" className="px-3 gap-x-2 font-bold">
+          <Button size="lg" className="px-3 gap-x-2 font-bold" onClick={open}>
             <Plus className="size-5" />
             <span>Add Service</span>
           </Button>
         </div>
       </div>
+
+      <UploadPriceBook />
 
       <Card className="mt-10">
         <CardHeader className="flex flex-row justify-between items-center">
