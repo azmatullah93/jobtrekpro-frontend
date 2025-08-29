@@ -1,19 +1,26 @@
 // src/lib/axios.ts
 import axios from "axios";
+const getBaseURL = () => {
+  if (import.meta.env.VITE_API_BASE_URL) {
+    return import.meta.env.VITE_API_BASE_URL;
+  }
+  
+  const isLocalhost =
+    typeof window !== "undefined" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  
+  if (isLocalhost) {
+    return "http://localhost:3000";
+  }
+  
+  return typeof window !== "undefined" ? window.location.origin : "";
+};
 
-// Resolve base URL: if app is opened from localhost, force local API
-const isLocalhost =
-  typeof window !== "undefined" &&
-  ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
-
-const resolvedBase = isLocalhost
-  ? "http://localhost:3000"
-  : import.meta.env.VITE_API_BASE_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "");
+const resolvedBase = getBaseURL();
 
 const api = axios.create({
   baseURL: `${resolvedBase}/api`,
-  withCredentials: true, // send cookies if your backend uses sessions
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
@@ -47,24 +54,17 @@ api.interceptors.response.use(
         requestUrl.includes("/auth/reset-password") ||
         requestUrl.includes("/auth/profile");
 
-      // If we're already on the auth page or this 401 came from an auth route,
-      // let the caller handle it so toasts/messages can be shown without reload
       const onAuthPage =
         typeof window !== "undefined" && window.location.pathname === "/auth";
       if (isAuthRoute || onAuthPage) {
         return Promise.reject(error);
       }
-
-      // Only logout on critical auth failures, not on missing endpoints
-      // Check if this is a critical auth failure (like invalid token)
       const token = localStorage.getItem("token");
       if (!token) {
-        // No token, redirect to auth
         if (typeof window !== "undefined") {
           window.location.href = "/auth";
         }
       } else {
-        // Has token but got 401, might be expired - let the component handle it
         console.warn(
           "401 response with valid token, letting component handle it"
         );
