@@ -90,3 +90,16 @@ export function useDeletePriceBookItem(id: PriceBookModel['id'], itemId: PriceBo
     }
   })
 }
+
+export function useImportPriceBook() {
+  return useMutation({
+    mutationFn: async (data: { file: string }) => {
+      await axios.post('/price-book/import', data)
+    },
+    meta: {
+      invalidateQueries: ['price-books'],
+      successMessage: 'Price book imported',
+      errorMessage: 'Could not import price book'
+    }
+  })
+}

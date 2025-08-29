@@ -75,13 +75,15 @@ export default function PriceBook() {
           <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
         </div>
         <div className="flex gap-x-4">
-          <Button
-            size="lg"
-            className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-          >
-            <Download className="size-5" />
-            <span>Export CSV</span>
-          </Button>
+          {priceBooks.data.length > 0 && (
+            <Button
+              size="lg"
+              className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+            >
+              <Download className="size-5" />
+              <span>Import CSV</span>
+            </Button>
+          )}
           <Button size="lg" className="px-3 gap-x-2 font-bold" onClick={open}>
             <Plus className="size-5" />
             <span>Add Service</span>

@@ -26,9 +26,12 @@ export const PriceBookModelSchema = ModelSchema.extend(PriceBookSchema.shape).ex
   image: UploadModelSchema.nullable()
 })
 
-export const PriceBookItemModelSchema = ModelSchema.extend(PriceBookItemSchema.shape).omit({ imageId: true }).extend({
-  image: UploadModelSchema.nullable()
-})
+export const PriceBookItemModelSchema = ModelSchema.extend(PriceBookItemSchema.shape)
+  .omit({ keywords: true, imageId: true })
+  .extend({
+    image: UploadModelSchema.nullable(),
+    keywords: z.array(z.string())
+  })
 
 export type PriceBook = z.infer<typeof PriceBookSchema>
 export type PriceBookItem = z.infer<typeof PriceBookItemSchema>
