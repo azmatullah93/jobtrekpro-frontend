@@ -2,45 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */
 
 @font-face {
-  font-family: "Hellix";
-  src: url("../assets/fonts/Hellix/Hellix-Regular.woff2") format("woff2"),
-    url("../assets/fonts/Hellix/Hellix-Regular.woff") format("woff"),
-    url("../assets/fonts/Hellix/Hellix-Regular.ttf") format("truetype");
+  font-family: 'Hellix';
+  src:
+    url('../assets/fonts/Hellix/Hellix-Regular.woff2') format('woff2'),
+    url('../assets/fonts/Hellix/Hellix-Regular.woff') format('woff'),
+    url('../assets/fonts/Hellix/Hellix-Regular.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Hellix";
-  src: url("../assets/fonts/Hellix/Hellix-Bold.woff2") format("woff2"),
-    url("../assets/fonts/Hellix/Hellix-Bold.woff") format("woff"),
-    url("../assets/fonts/Hellix/Hellix-Bold.ttf") format("truetype");
+  font-family: 'Hellix';
+  src:
+    url('../assets/fonts/Hellix/Hellix-Bold.woff2') format('woff2'),
+    url('../assets/fonts/Hellix/Hellix-Bold.woff') format('woff'),
+    url('../assets/fonts/Hellix/Hellix-Bold.ttf') format('truetype');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Hellix";
-  src: url("../assets/fonts/Hellix/Hellix-SemiBold.woff2") format("woff2"),
-    url("../assets/fonts/Hellix/Hellix-SemiBold.woff") format("woff"),
-    url("../assets/fonts/Hellix/Hellix-SemiBold.ttf") format("truetype");
+  font-family: 'Hellix';
+  src:
+    url('../assets/fonts/Hellix/Hellix-SemiBold.woff2') format('woff2'),
+    url('../assets/fonts/Hellix/Hellix-SemiBold.woff') format('woff'),
+    url('../assets/fonts/Hellix/Hellix-SemiBold.ttf') format('truetype');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Hellix";
-  src: url("../assets/fonts/Hellix/Hellix-Medium.woff2") format("woff2"),
-    url("../assets/fonts/Hellix/Hellix-Medium.woff") format("woff"),
-    url("../assets/fonts/Hellix/Hellix-Medium.ttf") format("truetype");
+  font-family: 'Hellix';
+  src:
+    url('../assets/fonts/Hellix/Hellix-Medium.woff2') format('woff2'),
+    url('../assets/fonts/Hellix/Hellix-Medium.woff') format('woff'),
+    url('../assets/fonts/Hellix/Hellix-Medium.ttf') format('truetype');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -79,46 +83,19 @@ All colors MUST be HSL.
     --radius: 0.75rem;
 
     /* Modern SaaS gradients */
-    --gradient-primary: linear-gradient(
-      135deg,
-      hsl(220 100% 50%),
-      hsl(220 100% 60%)
-    );
-    --gradient-secondary: linear-gradient(
-      135deg,
-      hsl(0 0% 100%),
-      hsl(210 15% 98%)
-    );
+    --gradient-primary: linear-gradient(135deg, hsl(220 100% 50%), hsl(220 100% 60%));
+    --gradient-secondary: linear-gradient(135deg, hsl(0 0% 100%), hsl(210 15% 98%));
     --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(210 20% 99%));
-    --gradient-hero: linear-gradient(
-      135deg,
-      hsl(0 0% 100%),
-      hsl(210 15% 98%),
-      hsl(210 20% 96%)
-    );
-    --gradient-accent: linear-gradient(
-      135deg,
-      hsl(25 95% 53%),
-      hsl(30 90% 60%)
-    );
-    --gradient-success: linear-gradient(
-      135deg,
-      hsl(142 70% 45%),
-      hsl(158 60% 55%)
-    );
-    --gradient-warning: linear-gradient(
-      135deg,
-      hsl(40 95% 50%),
-      hsl(35 90% 55%)
-    );
+    --gradient-hero: linear-gradient(135deg, hsl(0 0% 100%), hsl(210 15% 98%), hsl(210 20% 96%));
+    --gradient-accent: linear-gradient(135deg, hsl(25 95% 53%), hsl(30 90% 60%));
+    --gradient-success: linear-gradient(135deg, hsl(142 70% 45%), hsl(158 60% 55%));
+    --gradient-warning: linear-gradient(135deg, hsl(40 95% 50%), hsl(35 90% 55%));
     --gradient-danger: linear-gradient(135deg, hsl(0 72% 51%), hsl(0 65% 45%));
 
     /* Professional shadows */
     --shadow-glow: 0 0 40px hsl(220 100% 50% / 0.15);
-    --shadow-card: 0 2px 12px -2px hsl(215 25% 15% / 0.08),
-      0 1px 6px -1px hsl(215 25% 15% / 0.04);
-    --shadow-lg: 0 16px 24px -4px hsl(215 25% 15% / 0.08),
-      0 8px 12px -2px hsl(215 25% 15% / 0.04);
+    --shadow-card: 0 2px 12px -2px hsl(215 25% 15% / 0.08), 0 1px 6px -1px hsl(215 25% 15% / 0.04);
+    --shadow-lg: 0 16px 24px -4px hsl(215 25% 15% / 0.08), 0 8px 12px -2px hsl(215 25% 15% / 0.04);
     --shadow-xl: 0 20px 40px -8px hsl(215 25% 15% / 0.15);
     --shadow-float: 0 8px 32px -8px hsl(220 100% 50% / 0.12);
 
@@ -162,33 +139,14 @@ All colors MUST be HSL.
     --ring: 220 100% 60%;
 
     /* Dark mode gradients */
-    --gradient-primary: linear-gradient(
-      135deg,
-      hsl(220 100% 60%),
-      hsl(220 100% 70%)
-    );
-    --gradient-secondary: linear-gradient(
-      135deg,
-      hsl(215 25% 10%),
-      hsl(215 25% 8%)
-    );
-    --gradient-card: linear-gradient(
-      145deg,
-      hsl(215 25% 10%),
-      hsl(215 25% 12%)
-    );
-    --gradient-hero: linear-gradient(
-      135deg,
-      hsl(215 25% 8%),
-      hsl(215 25% 10%),
-      hsl(215 25% 12%)
-    );
+    --gradient-primary: linear-gradient(135deg, hsl(220 100% 60%), hsl(220 100% 70%));
+    --gradient-secondary: linear-gradient(135deg, hsl(215 25% 10%), hsl(215 25% 8%));
+    --gradient-card: linear-gradient(145deg, hsl(215 25% 10%), hsl(215 25% 12%));
+    --gradient-hero: linear-gradient(135deg, hsl(215 25% 8%), hsl(215 25% 10%), hsl(215 25% 12%));
 
     --shadow-glow: 0 0 40px hsl(220 100% 60% / 0.25);
-    --shadow-card: 0 2px 12px -2px hsl(0 0% 0% / 0.25),
-      0 1px 6px -1px hsl(0 0% 0% / 0.1);
-    --shadow-lg: 0 16px 24px -4px hsl(0 0% 0% / 0.25),
-      0 8px 12px -2px hsl(0 0% 0% / 0.1);
+    --shadow-card: 0 2px 12px -2px hsl(0 0% 0% / 0.25), 0 1px 6px -1px hsl(0 0% 0% / 0.1);
+    --shadow-lg: 0 16px 24px -4px hsl(0 0% 0% / 0.25), 0 8px 12px -2px hsl(0 0% 0% / 0.1);
 
     --sidebar-background: 215 25% 8%;
     --sidebar-foreground: 210 15% 95%;
@@ -481,5 +439,49 @@ All colors MUST be HSL.
 
   .rbc-toolbar-label {
     @apply text-lg font-semibold;
+  }
+  .custom-scrollbar::-webkit-scrollbar,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar {
+    @apply w-1.5 bg-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track,
+  .rc-table-content::-webkit-scrollbar-track,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar-track {
+    @apply bg-transparent shadow-none;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb,
+  .rc-table-content::-webkit-scrollbar-thumb,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar-thumb {
+    @apply rounded-sm bg-transparent;
+  }
+
+  .custom-scrollbar:hover::-webkit-scrollbar-thumb,
+  .rc-table-content:hover::-webkit-scrollbar-thumb,
+  .rc-table-fixed-header .rc-table-body:hover::-webkit-scrollbar-thumb {
+    @apply bg-blue-300 dark:bg-neutral-300;
+  }
+
+  .custom-scrollbar.scrollbar-no-auto-hide::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 dark:bg-neutral-300;
+  }
+
+  .custom-scrollbar-x::-webkit-scrollbar,
+  .rc-table-content::-webkit-scrollbar,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar {
+    @apply h-1.5;
+  }
+
+  .custom-scrollbar-none::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+  }
+
+  /* for firefox */
+  .custom-scrollbar,
+  .rc-table-content {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) rgba(0, 0, 0, 0);
   }
 }

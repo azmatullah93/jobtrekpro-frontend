@@ -1,8 +1,8 @@
 import axios from '@/lib/axios'
-import { PriceBook, PriceBookItem, PriceBookItemModel, PriceBookModel } from '@/lib/schemas'
 import { wait } from '@/lib/utils'
 import { ApiResponse } from '@/types/common'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { PriceBook, PriceBookItem, PriceBookItemModel, PriceBookModel } from './schema'
 
 export function usePriceBooks() {
   return useQuery<ApiResponse<PriceBookModel[]>>({
@@ -15,7 +15,7 @@ export function usePriceBooks() {
   })
 }
 
-export function useAddPriceBook() {
+export function useCreatePriceBook() {
   return useMutation({
     mutationFn: async (data: PriceBook) => {
       await axios.post('/price-book', data)
@@ -87,6 +87,19 @@ export function useDeletePriceBookItem(id: PriceBookModel['id'], itemId: PriceBo
       invalidateQueries: ['price-book-items', id, `price-book-item-${itemId}`],
       successMessage: 'Price book item deleted',
       errorMessage: 'Could not delete price book item'
+    }
+  })
+}
+
+export function useImportPriceBook() {
+  return useMutation({
+    mutationFn: async (data: { file: string }) => {
+      await axios.post('/price-book/import', data)
+    },
+    meta: {
+      invalidateQueries: ['price-books'],
+      successMessage: 'Price book imported',
+      errorMessage: 'Could not import price book'
     }
   })
 }
