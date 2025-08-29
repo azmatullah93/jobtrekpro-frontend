@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { useDisclosure } from '@mantine/hooks'
 import { ChevronRight, Download, Plus, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { CreatePriceBookModal, PriceBookEmptyState, UploadPriceBook } from './components'
+import { CreatePriceBookModal, PriceBookEmptyState, PriceBookImportModal, UploadPriceBook } from './components'
 import { usePriceBooks } from './hooks'
 
 interface PriceBookItem {
@@ -25,34 +25,7 @@ interface PriceBookItem {
 export default function PriceBook() {
   const { data: priceBooks, isLoading, error } = usePriceBooks()
   const [opened, { open, close }] = useDisclosure(false)
-
-  // const exportToCsv = () => {
-  //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
-  //   const csvContent = [
-  //     headers.join(','),
-  //     ...filteredItems.map(item => [
-  //       `"${item.service_name}"`,
-  //       `"${item.description || ''}"`,
-  //       `"${item.category}"`,
-  //       item.base_price,
-  //       `"${item.unit}"`,
-  //       `"${(item.keywords && item.keywords.length > 0) ? item.keywords.join(';') : ''}"`,
-  //       item.labor_hours,
-  //       item.materials_cost,
-  //       item.markup_percentage
-  //     ].join(','))
-  //   ].join('\n');
-
-  //   const blob = new Blob([csvContent], { type: 'text/csv' });
-  //   const url = window.URL.createObjectURL(blob);
-  //   const a = document.createElement('a');
-  //   a.href = url;
-  //   a.download = 'price-book.csv';
-  //   document.body.appendChild(a);
-  //   a.click();
-  //   document.body.removeChild(a);
-  //   window.URL.revokeObjectURL(url);
-  // };
+  const [importModal, { open: openImportModal, close: closeImportModal }] = useDisclosure(false)
 
   if (isLoading) {
     return (
@@ -68,6 +41,7 @@ export default function PriceBook() {
   return (
     <div className="flex flex-col">
       <CreatePriceBookModal opened={opened} close={close} />
+      <PriceBookImportModal opened={importModal} close={closeImportModal} />
 
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
@@ -77,6 +51,7 @@ export default function PriceBook() {
         <div className="flex gap-x-4">
           {priceBooks.data.length > 0 && (
             <Button
+              onClick={openImportModal}
               size="lg"
               className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
             >

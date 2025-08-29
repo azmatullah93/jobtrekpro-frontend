@@ -1,10 +1,12 @@
 import TinyClock from '@/components/icons/tiny-clock'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+import { HTMLAttributes } from 'react'
 import PriceBookDropzone from './price-book-dropzone'
 
-export default function UploadPriceBook() {
+export default function UploadPriceBook({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card className="mt-10">
+    <Card className={cn('mt-10', className)} {...props}>
       <CardHeader className="flex flex-col gap-y-2">
         <div className="flex items-center gap-x-2">
           <TinyClock className="size-6 text-primary" />

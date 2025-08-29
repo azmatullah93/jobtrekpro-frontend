@@ -21,8 +21,7 @@ export default function CreatePriceBookModal({ close, opened }: Props) {
     resolver: zodResolver(PriceBookSchema),
     defaultValues: {
       name: '',
-      imageId: null,
-      description: ''
+      imageId: null
     }
   })
 
