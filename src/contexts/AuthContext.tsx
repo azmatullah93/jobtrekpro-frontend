@@ -245,32 +245,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }
 
   const signOut = async () => {
-    try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-      if (token) {
-        // Include auth header for logout request
-        await axios.post(
-          '/auth/logout',
-          {},
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        )
-      }
-    } catch (error: unknown) {
-      console.error('Logout error:', error)
-      // Continue with logout even if API call fails
-    } finally {
-      // Always clear local state and storage
+    // try {
+    //   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+    //   if (token) {
+    //     // Include auth header for logout request
+    //     await axios.post(
+    //       '/auth/logout',
+    //       {},
+    //       {
+    //         headers: {
+    //           Authorization: `Bearer ${token}`
+    //         }
+    //       }
+    //     )
+    //   }
+    // } catch (error: unknown) {
+    //   console.error('Logout error:', error)
+    //   // Continue with logout even if API call fails
+    // } finally {
+    //   // Always clear local state and storage
       setUser(null)
       setProfileStatus(null)
       localStorage.removeItem('user')
       localStorage.removeItem('token')
       sessionStorage.removeItem('user')
       sessionStorage.removeItem('token')
-    }
+    // }
   }
 
   return (

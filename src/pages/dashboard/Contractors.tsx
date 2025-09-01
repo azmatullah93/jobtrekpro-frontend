@@ -101,12 +101,9 @@ const Contractors = () => {
   const loadContractors = async () => {
     console.log('🔄 Loading contractors...')
     setLoading(true)
-
     try {
       const response = await api.get('/contractors')
       const data = response.data.data
-
-      console.log(`✅ Found ${data?.length || 0} contractors in database`)
       const transformedData = (data || []).map(
         (contractor: {
           id: string
@@ -114,26 +111,26 @@ const Contractors = () => {
           lastName: string
           email: string
           phone?: string | null
-          date_of_birth?: string | null
+          dateOfBirth?: string | null
           specializations?: string[]
-          skill_level?: string | null
-          years_experience?: number | null
-          hourly_rate?: number | null
-          home_base_address?: string | null
-          service_radius?: number | null
-          service_areas?: string[]
-          has_vehicle?: boolean | null
-          vehicle_type?: string | null
-          owns_tools?: boolean | null
-          license_number?: string | null
-          license_state?: string | null
-          insurance_provider?: string | null
-          emergency_contact_name?: string | null
-          emergency_contact_phone?: string | null
+          skillLevel?: string | null
+          yearsExperience?: number | null
+          hourlyRate?: number | null
+          homeBaseAddress?: string | null
+          serviceRadius?: number | null
+          serviceAreas?: string[]
+          hasVehicle?: boolean | null
+          vehicleType?: string | null
+          ownsTools?: boolean | null
+          licenseNumber?: string | null
+          licenseState?: string | null
+          insuranceProvider?: string | null
+          emergencyContactName?: string | null
+          emergencyContactPhone?: string | null
           status: 'pending' | 'approved' | 'rejected' | 'suspended'
-          created_at?: string
-          updated_at?: string
-          avatar_url?: string | null
+          createdAt?: string
+          lastActive?: string
+          avatarUrl?: string | null
           creator_name?: string | null
           creator_email?: string | null
         }) => ({
@@ -142,28 +139,28 @@ const Contractors = () => {
           lastName: contractor.lastName,
           email: contractor.email,
           phone: contractor.phone || '',
-          dateOfBirth: contractor.date_of_birth?.split('T')[0] || '',
+          dateOfBirth: contractor.dateOfBirth?.split('T')[0] || '',
           specializations: contractor.specializations || [],
-          skillLevel: contractor.skill_level || '',
-          yearsExperience: contractor.years_experience || 0,
-          hourlyRate: contractor.hourly_rate || 0,
-          homeBaseAddress: contractor.home_base_address || '',
-          serviceRadius: contractor.service_radius || 25,
-          serviceAreas: contractor.service_areas || [],
-          hasVehicle: contractor.has_vehicle || false,
-          vehicleType: contractor.vehicle_type || '',
-          ownsTools: contractor.owns_tools || false,
-          licenseNumber: contractor.license_number || '',
-          licenseState: contractor.license_state || '',
-          insuranceProvider: contractor.insurance_provider || '',
-          emergencyContactName: contractor.emergency_contact_name || '',
-          emergencyContactPhone: contractor.emergency_contact_phone || '',
+          skillLevel: contractor.skillLevel || '',
+          yearsExperience: contractor.yearsExperience || 0,
+          hourlyRate: contractor.hourlyRate || 0,
+          homeBaseAddress: contractor.homeBaseAddress || '',
+          serviceRadius: contractor.serviceRadius || 25,
+          serviceAreas: contractor.serviceAreas || [],
+          hasVehicle: contractor.hasVehicle || false,
+          vehicleType: contractor.vehicleType || '',
+          ownsTools: contractor.ownsTools || false,
+          licenseNumber: contractor.licenseNumber || '',
+          licenseState: contractor.licenseState || '',
+          insuranceProvider: contractor.insuranceProvider || '',
+          emergencyContactName: contractor.emergencyContactName || '',
+          emergencyContactPhone: contractor.emergencyContactPhone || '',
           status: contractor.status as 'pending' | 'approved' | 'rejected' | 'suspended',
           onboardingCompleted: true,
-          createdAt: contractor.created_at?.split('T')[0] || '',
-          lastActive: contractor.updated_at?.split('T')[0] || '',
+          createdAt: contractor.createdAt?.split('T')[0] || '',
+          lastActive: contractor.lastActive?.split('T')[0] || '',
           // pass through avatar for cards/details
-          avatarUrl: contractor.avatar_url || undefined,
+          avatarUrl: contractor.avatarUrl || undefined,
           creatorName: contractor.creator_name || 'Unknown',
           creatorEmail: contractor.creator_email || null
         })
@@ -185,9 +182,108 @@ const Contractors = () => {
   const approvedContractors = contractors.filter((c) => c.status === 'approved')
   const pendingContractors = contractors.filter((c) => c.status === 'pending')
   const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
-  const displayedContractors = contractors.filter((c) => ['approved', 'rejected', 'pending'].includes(c.status))
+  const displayedContractors = contractors.filter((c) => ['approved', 'rejected'].includes(c.status))
 
   const nextStep = () => {
+    // Validate step 1 fields before proceeding
+    if (onboardingStep === 1) {
+      setFieldErrors({})
+      
+      // Validate all required fields for step 1
+      const errors: Record<string, string> = {}
+      
+      if (!newContractor.firstName?.trim()) {
+        errors.firstName = 'First name is required'
+      }
+      if (!newContractor.lastName?.trim()) {
+        errors.lastName = 'Last name is required'
+      }
+      if (!newContractor.email?.trim()) {
+        errors.email = 'Email is required'
+      }
+      if (!newContractor.phone?.trim()) {
+        errors.phone = 'Phone number is required'
+      }
+      if (!newContractor.dateOfBirth?.trim()) {
+        errors.dateOfBirth = 'Date of birth is required'
+      }
+      if (!newContractor.homeBaseAddress?.trim()) {
+        errors.homeBaseAddress = 'Home base address is required'
+      }
+      
+      // If there are validation errors, show them and don't proceed
+      if (Object.keys(errors).length > 0) {
+        setFieldErrors(errors)
+        toast({
+          title: 'Required fields missing',
+          description: 'Please fill in all required fields before proceeding',
+          variant: 'destructive'
+        })
+        return
+      }
+    }
+    
+    // Validate step 2 fields before proceeding
+    if (onboardingStep === 2) {
+      setFieldErrors({})
+      
+      // Validate all required fields for step 2
+      const errors: Record<string, string> = {}
+      
+      if (!newContractor.specializations || newContractor.specializations.length === 0) {
+        errors.specializations = 'Specialization is required'
+      }
+      if (!newContractor.skillLevel?.trim()) {
+        errors.skillLevel = 'Skill level is required'
+      }
+      if (!newContractor.yearsExperience || newContractor.yearsExperience <= 0) {
+        errors.yearsExperience = 'Years of experience is required'
+      }
+      if (!newContractor.hourlyRate || newContractor.hourlyRate <= 0) {
+        errors.hourlyRate = 'Hourly rate is required'
+      }
+      
+      // If there are validation errors, show them and don't proceed
+      if (Object.keys(errors).length > 0) {
+        setFieldErrors(errors)
+        toast({
+          title: 'Required fields missing',
+          description: 'Please fill in all required fields before proceeding',
+          variant: 'destructive'
+        })
+        return
+      }
+    }
+    
+    // Validate step 3 fields before proceeding
+    if (onboardingStep === 3) {
+      setFieldErrors({})
+      
+      // Validate all required fields for step 3
+      const errors: Record<string, string> = {}
+      
+      // If they have a vehicle, vehicle type is required
+      if (newContractor.hasVehicle && !newContractor.vehicleType?.trim()) {
+        errors.vehicleType = 'Vehicle type is required when you have a reliable vehicle'
+      }
+      
+      // If they own tools, tools/equipment details are required
+      if (newContractor.ownsTools && !newContractor.ownsTools) {
+        errors.ownsTools = 'Please provide details about your tools/equipment'
+      }
+      
+      // If there are validation errors, show them and don't proceed
+      if (Object.keys(errors).length > 0) {
+        setFieldErrors(errors)
+        toast({
+          title: 'Required fields missing',
+          description: 'Please fill in all required fields before proceeding',
+          variant: 'destructive'
+        })
+        return
+      }
+    }
+    
     if (onboardingStep < 4) {
       setOnboardingStep(onboardingStep + 1)
     }
@@ -576,79 +672,93 @@ const Contractors = () => {
                       <h3 className="text-lg font-semibold">Skills & Experience</h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="specializations">Specializations</Label>
-                          <Select
-                            value={newContractor.specializations[0] ?? undefined}
-                            onValueChange={(value) => setNewContractor({ ...newContractor, specializations: [value] })}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select specialization" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="cleaning">Cleaning</SelectItem>
-                              <SelectItem value="plumbing">Plumbing</SelectItem>
-                              <SelectItem value="electrical">Electrical</SelectItem>
-                              <SelectItem value="hvac">HVAC</SelectItem>
-                              <SelectItem value="landscaping">Landscaping</SelectItem>
-                              <SelectItem value="painting">Painting</SelectItem>
-                              <SelectItem value="carpentry">Carpentry</SelectItem>
-                              <SelectItem value="roofing">Roofing</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                                                 <div>
+                           <Label htmlFor="specializations">
+                             Specializations <span className="text-destructive">*</span>
+                           </Label>
+                           <Select
+                             value={newContractor.specializations[0] ?? undefined}
+                             onValueChange={(value) => setNewContractor({ ...newContractor, specializations: [value] })}
+                           >
+                             <SelectTrigger>
+                               <SelectValue placeholder="Select specialization" />
+                             </SelectTrigger>
+                             <SelectContent>
+                               <SelectItem value="cleaning">Cleaning</SelectItem>
+                               <SelectItem value="plumbing">Plumbing</SelectItem>
+                               <SelectItem value="electrical">Electrical</SelectItem>
+                               <SelectItem value="hvac">HVAC</SelectItem>
+                               <SelectItem value="landscaping">Landscaping</SelectItem>
+                               <SelectItem value="painting">Painting</SelectItem>
+                               <SelectItem value="carpentry">Carpentry</SelectItem>
+                               <SelectItem value="roofing">Roofing</SelectItem>
+                             </SelectContent>
+                           </Select>
+                           {fieldErrors.specializations && (
+                             <p className="text-sm text-destructive mt-1">{fieldErrors.specializations}</p>
+                           )}
+                         </div>
 
-                        <div>
-                          <Label htmlFor="skillLevel">
-                            Skill Level <span className="text-destructive">*</span>
-                          </Label>
-                          <Select
-                            value={newContractor.skillLevel}
-                            onValueChange={(value) => setNewContractor({ ...newContractor, skillLevel: value })}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select skill level" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="beginner">Beginner</SelectItem>
-                              <SelectItem value="intermediate">Intermediate</SelectItem>
-                              <SelectItem value="advanced">Advanced</SelectItem>
-                              <SelectItem value="expert">Expert</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
+                                                 <div>
+                           <Label htmlFor="skillLevel">
+                             Skill Level <span className="text-destructive">*</span>
+                           </Label>
+                           <Select
+                             value={newContractor.skillLevel}
+                             onValueChange={(value) => setNewContractor({ ...newContractor, skillLevel: value })}
+                           >
+                             <SelectTrigger>
+                               <SelectValue placeholder="Select skill level" />
+                             </SelectTrigger>
+                             <SelectContent>
+                               <SelectItem value="beginner">Beginner</SelectItem>
+                               <SelectItem value="intermediate">Intermediate</SelectItem>
+                               <SelectItem value="advanced">Advanced</SelectItem>
+                               <SelectItem value="expert">Expert</SelectItem>
+                             </SelectContent>
+                           </Select>
+                           {fieldErrors.skillLevel && (
+                             <p className="text-sm text-destructive mt-1">{fieldErrors.skillLevel}</p>
+                           )}
+                         </div>
 
-                        <div>
-                          <Label htmlFor="yearsExperience">
-                            Years of Experience <span className="text-destructive">*</span>
-                          </Label>
-                          <Input
-                            id="yearsExperience"
-                            type="number"
-                            value={newContractor.yearsExperience}
-                            onChange={(e) =>
-                              setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value) || 0 })
-                            }
-                            placeholder="0"
-                            min="0"
-                          />
-                        </div>
+                                                 <div>
+                           <Label htmlFor="yearsExperience">
+                             Years of Experience <span className="text-destructive">*</span>
+                           </Label>
+                           <Input
+                             id="yearsExperience"
+                             type="number"
+                             value={newContractor.yearsExperience}
+                             onChange={(e) =>
+                               setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value) || 0 })
+                             }
+                             placeholder="0"
+                             min="0"
+                           />
+                           {fieldErrors.yearsExperience && (
+                             <p className="text-sm text-destructive mt-1">{fieldErrors.yearsExperience}</p>
+                           )}
+                         </div>
 
-                        <div>
-                          <Label htmlFor="hourlyRate">
-                            Hourly Rate ($) <span className="text-destructive">*</span>
-                          </Label>
-                          <Input
-                            id="hourlyRate"
-                            type="number"
-                            value={newContractor.hourlyRate}
-                            onChange={(e) =>
-                              setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value) || 0 })
-                            }
-                            placeholder="0"
-                            min="0"
-                          />
-                        </div>
+                                                 <div>
+                           <Label htmlFor="hourlyRate">
+                             Hourly Rate ($) <span className="text-destructive">*</span>
+                           </Label>
+                           <Input
+                             id="hourlyRate"
+                             type="number"
+                             value={newContractor.hourlyRate}
+                             onChange={(e) =>
+                               setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value) || 0 })
+                             }
+                             placeholder="0"
+                             min="0"
+                           />
+                           {fieldErrors.hourlyRate && (
+                             <p className="text-sm text-destructive mt-1">{fieldErrors.hourlyRate}</p>
+                           )}
+                         </div>
                       </div>
 
                       <div className="flex justify-between">
@@ -712,7 +822,9 @@ const Contractors = () => {
 
                         {newContractor.hasVehicle && (
                           <div>
-                            <Label htmlFor="vehicleType">Vehicle Type</Label>
+                            <Label htmlFor="vehicleType">
+                              Vehicle Type <span className="text-destructive">*</span>
+                            </Label>
                             <Select
                               value={newContractor.vehicleType}
                               onValueChange={(value) => setNewContractor({ ...newContractor, vehicleType: value })}
@@ -727,6 +839,9 @@ const Contractors = () => {
                                 <SelectItem value="suv">SUV</SelectItem>
                               </SelectContent>
                             </Select>
+                            {fieldErrors.vehicleType && (
+                              <p className="text-sm text-destructive mt-1">{fieldErrors.vehicleType}</p>
+                            )}
                           </div>
                         )}
                       </div>
@@ -967,9 +1082,9 @@ const Contractors = () => {
                           className="h-[19.05px] w-[19.05px] rounded-full object-cover"
                         />
                       ) : (
-                        <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                          {/* {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)} */}
-                        </div>
+                                                 <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                           {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)}
+                         </div>
                       )}
                       <div>
                         <div className="font-semibold text-[16px] text-[#000000]">
@@ -1483,24 +1598,24 @@ const Contractors = () => {
                         lastName: u.lastName,
                         email: u.email,
                         phone: u.phone || '',
-                        dateOfBirth: u.date_of_birth?.split('T')[0] || '',
+                        dateOfBirth: u.dateOfBirth?.split('T')[0] || '',
                         specializations: u.specializations || [],
-                        skillLevel: u.skill_level || '',
-                        yearsExperience: u.years_experience || 0,
-                        hourlyRate: u.hourly_rate || 0,
-                        homeBaseAddress: u.home_base_address || '',
-                        serviceRadius: u.service_radius || 25,
-                        serviceAreas: u.service_areas || [],
-                        hasVehicle: !!u.has_vehicle,
-                        vehicleType: u.vehicle_type || '',
-                        ownsTools: !!u.owns_tools,
-                        licenseNumber: u.license_number || '',
-                        licenseState: u.license_state || '',
-                        insuranceProvider: u.insurance_provider || '',
+                        skillLevel: u.skillLevel || '',
+                        yearsExperience: u.yearsExperience || 0,
+                        hourlyRate: u.hourlyRate || 0,
+                        homeBaseAddress: u.homeBaseAddress || '',
+                        serviceRadius: u.serviceRadius || 25,
+                        serviceAreas: u.serviceAreas || [],
+                        hasVehicle: !!u.hasVehicle,
+                        vehicleType: u.vehicleType || '',
+                        ownsTools: !!u.ownsTools,
+                        licenseNumber: u.licenseNumber || '',
+                        licenseState: u.licenseState || '',
+                        insuranceProvider: u.insuranceProvider || '',
                         status: u.status,
                         onboardingCompleted: true,
-                        createdAt: u.created_at?.split('T')[0] || '',
-                        lastActive: u.updated_at?.split('T')[0] || '',
+                        createdAt: u.createdAt?.split('T')[0] || '',
+                        lastActive: u.lastActive?.split('T')[0] || '',
                         avatarUrl: undefined,
                         creatorName: selectedContractor.creatorName,
                         creatorEmail: selectedContractor.creatorEmail
