@@ -110,8 +110,8 @@ const Contractors = () => {
       const transformedData = (data || []).map(
         (contractor: {
           id: string
-          first_name: string
-          last_name: string
+          firstName: string
+          lastName: string
           email: string
           phone?: string | null
           date_of_birth?: string | null
@@ -138,8 +138,8 @@ const Contractors = () => {
           creator_email?: string | null
         }) => ({
           id: contractor.id,
-          firstName: contractor.first_name,
-          lastName: contractor.last_name,
+          firstName: contractor.firstName,
+          lastName: contractor.lastName,
           email: contractor.email,
           phone: contractor.phone || '',
           dateOfBirth: contractor.date_of_birth?.split('T')[0] || '',
@@ -1479,8 +1479,8 @@ const Contractors = () => {
                       const u = resp.data.data
                       const updated: ContractorProfile = {
                         id: u.id,
-                        firstName: u.first_name,
-                        lastName: u.last_name,
+                        firstName: u.firstName,
+                        lastName: u.lastName,
                         email: u.email,
                         phone: u.phone || '',
                         dateOfBirth: u.date_of_birth?.split('T')[0] || '',
@@ -1546,7 +1546,7 @@ const Contractors = () => {
                 <div key={c.id} className="flex items-center justify-between rounded-xl border p-4">
                   <div className="flex items-center gap-4">
                     <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                      {/* {c.firstName.charAt(0)}{c.lastName.charAt(0)} */}
+                      {c.firstName.charAt(0)}{c.lastName.charAt(0)}
                     </div>
                     <div className="grid grid-cols-5 gap-6 text-sm">
                       <div>

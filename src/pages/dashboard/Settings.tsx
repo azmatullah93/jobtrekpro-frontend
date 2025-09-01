@@ -36,7 +36,6 @@ interface UserProfile {
   role: string
   website: string
   phone: string
-  mobile_number: string
 }
 
 const Settings = () => {
@@ -57,7 +56,7 @@ const Settings = () => {
     first_name: '',
     last_name: '',
     business_phone: '',
-    mobile_number: '',
+    phone: '',
     website: '',
     // Business Information
     business_name: '',
@@ -136,7 +135,7 @@ const Settings = () => {
             full_name: data.full_name || '',
             first_name: data.first_name || '',
             last_name: data.last_name || '',
-            mobile_number: data.mobile_number || '',
+            phone: data.phone || '',
             business_phone: '',
             business_name: '',
             business_address: '',
@@ -155,7 +154,7 @@ const Settings = () => {
             full_name: data.full_name || '',
             first_name: data.first_name || '',
             last_name: data.last_name || '',
-            mobile_number: data.mobile_number || '',
+            phone: data.phone || '',
             business_phone: data.business_phone || '',
             business_name: data.business_name || '',
             business_address: data.business_address || '',
@@ -317,7 +316,7 @@ const Settings = () => {
       setProfile((prev) => {
         if (!prev) return prev
         const updated: UserProfile = { ...prev } as UserProfile
-        ;(updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || ''
+          ; (updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || ''
         return updated
       })
 
@@ -373,17 +372,17 @@ const Settings = () => {
       console.log('Sending profile update data:', formData)
       const payload = isVA
         ? {
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-            mobile_number: formData.mobile_number
-          }
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+          phone: formData.phone
+        }
         : {
-            ...formData,
-            first_name: formData.first_name,
-            last_name: formData.last_name,
-            full_name: `${formData.first_name} ${formData.last_name}`.trim()
-          }
+          ...formData,
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          full_name: `${formData.first_name} ${formData.last_name}`.trim()
+        }
       const response = await (isVA ? api.put('/va-assistants/me', payload) : api.put('/profile', payload))
       console.log('Profile update response:', response.data)
 
@@ -407,7 +406,7 @@ const Settings = () => {
       // Refresh global user/profile to keep header avatar in sync
       try {
         fetchUserProfile?.()
-      } catch (_) {}
+      } catch (_) { }
 
       toast({
         title: 'Success',
@@ -874,7 +873,7 @@ const Settings = () => {
                                 const updated: UserProfile = {
                                   ...prev
                                 } as UserProfile
-                                ;(updated as unknown as { avatar_url?: string }).avatar_url = ''
+                                  ; (updated as unknown as { avatar_url?: string }).avatar_url = ''
                                 return updated
                               })
                               toast({
@@ -883,7 +882,7 @@ const Settings = () => {
                               })
                               try {
                                 fetchUserProfile?.()
-                              } catch (_) {}
+                              } catch (_) { }
                             } catch (e) {
                               toast({
                                 title: 'Remove failed',
@@ -973,16 +972,16 @@ const Settings = () => {
                   </div>
 
                   <div className="space-y-2 w-full mt-7">
-                    <Label htmlFor="mobile_number" className="block font-semibold text-[14px] text-[#000000] mb-1">
+                    <Label htmlFor="phone" className="block font-semibold text-[14px] text-[#000000] mb-1">
                       Personal Phone Number
                     </Label>
                     <Input
-                      id="mobile_number"
-                      value={formData.mobile_number}
+                      id="phone"
+                      value={formData.phone}
                       onChange={(e) =>
                         setFormData({
                           ...formData,
-                          mobile_number: e.target.value
+                          phone: e.target.value
                         })
                       }
                       placeholder="(555) 987-6543"

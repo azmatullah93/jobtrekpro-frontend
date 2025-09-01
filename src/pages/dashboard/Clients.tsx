@@ -6,6 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/axios'
 import { Eye, Mail, Phone, Plus, User, Users } from 'lucide-react'
@@ -53,6 +62,10 @@ const Clients = () => {
   const [showAddModal, setShowAddModal] = useState(false)
   const [activeTab, setActiveTab] = useState('all')
 
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(10)
+
   useEffect(() => {
     if (user) {
       fetchClients()
@@ -62,6 +75,11 @@ const Clients = () => {
   useEffect(() => {
     filterClients()
   }, [clients, searchTerm, statusFilter, typeFilter, activeTab])
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, statusFilter, typeFilter, activeTab])
 
   const fetchClients = async () => {
     setLoading(true)
@@ -162,6 +180,49 @@ const Clients = () => {
   const totalRevenue = clients.reduce((sum, client) => sum + client.totalRevenue, 0)
   const avgJobValue = clients.length > 0 ? totalRevenue / clients.reduce((sum, client) => sum + client.jobCount, 0) : 0
 
+  // Pagination logic
+  const totalPages = Math.ceil(filteredClients.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const currentClients = filteredClients.slice(startIndex, endIndex)
+
+  // Generate page numbers for pagination
+  const getPageNumbers = () => {
+    const pages = []
+    const maxVisiblePages = 5
+
+    if (totalPages <= maxVisiblePages) {
+      // Show all pages if total is small
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i)
+      }
+    } else {
+      // Show first page, last page, and pages around current
+      pages.push(1)
+
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+
+      if (start > 2) {
+        pages.push('...')
+      }
+
+      for (let i = start; i <= end; i++) {
+        pages.push(i)
+      }
+
+      if (end < totalPages - 1) {
+        pages.push('...')
+      }
+
+      if (totalPages > 1) {
+        pages.push(totalPages)
+      }
+    }
+
+    return pages
+  }
+
   return (
     <div className="min-h-screen bg-[#F5F8FF]">
       {/* Hero Section */}
@@ -242,9 +303,9 @@ const Clients = () => {
                 style={
                   activeTab === 'all'
                     ? {
-                        filter:
-                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                      }
+                      filter:
+                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                    }
                     : { filter: 'brightness(0) saturate(100%)' }
                 }
                 alt="clients"
@@ -261,9 +322,9 @@ const Clients = () => {
                 style={
                   activeTab === 'recurring'
                     ? {
-                        filter:
-                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                      }
+                      filter:
+                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                    }
                     : {}
                 }
                 alt="clients"
@@ -280,9 +341,9 @@ const Clients = () => {
                 style={
                   activeTab === 'one-time'
                     ? {
-                        filter:
-                          'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                      }
+                      filter:
+                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                    }
                     : {}
                 }
                 alt="clients"
@@ -354,11 +415,11 @@ const Clients = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {filteredClients.map((client) => (
+                        {currentClients.map((client) => (
                           <TableRow key={client.id} className="border-border/50 hover:bg-muted/30">
                             <TableCell>
                               <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-gradient-primary rounded-lg flex items-center justify-center">
+                                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
                                   <User className="h-5 w-5 text-white" />
                                 </div>
                                 <div>
@@ -431,6 +492,48 @@ const Clients = () => {
                       </TableBody>
                     </Table>
                   </div>
+
+                  {/* Pagination */}
+                  {totalPages > 1 && (
+                    <div className="mt-6 flex items-center justify-between">
+                      <div className="text-sm text-muted-foreground">
+                        Showing {startIndex + 1} to {Math.min(endIndex, filteredClients.length)} of {filteredClients.length} clients
+                      </div>
+                      <Pagination>
+                        <PaginationContent>
+                          <PaginationItem>
+                            <PaginationPrevious
+                              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                              className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                            />
+                          </PaginationItem>
+
+                          {getPageNumbers().map((page, index) => (
+                            <PaginationItem key={index}>
+                              {page === '...' ? (
+                                <PaginationEllipsis />
+                              ) : (
+                                <PaginationLink
+                                  onClick={() => setCurrentPage(page as number)}
+                                  isActive={currentPage === page}
+                                  className="cursor-pointer"
+                                >
+                                  {page}
+                                </PaginationLink>
+                              )}
+                            </PaginationItem>
+                          ))}
+
+                          <PaginationItem>
+                            <PaginationNext
+                              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                              className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                            />
+                          </PaginationItem>
+                        </PaginationContent>
+                      </Pagination>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )}
