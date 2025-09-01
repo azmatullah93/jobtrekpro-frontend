@@ -1,46 +1,46 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "@/hooks/use-toast";
-import api from "@/lib/axios";
-import { Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useAuth } from '@/contexts/AuthContext'
+import { toast } from '@/hooks/use-toast'
+import api from '@/lib/axios'
+import { Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 export default function UserManagement() {
-  const { user: currentUser } = useAuth();
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [contractors, setContractors] = useState([]);
-  const [contractorsLoading, setContractorsLoading] = useState(true);
-  const [adminUsers, setAdminUsers] = useState([]);
-  const [adminUsersLoading, setAdminUsersLoading] = useState(true);
-  const [vaAssistants, setVaAssistants] = useState([]);
-  const [vaLoading, setVaLoading] = useState(true);
+  const { user: currentUser } = useAuth()
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [contractors, setContractors] = useState([])
+  const [contractorsLoading, setContractorsLoading] = useState(true)
+  const [adminUsers, setAdminUsers] = useState([])
+  const [adminUsersLoading, setAdminUsersLoading] = useState(true)
+  const [vaAssistants, setVaAssistants] = useState([])
+  const [vaLoading, setVaLoading] = useState(true)
 
   const [newVA, setNewVA] = useState({
-    first_name: "",
-    last_name: "",
-    email: "",
-    mobile_number: "",
-  });
+    first_name: '',
+    last_name: '',
+    email: '',
+    mobile_number: ''
+  })
 
-  const [isOpen, setIsOpen] = useState(false);
-  const [editingVA, setEditingVA] = useState(null);
-  const [isEditOpen, setIsEditOpen] = useState(false);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const [deletingVA, setDeletingVA] = useState(null);
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false)
+  const [editingVA, setEditingVA] = useState(null)
+  const [isEditOpen, setIsEditOpen] = useState(false)
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false)
+  const [deletingVA, setDeletingVA] = useState(null)
+  const [selectedUser, setSelectedUser] = useState(null)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
 
   // Create admin user object from current logged-in user
   const createCurrentAdminUser = () => {
-    if (!currentUser) return null;
+    if (!currentUser) return null
 
     return {
       id: currentUser.id,
@@ -50,124 +50,124 @@ export default function UserManagement() {
       role:  'va_admin',
       status: currentUser.emailVerified ? 'active' : 'pending',
       lastLogin: 'Current Session',
-      avatar: currentUser.picture || '/placeholder.svg',
-    };
-  };
+      avatar: currentUser.picture || '/placeholder.svg'
+    }
+  }
 
   // Fetch admin users from API
   const fetchAdminUsers = async () => {
     try {
-      setAdminUsersLoading(true);
+      setAdminUsersLoading(true)
       // Use a safer endpoint that exists
-      const response = await api.get('/profile');
-      console.log('Fetch Admin Users Response:', response.data);
+      const response = await api.get('/profile')
+      console.log('Fetch Admin Users Response:', response.data)
 
       if (response.data.success) {
         // Since we're getting profile data, create admin user from current user
-        const currentAdmin = createCurrentAdminUser();
+        const currentAdmin = createCurrentAdminUser()
         if (currentAdmin) {
-          setAdminUsers([currentAdmin]);
+          setAdminUsers([currentAdmin])
         }
       } else {
         // If API fails, just show current user
-        const currentAdmin = createCurrentAdminUser();
+        const currentAdmin = createCurrentAdminUser()
         if (currentAdmin) {
-          setAdminUsers([currentAdmin]);
+          setAdminUsers([currentAdmin])
         }
         toast({
-          title: "Warning",
-          description: "Using current user data only",
-          variant: "default"
-        });
+          title: 'Warning',
+          description: 'Using current user data only',
+          variant: 'default'
+        })
       }
     } catch (error: any) {
-      console.error('Error fetching admin users:', error);
+      console.error('Error fetching admin users:', error)
 
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
-        console.warn('Unauthorized access, but user is authenticated - using current user data');
+        console.warn('Unauthorized access, but user is authenticated - using current user data')
       }
 
       // If API fails, just show current user
-      const currentAdmin = createCurrentAdminUser();
+      const currentAdmin = createCurrentAdminUser()
       if (currentAdmin) {
-        setAdminUsers([currentAdmin]);
+        setAdminUsers([currentAdmin])
       }
       toast({
-        title: "Warning",
-        description: "Using current user data only",
-        variant: "default"
-      });
+        title: 'Warning',
+        description: 'Using current user data only',
+        variant: 'default'
+      })
     } finally {
-      setAdminUsersLoading(false);
+      setAdminUsersLoading(false)
     }
-  };
+  }
 
   // Fetch all contractors from API to show their real status
   const fetchContractors = async () => {
     try {
-      setContractorsLoading(true);
+      setContractorsLoading(true)
       // Use the correct contractors endpoint
-      const response = await api.get('/contractors');
-      console.log('Fetch Contractors Response:', response.data);
+      const response = await api.get('/contractors')
+      console.log('Fetch Contractors Response:', response.data)
 
       if (response.data.success) {
-        const contractorsData = response.data.data || [];
-        console.log('Contractors Data to set:', contractorsData);
-        setContractors(Array.isArray(contractorsData) ? contractorsData : []);
+        const contractorsData = response.data.data || []
+        console.log('Contractors Data to set:', contractorsData)
+        setContractors(Array.isArray(contractorsData) ? contractorsData : [])
       } else {
-        console.warn('No contractors data available');
-        setContractors([]);
+        console.warn('No contractors data available')
+        setContractors([])
       }
     } catch (error: any) {
-      console.error('Error fetching contractors:', error);
+      console.error('Error fetching contractors:', error)
 
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
-        console.warn('Unauthorized access to contractors endpoint - setting empty array');
+        console.warn('Unauthorized access to contractors endpoint - setting empty array')
       } else if (error.response?.status === 404) {
-        console.warn('Contractors endpoint not found - setting empty array');
+        console.warn('Contractors endpoint not found - setting empty array')
       }
 
       // Don't show error toast for contractors, just set empty array
-      setContractors([]);
+      setContractors([])
     } finally {
-      setContractorsLoading(false);
+      setContractorsLoading(false)
     }
-  };
+  }
 
   // Fetch VA Assistants from API
   const fetchVaAssistants = async () => {
     try {
-      setVaLoading(true);
+      setVaLoading(true)
       // Try the VA endpoint, but don't fail if it doesn't exist
-      const response = await api.get('/va');
-      console.log('Fetch VA Assistants Response:', response.data);
+      const response = await api.get('/va')
+      console.log('Fetch VA Assistants Response:', response.data)
 
       if (response.data.success) {
-        const vaData = response.data.data?.va_assistants || response.data.va_assistants || response.data.data || [];
-        console.log('VA Data to set:', vaData);
-        setVaAssistants(Array.isArray(vaData) ? vaData : []);
+        const vaData = response.data.data?.va_assistants || response.data.va_assistants || response.data.data || []
+        console.log('VA Data to set:', vaData)
+        setVaAssistants(Array.isArray(vaData) ? vaData : [])
       } else {
-        console.warn('No VA assistants data available');
-        setVaAssistants([]);
+        console.warn('No VA assistants data available')
+        setVaAssistants([])
       }
     } catch (error: any) {
-      console.error('Error fetching VA Assistants:', error);
+      console.error('Error fetching VA Assistants:', error)
 
       // Handle specific error cases without logging out
       if (error.response?.status === 401) {
-        console.warn('Unauthorized access to VA endpoint - setting empty array');
+        console.warn('Unauthorized access to VA endpoint - setting empty array')
       } else if (error.response?.status === 404) {
-        console.warn('VA endpoint not found - setting empty array');
+        console.warn('VA endpoint not found - setting empty array')
       }
 
       // Don't show error toast for VA, just set empty array
-      setVaAssistants([]);
+      setVaAssistants([])
     } finally {
-      setVaLoading(false);
+      setVaLoading(false)
     }
-  };
+  }
 
   // Create new VA Assistant
   const handleCreateVA = async () => {
@@ -176,110 +176,106 @@ export default function UserManagement() {
         first_name: newVA.first_name,
         last_name: newVA.last_name,
         email: newVA.email,
-        mobile_number: newVA.mobile_number,
-      };
+        mobile_number: newVA.mobile_number
+      }
 
-      const response = await api.post("/va", vaFormData);
+      const response = await api.post('/va', vaFormData)
 
       if (response.data.success) {
         toast({
-          title: "Success",
-          description: "VA Assistant created successfully!",
-        });
+          title: 'Success',
+          description: 'VA Assistant created successfully!'
+        })
 
         // Reset form and close modal
         setNewVA({
-          first_name: "",
-          last_name: "",
-          email: "",
-          mobile_number: "",
-        });
-        setIsOpen(false);
+          first_name: '',
+          last_name: '',
+          email: '',
+          mobile_number: ''
+        })
+        setIsOpen(false)
 
         // Refresh VA Assistants list
-        fetchVaAssistants();
+        fetchVaAssistants()
       } else {
         toast({
-          title: "Error",
-          description: response.data.message || "Failed to create VA Assistant",
-          variant: "destructive"
-        });
+          title: 'Error',
+          description: response.data.message || 'Failed to create VA Assistant',
+          variant: 'destructive'
+        })
       }
     } catch (error) {
-      console.error('Error creating VA Assistant:', error);
+      console.error('Error creating VA Assistant:', error)
       toast({
-        title: "Error",
-        description: "Failed to create VA Assistant",
-        variant: "destructive"
-      });
+        title: 'Error',
+        description: 'Failed to create VA Assistant',
+        variant: 'destructive'
+      })
     }
-  };
+  }
 
   const handleRoleChange = (userId: number, newRole: string) => {
-    setUsers(users.map(user =>
-      user.id === userId ? { ...user, role: newRole } : user
-    ));
-  };
+    setUsers(users.map((user) => (user.id === userId ? { ...user, role: newRole } : user)))
+  }
 
   const handleStatusChange = (userId: number, newStatus: string) => {
-    setUsers(users.map(user =>
-      user.id === userId ? { ...user, status: newStatus } : user
-    ));
-  };
+    setUsers(users.map((user) => (user.id === userId ? { ...user, status: newStatus } : user)))
+  }
 
   const handleDeleteUser = (userId: number) => {
-    setUsers(users.filter(user => user.id !== userId));
-  };
+    setUsers(users.filter((user) => user.id !== userId))
+  }
 
   // Handle VA Assistant deletion confirmation
   const handleDeleteVAClick = (va: any) => {
-    setDeletingVA(va);
-    setIsDeleteOpen(true);
-  };
+    setDeletingVA(va)
+    setIsDeleteOpen(true)
+  }
 
   // Handle VA Assistant deletion
   const handleDeleteVA = async () => {
-    if (!deletingVA) return;
-    
+    if (!deletingVA) return
+
     try {
-      const response = await api.delete(`/va/${deletingVA.id}/delete`);
+      const response = await api.delete(`/va/${deletingVA.id}/delete`)
 
       if (response.data.success) {
         toast({
-          title: "Success",
-          description: "VA Assistant deleted successfully!",
-        });
+          title: 'Success',
+          description: 'VA Assistant deleted successfully!'
+        })
 
         // Reset state and close modals
-        setDeletingVA(null);
-        setIsDeleteOpen(false);
-        setIsDetailsOpen(false); // Close the details modal
-        setSelectedUser(null); // Clear selected user
+        setDeletingVA(null)
+        setIsDeleteOpen(false)
+        setIsDetailsOpen(false) // Close the details modal
+        setSelectedUser(null) // Clear selected user
 
         // Refresh VA Assistants list
-        fetchVaAssistants();
+        fetchVaAssistants()
       } else {
         toast({
-          title: "Error",
-          description: response.data.message || "Failed to delete VA Assistant",
-          variant: "destructive"
-        });
+          title: 'Error',
+          description: response.data.message || 'Failed to delete VA Assistant',
+          variant: 'destructive'
+        })
       }
     } catch (error) {
-      console.error('Error deleting VA Assistant:', error);
+      console.error('Error deleting VA Assistant:', error)
       toast({
-        title: "Error",
-        description: "Failed to delete VA Assistant",
-        variant: "destructive"
-      });
+        title: 'Error',
+        description: 'Failed to delete VA Assistant',
+        variant: 'destructive'
+      })
     }
-  };
+  }
 
   // Open user details modal
   const openUserDetails = (user) => {
-    setSelectedUser(user);
-    setIsDetailsOpen(true);
-  };
+    setSelectedUser(user)
+    setIsDetailsOpen(true)
+  }
 
   // Handle VA Assistant editing
   const handleEditVA = (va: any) => {
@@ -289,9 +285,9 @@ export default function UserManagement() {
       last_name: va.lastName || va.last_name,
       email: va.email,
       mobile_number: va.mobileNumber || va.mobile_number
-    });
-    setIsEditOpen(true);
-  };
+    })
+    setIsEditOpen(true)
+  }
 
   // Handle VA Assistant update
   const handleUpdateVA = async () => {
@@ -301,104 +297,104 @@ export default function UserManagement() {
         last_name: editingVA.last_name,
         email: editingVA.email,
         mobile_number: editingVA.mobile_number
-      });
+      })
 
       if (response.data.success) {
         toast({
-          title: "Success",
-          description: "VA Assistant updated successfully!",
-        });
+          title: 'Success',
+          description: 'VA Assistant updated successfully!'
+        })
 
         // Reset form and close modal
-        setEditingVA(null);
-        setIsEditOpen(false);
+        setEditingVA(null)
+        setIsEditOpen(false)
 
         // Refresh VA Assistants list
-        fetchVaAssistants();
+        fetchVaAssistants()
       } else {
         toast({
-          title: "Error",
-          description: response.data.message || "Failed to update VA Assistant",
-          variant: "destructive"
-        });
+          title: 'Error',
+          description: response.data.message || 'Failed to update VA Assistant',
+          variant: 'destructive'
+        })
       }
     } catch (error) {
-      console.error('Error updating VA Assistant:', error);
+      console.error('Error updating VA Assistant:', error)
       toast({
-        title: "Error",
-        description: "Failed to update VA Assistant",
-        variant: "destructive"
-      });
+        title: 'Error',
+        description: 'Failed to update VA Assistant',
+        variant: 'destructive'
+      })
     }
-  };
+  }
 
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'owner':
-        return Crown;
+        return Crown
       case 'va_admin':
-        return Shield;
+        return Shield
       case 'technician':
-        return UserCheck;
+        return UserCheck
       default:
-        return Users;
+        return Users
     }
-  };
+  }
 
   const getRoleBadgeVariant = (role: string) => {
     switch (role) {
       case 'owner':
-        return 'destructive';
+        return 'destructive'
       case 'va_admin':
-        return 'default';
+        return 'default'
       case 'technician':
-        return 'secondary';
+        return 'secondary'
       default:
-        return 'outline';
+        return 'outline'
     }
-  };
+  }
 
   // Fetch data on component mount
   useEffect(() => {
     if (currentUser && currentUser.id) {
-      console.log('Current user authenticated, fetching data...');
+      console.log('Current user authenticated, fetching data...')
 
       // Add a small delay to ensure authentication is stable
       const timer = setTimeout(() => {
-        fetchAdminUsers();
-        fetchContractors();
-        fetchVaAssistants();
-      }, 100);
+        fetchAdminUsers()
+        fetchContractors()
+        fetchVaAssistants()
+      }, 100)
 
-      return () => clearTimeout(timer);
+      return () => clearTimeout(timer)
     } else {
-      console.log('No current user, skipping data fetch');
-      setAdminUsersLoading(false);
-      setContractorsLoading(false);
-      setVaLoading(false);
+      console.log('No current user, skipping data fetch')
+      setAdminUsersLoading(false)
+      setContractorsLoading(false)
+      setVaLoading(false)
     }
-  }, [currentUser]);
+  }, [currentUser])
 
   // Add a safety check for authentication
   useEffect(() => {
     if (!currentUser) {
-      console.log('User not authenticated, redirecting...');
+      console.log('User not authenticated, redirecting...')
       // Don't redirect immediately, let the component handle it
     }
-  }, [currentUser]);
+  }, [currentUser])
 
   // Add retry mechanism for failed API calls
   const retryFailedCalls = () => {
-    console.log('Retrying failed API calls...');
-    fetchAdminUsers();
-    fetchContractors();
-    fetchVaAssistants();
-  };
+    console.log('Retrying failed API calls...')
+    fetchAdminUsers()
+    fetchContractors()
+    fetchVaAssistants()
+  }
 
   // Combine all users for the Team Members table in the order: admins first, then contractors, then VA
   const combinedUsers = [
-    ...adminUsers.map(user => ({ ...user, isAdmin: true, userType: 'admin' })),
-    ...contractors.map(contractor => ({
+    ...adminUsers.map((user) => ({ ...user, isAdmin: true, userType: 'admin' })),
+    ...contractors.map((contractor) => ({
       id: contractor.id,
       name: `${contractor.firstName} ${contractor.lastName}`,
       email: contractor.email,
@@ -413,13 +409,14 @@ export default function UserManagement() {
       location: contractor.home_base_address,
       specializations: contractor.specializations
     })),
-    ...vaAssistants.map(va => ({
+    ...vaAssistants.map((va) => ({
       id: va.id,
       name: `${va.firstName || va.first_name} ${va.lastName || va.last_name}`,
       email: va.email,
       role: 'va_admin', // Fixed role for VA assistants
       status: va.status || 'active',
-      lastLogin: va.lastLoginAt || va.last_login_at ? new Date(va.lastLoginAt || va.last_login_at).toLocaleDateString() : 'N/A',
+      lastLogin:
+        va.lastLoginAt || va.last_login_at ? new Date(va.lastLoginAt || va.last_login_at).toLocaleDateString() : 'N/A',
       avatar: va.avatarUrl || va.avatar_url || '/placeholder.svg',
       isAdmin: false,
       userType: 'va_admin',
@@ -429,20 +426,22 @@ export default function UserManagement() {
       mobileNumber: va.mobileNumber || va.mobile_number,
       created_at: va.createdAt || va.created_at
     }))
-  ];
+  ]
 
-  console.log(combinedUsers, "COMBINED USERS");
+  console.log(combinedUsers, 'COMBINED USERS')
 
   const userStats = {
     total: adminUsers.length + contractors.length + vaAssistants.length,
-    active: adminUsers.filter(u => u.status === 'active').length + contractors.filter(c => c.status === 'approved').length + vaAssistants.filter(v => v.status === 'active').length,
+    active:
+      adminUsers.filter((u) => u.status === 'active').length +
+      contractors.filter((c) => c.status === 'approved').length +
+      vaAssistants.filter((v) => v.status === 'active').length,
     admins: adminUsers.length,
     technicians: contractors.length,
-    vaAssistants: vaAssistants.length,
-  };
+    vaAssistants: vaAssistants.length
+  }
 
-
-  console.log(userStats, "userStats");
+  console.log(userStats, 'userStats')
 
   if (!currentUser) {
     return (
@@ -451,7 +450,7 @@ export default function UserManagement() {
           <div className="text-muted-foreground">Please log in to view user management</div>
         </div>
       </div>
-    );
+    )
   }
 
   if (adminUsersLoading || contractorsLoading || vaLoading) {
@@ -460,40 +459,32 @@ export default function UserManagement() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">Loading users...</p>
-          <Button
-            onClick={retryFailedCalls}
-            variant="outline"
-            className="mt-4"
-          >
+          <Button onClick={retryFailedCalls} variant="outline" className="mt-4">
             Retry
           </Button>
         </div>
       </div>
-    );
+    )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-secondary/20">
+    <div className="min-h-screen bg-[#F5F8FF]">
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mx-6 mb-8 shadow-hero">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-transparent to-secondary/20" />
+      <div className="relative overflow-hidden">
+        <div className="absolute" />
         <div className="relative p-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 bg-gradient-primary rounded-2xl flex items-center justify-center shadow-glow">
-                <Users className="h-7 w-7 text-white" />
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold text-card-foreground">User Management</h1>
-                <p className="text-muted-foreground mt-1">Manage team members, roles, and permissions</p>
-              </div>
+            <div className="flex flex-col">
+              <h1 className="text-[30px] font-bold text-[#000000]">User Management</h1>
+              <p className="text-[#6B7280] text-[14px] font-regular mt-[8px]">
+                Manage team members, roles, and permissions
+              </p>
             </div>
 
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-primary hover:opacity-90 transition-all hover-scale shadow-glow">
-                  <Shield className="h-4 w-4 mr-2" />
-                  Add VA Assistant
+                <Button className="bg-[#0051FE] w-[125px] h-[41px] rounded-[8px] font-bold text-white text-[14px] hover-scale shadow-glow">
+                  + Add User
                 </Button>
               </DialogTrigger>
               <DialogContent className="sm:max-w-[425px]">
@@ -590,18 +581,17 @@ export default function UserManagement() {
                         placeholder="Enter mobile number"
                       />
                     </div>
-                    
                   </div>
                 )}
                 <div className="flex gap-2">
                   <Button onClick={handleUpdateVA} className="flex-1">
                     Update VA Assistant
                   </Button>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     onClick={() => {
-                      setIsEditOpen(false);
-                      setEditingVA(null);
+                      setIsEditOpen(false)
+                      setEditingVA(null)
                     }}
                     className="flex-1"
                   >
@@ -623,18 +613,14 @@ export default function UserManagement() {
                       Are you sure you want to delete <strong>{deletingVA.name}</strong>? This action cannot be undone.
                     </p>
                     <div className="flex gap-2">
-                      <Button 
-                        onClick={handleDeleteVA} 
-                        variant="destructive"
-                        className="flex-1"
-                      >
+                      <Button onClick={handleDeleteVA} variant="destructive" className="flex-1">
                         Delete VA Assistant
                       </Button>
-                      <Button 
-                        variant="outline" 
+                      <Button
+                        variant="outline"
                         onClick={() => {
-                          setIsDeleteOpen(false);
-                          setDeletingVA(null);
+                          setIsDeleteOpen(false)
+                          setDeletingVA(null)
                         }}
                         className="flex-1"
                       >
@@ -651,64 +637,70 @@ export default function UserManagement() {
 
       <div className="animate-fade-in space-y-6 px-6">
         {/* Stats Cards */}
-        <div className="grid gap-6 md:grid-cols-4">
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+        <div className="grid gap-[13px] md:grid-cols-4">
+          <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Users</CardTitle>
-              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
-                <Users className="h-4 w-4 text-blue-600" />
-              </div>
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">Total Users</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{userStats.total}</div>
+            <CardContent className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center ">
+                <img src="../assets/images/total.svg" className="w-full h-full" />
+              </div>
+              <div className="text-[32px] text-[#000000] font-bold">{userStats.total}</div>
             </CardContent>
           </Card>
 
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+          <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Active Users</CardTitle>
-              <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center">
-                <UserCheck className="h-4 w-4 text-green-600" />
-              </div>
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">Active Users</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{userStats.active}</div>
+            <CardContent className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-green-50 rounded-lg flex items-center justify-center ">
+                <img
+                  src="../assets/images/Profile.svg"
+                  className="w-full h-full bg-[#3373FE] text-[#3373FE] p-[8px] rounded-[8px]"
+                />
+              </div>
+              <div className="text-[32px] text-[#000000] font-bold">{userStats.active}</div>
             </CardContent>
           </Card>
 
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+          <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Administrators</CardTitle>
-              <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center">
-                <Shield className="h-4 w-4 text-purple-600" />
-              </div>
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">Administrators</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-purple-600">{userStats.admins}</div>
+            <CardContent className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-purple-50 rounded-lg flex items-center justify-center">
+                <img
+                  src="../assets/images/admin.svg"
+                  className="w-full h-full bg-[#3373FE] text-white p-[8px] rounded-[8px]"
+                />
+              </div>
+              <div className="text-[32px] text-[#000000] font-bold">{userStats.admins}</div>
             </CardContent>
           </Card>
 
-                     <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
-             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-               <CardTitle className="text-sm font-medium text-muted-foreground">Contractors</CardTitle>
-               <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center">
-                 <Settings className="h-4 w-4 text-orange-600" />
-               </div>
-             </CardHeader>
-             <CardContent>
-               <div className="text-2xl font-bold text-orange-600">{userStats.technicians}</div>
-             </CardContent>
-           </Card>
-
-          <Card className="glass-card hover:shadow-glow transition-all duration-300 border-border/50">
+          <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-              <CardTitle className="text-sm font-medium text-muted-foreground">VA Assistants</CardTitle>
-              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center">
-                <Shield className="h-4 w-4 text-blue-600" />
-              </div>
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">Contractors</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{userStats.vaAssistants || 0}</div>
+            <CardContent className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-orange-50 rounded-lg flex items-center justify-center">
+                <Settings className="h-full w-full text-orange-600" />
+              </div>
+              <div className="text-[32px] text-[#000000] font-bold">{userStats.technicians}</div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">VA Assistants</CardTitle>
+            </CardHeader>
+            <CardContent className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-blue-50 rounded-lg flex items-center justify-center">
+                <Users className="h-full w-full text-blue-600" />
+              </div>
+              <div className="text-[32px] text-[#000000] font-bold">{userStats.vaAssistants}</div>
             </CardContent>
           </Card>
         </div>
@@ -718,13 +710,13 @@ export default function UserManagement() {
           <CardHeader className="pb-4">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-xl flex items-center gap-3">
-                  <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">
-                    <Users className="h-4 w-4 text-primary" />
+                <CardTitle className="text-[24px] font-semibold text-[#000000] flex items-center gap-3">
+                  <div className="w-[22.86px] h-[22.86px] rounded-lg flex items-center justify-center">
+                    <img src="../assets/images/3-User.svg" alt="" className="w-full h-full" />
                   </div>
                   Team Members
                 </CardTitle>
-                <CardDescription className="mt-1">
+                <CardDescription className="mt-[9px] text-[#6B7280] text-[14px] font-regular ml-[34px]">
                   Manage user accounts, roles, and permissions
                 </CardDescription>
               </div>
@@ -744,7 +736,7 @@ export default function UserManagement() {
               </TableHeader>
               <TableBody>
                 {combinedUsers.map((user) => {
-                  const RoleIcon = getRoleIcon(user.role);
+                  const RoleIcon = getRoleIcon(user.role)
                   return (
                     <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="font-medium">
@@ -752,7 +744,10 @@ export default function UserManagement() {
                           <Avatar className="h-8 w-8">
                             <AvatarImage src={user.avatar} alt={user.name} />
                             <AvatarFallback className="bg-gradient-primary text-white text-xs">
-                              {user.name.split(' ').map(n => n[0]).join('')}
+                              {user.name
+                                .split(' ')
+                                .map((n) => n[0])
+                                .join('')}
                             </AvatarFallback>
                           </Avatar>
                           <span>{user.name}</span>
@@ -763,53 +758,71 @@ export default function UserManagement() {
                         <div className="flex items-center gap-2">
                           <RoleIcon className="h-4 w-4" />
                           <Badge variant={getRoleBadgeVariant(user.role)}>
-                            {user.userType === 'admin' ? (
-                              user.role === 'owner' ? 'Owner' :
-                                user.role === 'va_admin' ? 'VA Admin' : 'Admin'
-                                                         ) : user.userType === 'contractor' ? (
-                               'Contractor'
-                             ) : user.userType === 'va' ? (
-                              'VA Assistant'
-                            ) : (
-                              user.role === 'owner' ? 'Owner' :
-                                user.role === 'va_admin' ? 'VA Admin' :
-                                  user.role === 'technician' ? 'Technician' : 'User'
-                            )}
+                            {user.userType === 'admin'
+                              ? user.role === 'owner'
+                                ? 'Owner'
+                                : user.role === 'va_admin'
+                                  ? 'VA Admin'
+                                  : 'Admin'
+                              : user.userType === 'contractor'
+                                ? 'Contractor'
+                                : user.userType === 'va'
+                                  ? 'VA Assistant'
+                                  : user.role === 'owner'
+                                    ? 'Owner'
+                                    : user.role === 'va_admin'
+                                      ? 'VA Admin'
+                                      : user.role === 'technician'
+                                        ? 'Technician'
+                                        : 'User'}
                           </Badge>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={
-                          user.userType === 'contractor'
-                            ? (user.status === 'approved' ? 'default' :
-                              user.status === 'rejected' ? 'destructive' :
-                                user.status === 'pending' ? 'secondary' : 'outline')
-                            : (user.status === 'active' ? 'default' : 'secondary')
-                        } className="hover-scale">
-                          {user.userType === 'contractor'
-                            ? (user.status === 'approved' ? 'Approved' :
-                              user.status === 'rejected' ? 'Rejected' :
-                                user.status === 'pending' ? 'Pending' : 'Unknown')
-                            : (user.isAdmin ? user.status : 'active')
+                        <Badge
+                          variant={
+                            user.userType === 'contractor'
+                              ? user.status === 'approved'
+                                ? 'default'
+                                : user.status === 'rejected'
+                                  ? 'destructive'
+                                  : user.status === 'pending'
+                                    ? 'secondary'
+                                    : 'outline'
+                              : user.status === 'active'
+                                ? 'default'
+                                : 'secondary'
                           }
+                          className="hover-scale"
+                        >
+                          {user.userType === 'contractor'
+                            ? user.status === 'approved'
+                              ? 'Approved'
+                              : user.status === 'rejected'
+                                ? 'Rejected'
+                                : user.status === 'pending'
+                                  ? 'Pending'
+                                  : 'Unknown'
+                            : user.isAdmin
+                              ? user.status
+                              : 'active'}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
+                          <Button
+                            variant="outline"
+                            size="sm"
                             onClick={() => openUserDetails(user)}
                             className="hover-scale"
                           >
                             View Details
                           </Button>
-                         
                         </div>
                       </TableCell>
                     </TableRow>
-                  );
+                  )
                 })}
               </TableBody>
             </Table>
@@ -827,15 +840,22 @@ export default function UserManagement() {
                   <Avatar className="h-12 w-12">
                     <AvatarImage src={selectedUser.avatar} alt={selectedUser.name} />
                     <AvatarFallback className="bg-gradient-primary text-white text-lg font-bold">
-                      {selectedUser.name.split(' ').map(n => n[0]).join('')}
+                      {selectedUser.name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')}
                     </AvatarFallback>
                   </Avatar>
                   <div>
                     <div className="font-semibold text-lg">{selectedUser.name}</div>
                     <div className="text-sm text-muted-foreground">
-                      {selectedUser.userType === 'admin' ? 'Administrator' :
-                       selectedUser.userType === 'contractor' ? 'Contractor' :
-                       selectedUser.userType === 'va' ? 'VA Assistant' : 'User'}
+                      {selectedUser.userType === 'admin'
+                        ? 'Administrator'
+                        : selectedUser.userType === 'contractor'
+                          ? 'Contractor'
+                          : selectedUser.userType === 'va'
+                            ? 'VA Assistant'
+                            : 'User'}
                     </div>
                   </div>
                 </div>
@@ -856,73 +876,86 @@ export default function UserManagement() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Email</div>
-                  <div className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedUser.email}</div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4" /> {selectedUser.email}
+                  </div>
                 </div>
                 {selectedUser.phone && (
                   <div className="p-4 rounded-xl border">
                     <div className="text-xs text-muted-foreground mb-1">Phone Number</div>
-                    <div className="flex items-center gap-2"><Phone className="h-4 w-4" /> {selectedUser.phone}</div>
+                    <div className="flex items-center gap-2">
+                      <Phone className="h-4 w-4" /> {selectedUser.phone}
+                    </div>
                   </div>
                 )}
                 {selectedUser.location && (
                   <div className="p-4 rounded-xl border">
                     <div className="text-xs text-muted-foreground mb-1">Location</div>
-                    <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {selectedUser.location}</div>
+                    <div className="flex items-center gap-2">
+                      <MapPin className="h-4 w-4" /> {selectedUser.location}
+                    </div>
                   </div>
                 )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                 <div className="p-4 rounded-xl border">
-                   <div className="text-xs text-muted-foreground mb-1">Role</div>
-                   <div className="flex items-center gap-2">
-                     {selectedUser.userType === 'admin' ? (
-                       <Badge variant="destructive">
-                         {selectedUser.role === 'owner' ? 'Owner' : 'VA Admin'}
-                       </Badge>
-                     ) : selectedUser.userType === 'contractor' ? (
-                       <Badge variant="secondary">
-                         {selectedUser.specializations && selectedUser.specializations.length > 0
-                           ? selectedUser.specializations[0]
-                           : 'Contractor'}
-                       </Badge>
-                     ) : (
-                       <Badge variant="default">VA Assistant</Badge>
-                     )}
-                   </div>
-                 </div>
+                <div className="p-4 rounded-xl border">
+                  <div className="text-xs text-muted-foreground mb-1">Role</div>
+                  <div className="flex items-center gap-2">
+                    {selectedUser.userType === 'admin' ? (
+                      <Badge variant="destructive">{selectedUser.role === 'owner' ? 'Owner' : 'VA Admin'}</Badge>
+                    ) : selectedUser.userType === 'contractor' ? (
+                      <Badge variant="secondary">
+                        {selectedUser.specializations && selectedUser.specializations.length > 0
+                          ? selectedUser.specializations[0]
+                          : 'Contractor'}
+                      </Badge>
+                    ) : (
+                      <Badge variant="default">VA Assistant</Badge>
+                    )}
+                  </div>
+                </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Status</div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={
-                      selectedUser.userType === 'contractor'
-                        ? (selectedUser.status === 'approved' ? 'default' :
-                          selectedUser.status === 'rejected' ? 'destructive' :
-                          selectedUser.status === 'pending' ? 'secondary' : 'outline')
-                        : (selectedUser.status === 'active' ? 'default' : 'secondary')
-                    }>
-                      {selectedUser.userType === 'contractor'
-                        ? (selectedUser.status === 'approved' ? 'Approved' :
-                          selectedUser.status === 'rejected' ? 'Rejected' :
-                          selectedUser.status === 'pending' ? 'Pending' : 'Unknown')
-                        : (selectedUser.status || 'Active')
+                    <Badge
+                      variant={
+                        selectedUser.userType === 'contractor'
+                          ? selectedUser.status === 'approved'
+                            ? 'default'
+                            : selectedUser.status === 'rejected'
+                              ? 'destructive'
+                              : selectedUser.status === 'pending'
+                                ? 'secondary'
+                                : 'outline'
+                          : selectedUser.status === 'active'
+                            ? 'default'
+                            : 'secondary'
                       }
+                    >
+                      {selectedUser.userType === 'contractor'
+                        ? selectedUser.status === 'approved'
+                          ? 'Approved'
+                          : selectedUser.status === 'rejected'
+                            ? 'Rejected'
+                            : selectedUser.status === 'pending'
+                              ? 'Pending'
+                              : 'Unknown'
+                        : selectedUser.status || 'Active'}
                     </Badge>
                   </div>
                 </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Last Login</div>
-                  <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {selectedUser.lastLogin}</div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> {selectedUser.lastLogin}
+                  </div>
                 </div>
               </div>
-
-              
-
-              
             </div>
           )}
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }

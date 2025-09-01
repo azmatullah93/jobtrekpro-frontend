@@ -18,10 +18,13 @@ import Auth from './pages/Auth'
 import ContractorSettings from './pages/contractor/Settings'
 import ContractorSignup from './pages/ContractorSignup'
 import Clients from './pages/dashboard/Clients'
+import ContractorAvailability from './pages/dashboard/ContractorAvailability'
 import ContractorPortal from './pages/dashboard/ContractorPortal'
 import Contractors from './pages/dashboard/Contractors'
 import Dashboard from './pages/dashboard/Dashboard'
+import Inbox from './pages/dashboard/Inbox'
 import Invoices from './pages/dashboard/Invoices'
+import Jobs from './pages/dashboard/Jobs'
 import Payouts from './pages/dashboard/Payouts'
 import Reports from './pages/dashboard/Reports'
 import Settings from './pages/dashboard/Settings'
@@ -87,10 +90,7 @@ const App = () => (
                 <Route index element={<Dashboard />} />
                 <Route path="smart-routing" element={<SmartRouting />} />
                 <Route path="contractors" element={<Contractors />} />
-                <Route
-                  path="contractor-portal"
-                  element={<ContractorPortal />}
-                />
+                <Route path="contractor-portal" element={<ContractorPortal />} />
                 <Route path="clients" element={<Clients />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="va" element={<VADashboard />} />
@@ -104,6 +104,9 @@ const App = () => (
                   <Route path=":id" element={<PriceBookItem />} />
                 </Route>
                 <Route path="payouts" element={<Payouts />} />
+                <Route path="inbox" element={<Inbox />} />
+                <Route path="contractor-availability" element={<ContractorAvailability />} />
+                <Route path="jobs" element={<Jobs />} />
                 <Route path="invoices" element={<Invoices />} />
                 <Route path="settings" element={<Settings />} />
               </Route>
@@ -116,4 +119,4 @@ const App = () => (
   </GoogleOAuthProvider>
 )
 
-export default App 
+export default App

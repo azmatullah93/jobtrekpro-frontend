@@ -10,8 +10,15 @@ import {
   useSidebar
 } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
-import React from 'react'
+import api from '@/lib/axios'
+import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+
+interface BusinessProfile {
+  logo_url?: string
+  business_name?: string
+  email?: string
+}
 
 // Type for our custom and lucide icons
 type IconType =
@@ -129,10 +136,31 @@ const vaMenuItems = [
 
 export function AppSidebar() {
   const { user } = useAuth()
+  const [collapsed, setCollapsed] = useState(false)
+  const [profile, setProfile] = useState<BusinessProfile | null>(null)
+  const [loading, setLoading] = useState(true)
   const { state } = useSidebar()
   const location = useLocation()
   const currentPath = location.pathname
-  const collapsed = state === 'collapsed'
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const response = await api.get('/profile')
+        if (response.data.success) {
+          setProfile(response.data.data)
+        }
+      } catch (error) {
+        console.error('Error fetching profile:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    if (user) {
+      fetchProfile()
+    }
+  }, [user])
 
   const isActive = (path: string) => currentPath === path
   const getNavCls = (isActive: boolean) => {
@@ -200,15 +228,28 @@ export function AppSidebar() {
             {/* Wordmark when expanded */}
             {!collapsed && <img src="/assets/images/Group1.svg" alt="JobTrek" className="h-5" />}
           </div>
-          {!collapsed && (
-            <div className="mt-8 flex flex-col items-center justify-center w-[209px] h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#F6F7F9] pt-[17px] pr-[33px] pb-[16px] pl-[33px] mx-0">
-              <img src="/assets/images/Mask.svg" alt="" className="w-[75px]  h-[75px] mb-[8px]" />
-              <p className="text-center text-[18px] line-height-[134%] font-semibold text-[#000000]">
-                Tributify
-                <br />
-                <span className="text-[#202020] font-regular text-[13px] line-height-[100%]">
-                  contact@tributify.com
-                </span>
+          {!collapsed && user && (
+            <div className="mt-8 flex flex-col items-center justify-center w-[209px] min-h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#E0EAFE] pt-[17px] pr-[33px] pb-[16px] pl-[33px]">
+              {loading ? (
+                <div className="w-[75px] h-[75px] rounded-full bg-gray-200 animate-pulse" />
+              ) : profile?.logo_url ? (
+                <img
+                  src={profile.logo_url}
+                  alt="Business Logo"
+                  className="w-[75px] h-[75px]  rounded-full object-cover mt-[17px]"
+                />
+              ) : (
+                <div className="w-[75px] h-[75px] mb-[8px] rounded-full bg-[#FABE15] flex items-center justify-center">
+                  <span className="text-2xl font-semibold text-black">
+                    {profile?.business_name?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'B'}
+                  </span>
+                </div>
+              )}
+              <p className="text-center text-[18px] font-semibold text-[#000000] mt-[8px] w-full">
+                {profile?.business_name || 'Business Name'}
+              </p>
+              <p className="text-[#202020] text-center font-regular text-[13px] line-height-[100%] opacity-70">
+                {user.email || 'email@example.com'}
               </p>
             </div>
           )}

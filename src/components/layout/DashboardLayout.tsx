@@ -7,11 +7,59 @@ import { useAuth } from '@/contexts/AuthContext'
 import { ChevronDown, Loader2, Search, User } from 'lucide-react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AppSidebar } from './AppSidebar'
+import { useEffect, useState } from 'react'
+import api from '@/lib/axios'
+
+interface UserProfile {
+  id: string
+  user_id: string
+  full_name: string
+  business_name: string
+  logo_url: string
+  [key: string]: string
+}
 
 const DashboardLayout = () => {
-  const { user, loading, signOut } = useAuth()
+  const { user, loading: authLoading, signOut } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [profileLoading, setProfileLoading] = useState(false)
+
+  // Fetch profile when user or role changes
+  useEffect(() => {
+    let isMounted = true
+    
+    const fetchProfile = async () => {
+      if (!user?.id || !user?.role) return
+      
+      try {
+        setProfileLoading(true)
+        // Use the same endpoint as the settings page
+        const endpoint = user.role === 'va_admin' ? '/va-assistants/me' : '/profile'
+        const response = await api.get(endpoint)
+        const profileData = response.data.data || response.data
+        
+        console.log('Profile data:', profileData) // Debug log
+        
+        if (isMounted) {
+          setProfile(profileData)
+        }
+      } catch (error) {
+        console.error('Error fetching profile:', error)
+      } finally {
+        if (isMounted) {
+          setProfileLoading(false)
+        }
+      }
+    }
+
+    fetchProfile()
+    
+    return () => {
+      isMounted = false
+    }
+  }, [user?.id, user?.role]) // Re-run if user ID or role changes
 
   const handleSignOut = async () => {
     try {
@@ -21,7 +69,8 @@ const DashboardLayout = () => {
     }
   }
 
-  if (loading) {
+  // Only show loading if auth is still loading, don't wait for profile to load
+  if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background z-50">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -90,9 +139,28 @@ const DashboardLayout = () => {
                       className="flex items-center py-2 rounded-lg hover:bg-transparent hover:text-inherit active:bg-transparent focus-visible:ring-0 data-[state=open]:bg-transparent transition-none"
                     >
                       <Avatar className="w-[33px] h-[33px] mr-[2px]">
-                        <AvatarImage src={user?.picture || ''} alt={user?.email || ''} />
-                        <AvatarFallback>
-                          <User className="w-4 h-4" />
+                        <AvatarImage 
+                          src={profile?.avatar_url || profile?.logo_url} 
+                          alt={profile?.full_name || user?.firstName || user?.email || 'User'}
+                          className="object-cover w-full h-full"
+                          onError={(e) => {
+                            console.log('Error loading image:', e.currentTarget.src);
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          onLoad={(e) => {
+                            console.log('Image loaded successfully:', e.currentTarget.src);
+                          }}
+                        />
+                        <AvatarFallback className="bg-[#E5E7EB] text-[#6B7280] text-xs">
+                          {profile?.full_name ? (
+                            profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase()
+                          ) : user?.firstName ? (
+                            `${user.firstName[0]}${user.lastName?.[0] || ''}`.toUpperCase()
+                          ) : user?.email ? (
+                            user.email[0].toUpperCase()
+                          ) : (
+                            <User className="w-4 h-4" />
+                          )}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col items-start text-sm">
@@ -111,7 +179,10 @@ const DashboardLayout = () => {
                     <DropdownMenuItem className="cursor-pointer text-black text-[12px] font-medium w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px] mb-[3.39px]">
                       View Profile
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="cursor-pointer text-black text-[12px] font-medium w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px] mb-[3.39px]">
+                    <DropdownMenuItem
+                      className="cursor-pointer text-black text-[12px] font-medium w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px] mb-[3.39px]"
+                      onClick={() => navigate('/dashboard/settings')}
+                    >
                       Settings
                     </DropdownMenuItem>
                     <DropdownMenuItem

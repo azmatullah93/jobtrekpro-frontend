@@ -166,251 +166,258 @@ export default function Payouts() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Customer Payouts</h1>
-        <Button onClick={exportPayments} variant="outline">
-          <Download className="w-4 h-4 mr-2" />
-          Export CSV
-        </Button>
+    // <div className="p-6 space-y-6">
+    //   <div className="flex justify-between items-center">
+    //     <h1 className="text-3xl font-bold">Customer Payouts</h1>
+    //     <Button onClick={exportPayments} variant="outline">
+    //       <Download className="w-4 h-4 mr-2" />
+    //       Export CSV
+    //     </Button>
+    //   </div>
+
+    //   {/* Summary Cards */}
+    //   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    //     <Card>
+    //       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    //         <CardTitle className="text-sm font-medium">Today</CardTitle>
+    //         <DollarSign className="h-4 w-4 text-muted-foreground" />
+    //       </CardHeader>
+    //       <CardContent>
+    //         <div className="text-2xl font-bold">{formatCurrency(todayTotal)}</div>
+    //       </CardContent>
+    //     </Card>
+
+    //     <Card>
+    //       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    //         <CardTitle className="text-sm font-medium">This Week</CardTitle>
+    //         <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+    //       </CardHeader>
+    //       <CardContent>
+    //         <div className="text-2xl font-bold">{formatCurrency(weekTotal)}</div>
+    //       </CardContent>
+    //     </Card>
+
+    //     <Card>
+    //       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    //         <CardTitle className="text-sm font-medium">This Month</CardTitle>
+    //         <CreditCard className="h-4 w-4 text-muted-foreground" />
+    //       </CardHeader>
+    //       <CardContent>
+    //         <div className="text-2xl font-bold">{formatCurrency(monthTotal)}</div>
+    //       </CardContent>
+    //     </Card>
+
+    //     <Card>
+    //       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+    //         <CardTitle className="text-sm font-medium">Pending</CardTitle>
+    //         <Clock className="h-4 w-4 text-muted-foreground" />
+    //       </CardHeader>
+    //       <CardContent>
+    //         <div className="text-2xl font-bold">{formatCurrency(pendingTotal)}</div>
+    //       </CardContent>
+    //     </Card>
+    //   </div>
+
+    //   {/* Stripe Balance Section */}
+    //   <Card>
+    //     <CardHeader className="flex flex-row items-center justify-between">
+    //       <CardTitle>Stripe Balance</CardTitle>
+    //       <Button
+    //         onClick={fetchStripeBalance}
+    //         variant="outline"
+    //         size="sm"
+    //         disabled={isBalanceLoading}
+    //       >
+    //         <RefreshCw className={`w-4 h-4 mr-2 ${isBalanceLoading ? 'animate-spin' : ''}`} />
+    //         Refresh
+    //       </Button>
+    //     </CardHeader>
+    //     <CardContent>
+    //       {stripeBalance ? (
+    //         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    //           <div className="text-center p-4 bg-green-50 rounded-lg">
+    //             <div className="text-sm text-muted-foreground">Available Balance</div>
+    //             <div className="text-2xl font-bold text-green-600">
+    //               {formatCurrency(stripeBalance.available_balance, stripeBalance.currency)}
+    //             </div>
+    //           </div>
+    //           <div className="text-center p-4 bg-yellow-50 rounded-lg">
+    //             <div className="text-sm text-muted-foreground">Pending Balance</div>
+    //             <div className="text-2xl font-bold text-yellow-600">
+    //               {formatCurrency(stripeBalance.pending_balance, stripeBalance.currency)}
+    //             </div>
+    //           </div>
+    //           <div className="text-center p-4 bg-blue-50 rounded-lg">
+    //             <div className="text-sm text-muted-foreground">Next Payout</div>
+    //             <div className="text-lg font-semibold">
+    //               {stripeBalance.upcoming_payouts[0] ? (
+    //                 <>
+    //                   {formatCurrency(stripeBalance.upcoming_payouts[0].amount)}
+    //                   <div className="text-sm text-muted-foreground">
+    //                     {format(new Date(stripeBalance.upcoming_payouts[0].arrival_date * 1000), "MMM dd")}
+    //                   </div>
+    //                 </>
+    //               ) : (
+    //                 "No upcoming payouts"
+    //               )}
+    //             </div>
+    //           </div>
+    //         </div>
+    //       ) : (
+    //         <div className="text-center py-8 text-muted-foreground">
+    //           Click refresh to load Stripe balance
+    //         </div>
+    //       )}
+    //     </CardContent>
+    //   </Card>
+
+    //   {/* Filters */}
+    //   <div className="flex flex-col md:flex-row gap-4">
+    //     <Input
+    //       placeholder="Search by client or job name..."
+    //       value={searchTerm}
+    //       onChange={(e) => setSearchTerm(e.target.value)}
+    //       className="md:w-64"
+    //     />
+    //     <Select value={statusFilter} onValueChange={setStatusFilter}>
+    //       <SelectTrigger className="md:w-48">
+    //         <SelectValue placeholder="Filter by status" />
+    //       </SelectTrigger>
+    //       <SelectContent>
+    //         <SelectItem value="all">All Statuses</SelectItem>
+    //         <SelectItem value="paid">Paid</SelectItem>
+    //         <SelectItem value="pending">Pending</SelectItem>
+    //         <SelectItem value="processing">Processing</SelectItem>
+    //         <SelectItem value="failed">Failed</SelectItem>
+    //         <SelectItem value="refunded">Refunded</SelectItem>
+    //       </SelectContent>
+    //     </Select>
+    //     <Select value={methodFilter} onValueChange={setMethodFilter}>
+    //       <SelectTrigger className="md:w-48">
+    //         <SelectValue placeholder="Filter by method" />
+    //       </SelectTrigger>
+    //       <SelectContent>
+    //         <SelectItem value="all">All Methods</SelectItem>
+    //         <SelectItem value="card">Card</SelectItem>
+    //         <SelectItem value="ach">ACH</SelectItem>
+    //         <SelectItem value="cash">Cash</SelectItem>
+    //       </SelectContent>
+    //     </Select>
+    //   </div>
+
+    //   {/* Payments Table */}
+    //   <Card>
+    //     <CardHeader>
+    //       <CardTitle>Payment History</CardTitle>
+    //     </CardHeader>
+    //     <CardContent>
+    //       <Table>
+    //         <TableHeader>
+    //           <TableRow>
+    //             <TableHead>Client</TableHead>
+    //             <TableHead>Job</TableHead>
+    //             <TableHead>Date</TableHead>
+    //             <TableHead>Amount</TableHead>
+    //             <TableHead>Method</TableHead>
+    //             <TableHead>Status</TableHead>
+    //             <TableHead>Actions</TableHead>
+    //           </TableRow>
+    //         </TableHeader>
+    //         <TableBody>
+    //           {filteredPayments.map((payment) => (
+    //             <TableRow key={payment.id}>
+    //               <TableCell className="font-medium">{payment.client_name || "Unknown"}</TableCell>
+    //               <TableCell>{payment.job_name || "N/A"}</TableCell>
+    //               <TableCell>
+    //                 {payment.payment_date ? format(new Date(payment.payment_date), "MMM dd, yyyy") : "N/A"}
+    //               </TableCell>
+    //               <TableCell className="font-semibold">{formatCurrency(payment.amount)}</TableCell>
+    //               <TableCell className="capitalize">{payment.payment_method || "N/A"}</TableCell>
+    //               <TableCell>
+    //                 <Badge className={getStatusColor(payment.payment_status)}>
+    //                   {payment.payment_status || "unknown"}
+    //                 </Badge>
+    //               </TableCell>
+    //               <TableCell>
+    //                 <Button
+    //                   variant="outline"
+    //                   size="sm"
+    //                   onClick={() => setSelectedPayment(payment)}
+    //                 >
+    //                   <Eye className="w-4 h-4" />
+    //                 </Button>
+    //               </TableCell>
+    //             </TableRow>
+    //           ))}
+    //         </TableBody>
+    //       </Table>
+    //       {filteredPayments.length === 0 && (
+    //         <div className="text-center py-8 text-muted-foreground">
+    //           No payments found
+    //         </div>
+    //       )}
+    //     </CardContent>
+    //   </Card>
+
+    //   {/* Payment Detail Modal */}
+    //   <Dialog open={!!selectedPayment} onOpenChange={() => setSelectedPayment(null)}>
+    //     <DialogContent className="max-w-md">
+    //       <DialogHeader>
+    //         <DialogTitle>Payment Details</DialogTitle>
+    //       </DialogHeader>
+    //       {selectedPayment && (
+    //         <div className="space-y-4">
+    //           <div>
+    //             <label className="text-sm font-medium text-muted-foreground">Client</label>
+    //             <div className="font-semibold">{selectedPayment.client_name || "Unknown"}</div>
+    //           </div>
+    //           <div>
+    //             <label className="text-sm font-medium text-muted-foreground">Job</label>
+    //             <div>{selectedPayment.job_name || "N/A"}</div>
+    //           </div>
+    //           <div className="grid grid-cols-2 gap-4">
+    //             <div>
+    //               <label className="text-sm font-medium text-muted-foreground">Amount</label>
+    //               <div className="font-semibold">{formatCurrency(selectedPayment.amount)}</div>
+    //             </div>
+    //             <div>
+    //               <label className="text-sm font-medium text-muted-foreground">Fees</label>
+    //               <div>{formatCurrency(selectedPayment.fees_amount)}</div>
+    //             </div>
+    //           </div>
+    //           <div>
+    //             <label className="text-sm font-medium text-muted-foreground">Net Amount</label>
+    //             <div className="font-semibold text-green-600">
+    //               {formatCurrency(selectedPayment.net_amount || selectedPayment.amount)}
+    //             </div>
+    //           </div>
+    //           <div>
+    //             <label className="text-sm font-medium text-muted-foreground">Payment Method</label>
+    //             <div className="capitalize">{selectedPayment.payment_method || "N/A"}</div>
+    //           </div>
+    //           <div>
+    //             <label className="text-sm font-medium text-muted-foreground">Status</label>
+    //             <Badge className={getStatusColor(selectedPayment.payment_status)}>
+    //               {selectedPayment.payment_status || "unknown"}
+    //             </Badge>
+    //           </div>
+    //           {selectedPayment.notes && (
+    //             <div>
+    //               <label className="text-sm font-medium text-muted-foreground">Notes</label>
+    //               <div className="text-sm">{selectedPayment.notes}</div>
+    //             </div>
+    //           )}
+    //         </div>
+    //       )}
+    //     </DialogContent>
+    //   </Dialog>
+    // </div>
+
+    <div className="flex-1 flex items-center justify-center min-h-[80vh] w-full">
+      <div className="text-center p-8">
+        <h2 className="text-4xl font-bold text-gray-800 mb-4">Coming Soon</h2>
+        <p className="text-xl text-gray-600">We're working on something awesome!</p>
       </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(todayTotal)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Week</CardTitle>
-            <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(weekTotal)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(monthTotal)}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(pendingTotal)}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Stripe Balance Section */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Stripe Balance</CardTitle>
-          <Button 
-            onClick={fetchStripeBalance} 
-            variant="outline" 
-            size="sm"
-            disabled={isBalanceLoading}
-          >
-            <RefreshCw className={`w-4 h-4 mr-2 ${isBalanceLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {stripeBalance ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="text-center p-4 bg-green-50 rounded-lg">
-                <div className="text-sm text-muted-foreground">Available Balance</div>
-                <div className="text-2xl font-bold text-green-600">
-                  {formatCurrency(stripeBalance.available_balance, stripeBalance.currency)}
-                </div>
-              </div>
-              <div className="text-center p-4 bg-yellow-50 rounded-lg">
-                <div className="text-sm text-muted-foreground">Pending Balance</div>
-                <div className="text-2xl font-bold text-yellow-600">
-                  {formatCurrency(stripeBalance.pending_balance, stripeBalance.currency)}
-                </div>
-              </div>
-              <div className="text-center p-4 bg-blue-50 rounded-lg">
-                <div className="text-sm text-muted-foreground">Next Payout</div>
-                <div className="text-lg font-semibold">
-                  {stripeBalance.upcoming_payouts[0] ? (
-                    <>
-                      {formatCurrency(stripeBalance.upcoming_payouts[0].amount)}
-                      <div className="text-sm text-muted-foreground">
-                        {format(new Date(stripeBalance.upcoming_payouts[0].arrival_date * 1000), "MMM dd")}
-                      </div>
-                    </>
-                  ) : (
-                    "No upcoming payouts"
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              Click refresh to load Stripe balance
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <Input
-          placeholder="Search by client or job name..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="md:w-64"
-        />
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="md:w-48">
-            <SelectValue placeholder="Filter by status" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="paid">Paid</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="processing">Processing</SelectItem>
-            <SelectItem value="failed">Failed</SelectItem>
-            <SelectItem value="refunded">Refunded</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={methodFilter} onValueChange={setMethodFilter}>
-          <SelectTrigger className="md:w-48">
-            <SelectValue placeholder="Filter by method" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Methods</SelectItem>
-            <SelectItem value="card">Card</SelectItem>
-            <SelectItem value="ach">ACH</SelectItem>
-            <SelectItem value="cash">Cash</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {/* Payments Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Payment History</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Client</TableHead>
-                <TableHead>Job</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Method</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPayments.map((payment) => (
-                <TableRow key={payment.id}>
-                  <TableCell className="font-medium">{payment.client_name || "Unknown"}</TableCell>
-                  <TableCell>{payment.job_name || "N/A"}</TableCell>
-                  <TableCell>
-                    {payment.payment_date ? format(new Date(payment.payment_date), "MMM dd, yyyy") : "N/A"}
-                  </TableCell>
-                  <TableCell className="font-semibold">{formatCurrency(payment.amount)}</TableCell>
-                  <TableCell className="capitalize">{payment.payment_method || "N/A"}</TableCell>
-                  <TableCell>
-                    <Badge className={getStatusColor(payment.payment_status)}>
-                      {payment.payment_status || "unknown"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedPayment(payment)}
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {filteredPayments.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No payments found
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Payment Detail Modal */}
-      <Dialog open={!!selectedPayment} onOpenChange={() => setSelectedPayment(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Payment Details</DialogTitle>
-          </DialogHeader>
-          {selectedPayment && (
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Client</label>
-                <div className="font-semibold">{selectedPayment.client_name || "Unknown"}</div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Job</label>
-                <div>{selectedPayment.job_name || "N/A"}</div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Amount</label>
-                  <div className="font-semibold">{formatCurrency(selectedPayment.amount)}</div>
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Fees</label>
-                  <div>{formatCurrency(selectedPayment.fees_amount)}</div>
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Net Amount</label>
-                <div className="font-semibold text-green-600">
-                  {formatCurrency(selectedPayment.net_amount || selectedPayment.amount)}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Payment Method</label>
-                <div className="capitalize">{selectedPayment.payment_method || "N/A"}</div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Status</label>
-                <Badge className={getStatusColor(selectedPayment.payment_status)}>
-                  {selectedPayment.payment_status || "unknown"}
-                </Badge>
-              </div>
-              {selectedPayment.notes && (
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Notes</label>
-                  <div className="text-sm">{selectedPayment.notes}</div>
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
-  );
+  )
 }
