@@ -185,7 +185,7 @@ const Contractors = () => {
   const approvedContractors = contractors.filter((c) => c.status === 'approved')
   const pendingContractors = contractors.filter((c) => c.status === 'pending')
   const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
-  const displayedContractors = contractors.filter((c) => ['approved', 'rejected', 'pending'].includes(c.status))
+  const displayedContractors = contractors.filter((c) => ['approved', 'rejected'].includes(c.status))
 
   const nextStep = () => {
     if (onboardingStep < 4) {
@@ -924,9 +924,9 @@ const Contractors = () => {
                 {displayedContractors.map((contractor) => (
                   <div
                     key={contractor.id}
-                    className="border-[#D1D5DB] bg-[#F6F7F9] h-[212.38px] rounded-[7.62px] border-[0.95px] p-4"
+                    className="border-[#D1D5DB] bg-[#F6F7F9] h-[212.38px] rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
                   >
-                    <div className="flex items-center gap-2 flex-wrap mb-3">
+                    <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
                       <Badge
                         variant={
                           contractor.status === 'approved'
@@ -959,37 +959,37 @@ const Contractors = () => {
                         </Badge>
                       ))}
                     </div>
-                    <div className="flex items-center gap-3 mb-2">
-                      {contractor.avatarUrl ? (
-                        <img
-                          src={contractor.avatarUrl}
-                          alt="avatar"
-                          className="h-[19.05px] w-[19.05px] rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                          {/* {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)} */}
-                        </div>
-                      )}
-                      <div>
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-[6px]">
+                        {contractor.avatarUrl ? (
+                          <img
+                            src={contractor.avatarUrl}
+                            alt="avatar"
+                            className="h-[19.05px] w-[19.05px] rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="h-[19.05px] w-[19.05px] rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">
+                            {contractor.firstName?.[0]?.toUpperCase()}
+                            {contractor.lastName?.[0]?.toUpperCase()}
+                          </div>
+                        )}
                         <div className="font-semibold text-[16px] text-[#000000]">
                           {contractor.firstName} {contractor.lastName}
                         </div>
-                        <div className="text-xs text-muted-foreground">{contractor.email}</div>
+                      </div>
+                      <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
+                        {contractor.email}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                      <DollarSign className="h-4 w-4" />
-                      <div className="font-semibold text-foreground">${contractor.hourlyRate}</div>
-                      <span>Per Hour</span>
+                    <div className="flex flex-col text-sm text-muted-foreground mb-2">
+                      <div className="flex items-center">
+                        <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                        <span className="font-semibold text-foreground">${contractor.hourlyRate}</span>
+                      </div>
+                      <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
-                      <Users className="h-4 w-4" />
-                      <span>
-                        Added by: <span className="font-medium text-foreground">{contractor.creatorName}</span>
-                      </span>
-                    </div>
-                    <div className="flex gap-3">
+
+                    <div className="flex mt-[15.24px] gap-3">
                       <Button
                         variant="outline"
                         className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
