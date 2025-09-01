@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here.
 All colors MUST be HSL.
 */
 
@@ -466,5 +466,49 @@ All colors MUST be HSL.
 
   .rbc-toolbar-label {
     @apply text-lg font-semibold;
+  }
+  .custom-scrollbar::-webkit-scrollbar,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar {
+    @apply w-1.5 bg-transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track,
+  .rc-table-content::-webkit-scrollbar-track,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar-track {
+    @apply bg-transparent shadow-none;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb,
+  .rc-table-content::-webkit-scrollbar-thumb,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar-thumb {
+    @apply rounded-sm bg-transparent;
+  }
+
+  .custom-scrollbar:hover::-webkit-scrollbar-thumb,
+  .rc-table-content:hover::-webkit-scrollbar-thumb,
+  .rc-table-fixed-header .rc-table-body:hover::-webkit-scrollbar-thumb {
+    @apply bg-blue-300 dark:bg-neutral-300;
+  }
+
+  .custom-scrollbar.scrollbar-no-auto-hide::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 dark:bg-neutral-300;
+  }
+
+  .custom-scrollbar-x::-webkit-scrollbar,
+  .rc-table-content::-webkit-scrollbar,
+  .rc-table-fixed-header .rc-table-body::-webkit-scrollbar {
+    @apply h-1.5;
+  }
+
+  .custom-scrollbar-none::-webkit-scrollbar {
+    width: 0px;
+    height: 0px;
+  }
+
+  /* for firefox */
+  .custom-scrollbar,
+  .rc-table-content {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) rgba(0, 0, 0, 0);
   }
 }
