@@ -1,67 +1,58 @@
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { useAuth } from '@/contexts/AuthContext';
-import { ChevronDown, Loader2, Search, Tally1, User } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { AppSidebar } from './AppSidebar';
-import ProfileGuard from '@/components/auth/ProfileGuard';
+import ProfileGuard from '@/components/auth/ProfileGuard'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { SidebarProvider } from '@/components/ui/sidebar'
+import { useAuth } from '@/contexts/AuthContext'
+import { ChevronDown, Loader2, Search, User } from 'lucide-react'
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { AppSidebar } from './AppSidebar'
 
 const DashboardLayout = () => {
-  const { user, loading, signOut } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const { user, loading, signOut } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const handleSignOut = async () => {
     try {
-      await signOut();
+      await signOut()
     } catch (error) {
-      console.error('Error during sign out:', error);
+      console.error('Error during sign out:', error)
     }
-  };
+  }
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background z-50">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
-    );
+    )
   }
 
-
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem('token')
 
   if (!user || !token) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/auth" replace />
   }
 
-
   if (!user.emailVerified) {
-    return <Navigate to="/verify-email" replace />;
+    return <Navigate to="/verify-email" replace />
   }
 
   // For VA users, restrict access to settings only and redirect index to settings
-  const isVA = user.role === 'va_admin';
-  console.log("🔍 DashboardLayout Debug:", {
+  const isVA = user.role === 'va_admin'
+  console.log('🔍 DashboardLayout Debug:', {
     userRole: user.role,
     isVA,
     currentPath: location.pathname,
     allowedPaths: ['/dashboard', '/dashboard/settings']
-  });
+  })
   if (isVA) {
-    const path = location.pathname;
-    const allowedPaths = ['/dashboard', '/dashboard/settings'];
+    const path = location.pathname
+    const allowedPaths = ['/dashboard', '/dashboard/settings']
     if (!allowedPaths.includes(path)) {
-      console.log("🔍 DashboardLayout: VA user redirected to settings from", path);
-      navigate('/dashboard/settings', { replace: true });
+      console.log('🔍 DashboardLayout: VA user redirected to settings from', path)
+      navigate('/dashboard/settings', { replace: true })
     }
   }
 
@@ -72,55 +63,63 @@ const DashboardLayout = () => {
           <AppSidebar />
           <div className="flex flex-col flex-1">
             <header className="h-16 border-b bg-card/80 backdrop-blur-md flex items-center justify-between px-2 z-10">
-              <div className="flex items-center gap-4">
-              </div>
-              <div className="flex items-center p-1.5 mx-2 flex-1 border pr-2 bg-[#F5F8FF] rounded-full focus:ring-2  focus:border-transparent">
+              <div className="flex items-center gap-4"></div>
+              <div className="flex items-center p-1.5 mx-2 flex-1 border border-[#D1D5DB] pr-2 bg-[#F5F8FF] rounded-full focus:ring-2">
                 <div className="relative bg-[#F5F8FF] flex-1">
-                  <Search className="absolute left-1 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                  <Search className="absolute left-1 top-1/2 transform -translate-y-1/2 text-[#9CA3AF] h-[18px] w-[18px]" />
                   <input
                     type="text"
                     placeholder="Search here..."
-                    className="pl-10 pr-4 w-full bg-transparent bg-red outline-none focus:outline-none focus:ring-0 border-0 focus:border-0"
+                    className="pl-7 text-black pr-4 w-full placeholder:text-[#6B7280] font-regular text-xs bg-transparent bg-red outline-none focus:outline-none focus:ring-0 border-0 focus:border-0"
                   />
                 </div>
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white px-6 h-8 rounded-full">
+                <Button className="bg-[#0051FE] hover:bg-blue-700 font-regular text-xs text-white px-6 h-[22px] w-[62px] rounded-full text">
                   Search
                 </Button>
               </div>
               <div className="flex items-center">
                 <DropdownMenu>
-                  <div className="gap-4 flex flex-row items-center">
-                    <img src="/assets/images/notification.svg" />
-                    <img src="/assets/images/setting.svg" />
-                    <Tally1 className="text-[#D1D5DB]" />
+                  <div className="gap-4 flex flex-row items-center -mr-4 ml-[20px]">
+                    <img src="/assets/images/notification.svg" className="w-[20px] h-[20px]" />
+                    <img src="/assets/images/setting.svg" className="w-[16.2px] h-[16.42px]" />
+                    <img src="/assets/images/Divider.svg" className="w-[2px] h-[33px] mr-[30px] ml-[13px]" />
                   </div>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="flex items-center hover:bg-gray-50 py-2 rounded-lg">
-                      <Avatar className="w-8 h-8 mr-2">
-                        <AvatarImage src={user?.picture || ""} alt={user?.email || ""} />
+                    <Button
+                      variant="ghost"
+                      className="flex items-center py-2 rounded-lg hover:bg-transparent hover:text-inherit active:bg-transparent focus-visible:ring-0 data-[state=open]:bg-transparent transition-none"
+                    >
+                      <Avatar className="w-[33px] h-[33px] mr-[2px]">
+                        <AvatarImage src={user?.picture || ''} alt={user?.email || ''} />
                         <AvatarFallback>
                           <User className="w-4 h-4" />
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col items-start text-sm">
-                        <span className="text-gray-500 text-xs">{user?.email ?? 'demo@fieldtrek.com'}</span>
-                        <span className="text-gray-500 text-xs">
-                          {user?.firstName && user?.lastName
-                            ? `${user.firstName} ${user.lastName}`
-                            : 'no name'}
+                        <span className="text-[#1F2937] text-sm  font-semibold">{user?.firstName || 'no name'}</span>
+                        <span className="text-[#6B7280] text-[12px] font-regular">
+                          {user?.email ?? 'demo@fieldtrek.com'}
                         </span>
                       </div>
-                      <ChevronDown className="h-4 w-4 text-gray-400" />
+                      <ChevronDown className="h-[18px] w-[18px] text-[#0051FE]" />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem >Profile</DropdownMenuItem>
-                    <DropdownMenuItem>Settings</DropdownMenuItem>
-                    <DropdownMenuItem>Billing</DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="cursor-pointer" onClick={handleSignOut}>Sign out</DropdownMenuItem>
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-[198px] h-[115px] rounded-[8px] border-[0.85px] gap-[10.16px] bg-[#FFFFFF] border-[#D1D5DB] pt-[10.16px] pr-[10.16px] pl-[10.16px]"
+                  >
+                    <DropdownMenuItem className="cursor-pointer text-black text-[12px] font-medium w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px] mb-[3.39px]">
+                      View Profile
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="cursor-pointer text-black text-[12px] font-medium w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px] mb-[3.39px]">
+                      Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="cursor-pointer text-black text-[12px] font-medium hover:bg-[#FFEAEA] hover:text-[#FE0004] w-[177px] h-[29.61px] rounded-[3.58px] gap-[7.17px] pt-[5.73px] pr-[8.6px] pb-[7.88px] pl-[7.17px]"
+                      onClick={handleSignOut}
+                    >
+                      Logout
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
@@ -132,7 +131,7 @@ const DashboardLayout = () => {
         </div>
       </SidebarProvider>
     </ProfileGuard>
-  );
-};
+  )
+}
 
-export default DashboardLayout;
+export default DashboardLayout

@@ -1,24 +1,3 @@
-import React from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import {
-  Calendar,
-  Users,
-  Briefcase,
-  BarChart3,
-  Settings,
-  Home,
-  FileText,
-  DollarSign,
-  TrendingUp,
-  CheckSquare,
-  UserCog,
-  Route,
-  HardHat,
-  BookOpen,
-  CreditCard,
-  Circle,
-} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -28,187 +7,141 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar";
+  useSidebar
+} from '@/components/ui/sidebar'
+import { useAuth } from '@/contexts/AuthContext'
+import React from 'react'
+import { NavLink, useLocation } from 'react-router-dom'
 
 // Type for our custom and lucide icons
 type IconType =
   | React.ForwardRefExoticComponent<any>
-  | ((props: {
-      className?: string;
-      style?: React.CSSProperties;
-    }) => JSX.Element);
+  | ((props: { className?: string; style?: React.CSSProperties }) => JSX.Element)
 
 // Type for the menu items
 interface MenuItem {
-  title: string;
-  url: string;
-  icon: IconType;
+  title: string
+  url: string
+  icon: IconType
 }
 
 // Helper function to turn image imports into icon components
 const makeImgIcon = (src: string, alt: string) => {
-  const IconComponent = ({
-    className,
-    style,
-  }: {
-    className?: string;
-    style?: React.CSSProperties;
-  }) => <img src={src} alt={alt} className={className} style={style} />;
-  return IconComponent;
-};
+  const IconComponent = ({ className, style }: { className?: string; style?: React.CSSProperties }) => (
+    <img src={src} alt={alt} className={className} style={style} />
+  )
+  return IconComponent
+}
 
 // Create a component for each custom icon
-const IconShape = makeImgIcon(
-  "/assets/images/ic_dashboard.png",
-  "Dashboard Icon",
-);
-const IconPayout = makeImgIcon("/assets/images/payout.png", "Payout Icon");
-const IconInbox = makeImgIcon("/assets/images/inbox.png", "Inbox Icon");
-const IconRouting = makeImgIcon("/assets/images/routing.png", "Routing Icon");
-const IconContractor = makeImgIcon(
-  "/assets/images/contractor.png",
-  "Contractor Icon",
-);
+const IconShape = makeImgIcon('/assets/images/ic_dashboard.png', 'Dashboard Icon')
+const IconPayout = makeImgIcon('/assets/images/payout.png', 'Payout Icon')
+const IconInbox = makeImgIcon('/assets/images/inbox.png', 'Inbox Icon')
+const IconRouting = makeImgIcon('/assets/images/routing.png', 'Routing Icon')
+const IconContractor = makeImgIcon('/assets/images/contractor.png', 'Contractor Icon')
 const IconContractorAvailability = makeImgIcon(
-  "/assets/images/contractor-availability.png",
-  "Contractor Availability Icon",
-);
-const IconUserManagement = makeImgIcon(
-  "/assets/images/Add-User.png",
-  "User Management Icon",
-);
-const IconClients = makeImgIcon("/assets/images/clients.png", "Clients Icon");
-const IconAddUser = makeImgIcon("/assets/images/Add-User.png", "Add User Icon");
-const IconCalendar = makeImgIcon("/assets/images/Vector.png", "Calendar Icon");
-const IconJobs = makeImgIcon("/assets/images/jobs.png", "Jobs Icon");
-const IconCreateJob = makeImgIcon(
-  "/assets/images/create-job.png",
-  "Create Job Icon",
-);
-const IconTaskManagement = makeImgIcon(
-  "/assets/images/task-management.png",
-  "Task Management Icon",
-);
-const IconReports = makeImgIcon("/assets/images/reports.png", "Reports Icon");
-const IconServiceLogs = makeImgIcon(
-  "/assets/images/service-log.png",
-  "Service Logs Icon",
-);
-const IconVADashboard = makeImgIcon(
-  "/assets/images/va-dashboard.png",
-  "VA Dashboard Icon",
-);
-const IconSettings = makeImgIcon(
-  "/assets/images/settings.png",
-  "Settings Icon",
-);
-const IconCommunication = makeImgIcon(
-  "/assets/images/communication.png",
-  "Communication Icon",
-);
-const IconPermissions = makeImgIcon(
-  "/assets/images/permissions.png",
-  "Permissions Icon",
-);
-const IconInvoices = makeImgIcon(
-  "/assets/images/invoices.png",
-  "Invoices Icon",
-);
-const IconPaymentsHistory = makeImgIcon(
-  "/assets/images/payment-history.png",
-  "Payments History Icon",
-);
-const IconPriceBook = makeImgIcon(
-  "/assets/images/price-book.png",
-  "Price Book Icon",
-);
+  '/assets/images/contractor-availability.png',
+  'Contractor Availability Icon'
+)
+const IconUserManagement = makeImgIcon('/assets/images/Add-User.png', 'User Management Icon')
+const IconClients = makeImgIcon('/assets/images/clients.png', 'Clients Icon')
+const IconAddUser = makeImgIcon('/assets/images/Add-User.png', 'Add User Icon')
+const IconCalendar = makeImgIcon('/assets/images/Vector.png', 'Calendar Icon')
+const IconJobs = makeImgIcon('/assets/images/jobs.png', 'Jobs Icon')
+const IconCreateJob = makeImgIcon('/assets/images/create-job.png', 'Create Job Icon')
+const IconTaskManagement = makeImgIcon('/assets/images/task-management.png', 'Task Management Icon')
+const IconReports = makeImgIcon('/assets/images/reports.png', 'Reports Icon')
+const IconServiceLogs = makeImgIcon('/assets/images/service-log.png', 'Service Logs Icon')
+const IconVADashboard = makeImgIcon('/assets/images/va-dashboard.png', 'VA Dashboard Icon')
+const IconSettings = makeImgIcon('/assets/images/settings.png', 'Settings Icon')
+const IconCommunication = makeImgIcon('/assets/images/communication.png', 'Communication Icon')
+const IconPermissions = makeImgIcon('/assets/images/permissions.png', 'Permissions Icon')
+const IconInvoices = makeImgIcon('/assets/images/invoices.png', 'Invoices Icon')
+const IconPaymentsHistory = makeImgIcon('/assets/images/payment-history.png', 'Payments History Icon')
+const IconPriceBook = makeImgIcon('/assets/images/price-book.png', 'Price Book Icon')
 
 const taskManagementItems: MenuItem[] = [
-  { title: "Jobs", url: "/dashboard/jobs", icon: IconJobs },
+  { title: 'Jobs', url: '/dashboard/jobs', icon: IconJobs },
   {
-    title: "Task Management",
-    url: "/dashboard/tasks",
-    icon: IconTaskManagement,
-  },
-];
+    title: 'Task Management',
+    url: '/dashboard/tasks',
+    icon: IconTaskManagement
+  }
+]
 
 const billingItems: MenuItem[] = [
-  { title: "Invoices", url: "/dashboard/invoices", icon: IconInvoices },
+  { title: 'Invoices', url: '/dashboard/invoices', icon: IconInvoices },
 
-  { title: "Price Book", url: "/dashboard/price-book", icon: IconPriceBook },
-];
+  { title: 'Price Book', url: '/dashboard/price-book', icon: IconPriceBook }
+]
 
 const menuItems: MenuItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: IconShape },
-  { title: "Calendar", url: "/dashboard/calendar", icon: IconCalendar },
-  { title: "Payouts", url: "/dashboard/payouts", icon: IconPayout },
-  { title: "Inbox", url: "/dashboard/inbox", icon: IconInbox },
+  { title: 'Dashboard', url: '/dashboard', icon: IconShape },
+  { title: 'Calendar', url: '/dashboard/calendar', icon: IconCalendar },
+  { title: 'Payouts', url: '/dashboard/payouts', icon: IconPayout },
+  { title: 'Inbox', url: '/dashboard/inbox', icon: IconInbox },
   {
-    title: "Smart Routing",
-    url: "/dashboard/smart-routing",
-    icon: IconRouting,
-  },
-];
+    title: 'Smart Routing',
+    url: '/dashboard/smart-routing',
+    icon: IconRouting
+  }
+]
 
 const teamManagementItems: MenuItem[] = [
-  { title: "Contractors", url: "/dashboard/contractors", icon: IconContractor },
+  { title: 'Contractors', url: '/dashboard/contractors', icon: IconContractor },
   {
-    title: "Contractor Availability",
-    url: "/dashboard/contractor-availability",
-    icon: IconContractorAvailability,
+    title: 'Contractor Availability',
+    url: '/dashboard/contractor-availability',
+    icon: IconContractorAvailability
   },
-  { title: "Clients", url: "/dashboard/clients", icon: IconClients },
+  { title: 'Clients', url: '/dashboard/clients', icon: IconClients },
   {
-    title: "User Management",
-    url: "/dashboard/users",
-    icon: IconUserManagement,
-  },
-];
+    title: 'User Management',
+    url: '/dashboard/users',
+    icon: IconUserManagement
+  }
+]
 
-const reportsItems: MenuItem[] = [
-  { title: "Reports", url: "/dashboard/reports", icon: IconReports },
-];
+const reportsItems: MenuItem[] = [{ title: 'Reports', url: '/dashboard/reports', icon: IconReports }]
 
 const settingsItems: MenuItem[] = [
   {
-    title: "VA Dashboard",
-    url: "/dashboard/va",
-    icon: IconVADashboard,
+    title: 'VA Dashboard',
+    url: '/dashboard/va',
+    icon: IconVADashboard
   },
-  { title: "Settings", url: "/dashboard/settings", icon: IconSettings },
-];
+  { title: 'Settings', url: '/dashboard/settings', icon: IconSettings }
+]
 
 const vaMenuItems = [
-  { title: "VA Dashboard", url: "/dashboard/va", icon: IconVADashboard },
+  { title: 'VA Dashboard', url: '/dashboard/va', icon: IconVADashboard },
   {
-    title: "Task Management",
-    url: "/dashboard/tasks",
-    icon: IconTaskManagement,
+    title: 'Task Management',
+    url: '/dashboard/tasks',
+    icon: IconTaskManagement
   },
   {
-    title: "User Management",
-    url: "/dashboard/users",
-    icon: IconUserManagement,
-  },
-];
+    title: 'User Management',
+    url: '/dashboard/users',
+    icon: IconUserManagement
+  }
+]
 
 export function AppSidebar() {
-  const { user } = useAuth();
-  const { state } = useSidebar();
-  const location = useLocation();
-  const currentPath = location.pathname;
-  const collapsed = state === "collapsed";
+  const { user } = useAuth()
+  const { state } = useSidebar()
+  const location = useLocation()
+  const currentPath = location.pathname
+  const collapsed = state === 'collapsed'
 
-  const isActive = (path: string) => currentPath === path;
+  const isActive = (path: string) => currentPath === path
   const getNavCls = (isActive: boolean) => {
     const baseClasses =
-      "w-full h-[52px] pl-6 pr-2 flex items-center justify-start gap-[12px] text-[16px] font-regular transition-all duration-200 rounded-l-none rounded-r-none";
-    const activeClasses =
-      "bg-gradient-to-r from-primary/20 to-primary/10  font-semibold border-primary shadow-sm";
+      'w-full h-[52px] pl-6 pr-2 flex items-center justify-start gap-[12px] text-[16px] font-regular transition-all duration-200 rounded-l-none rounded-r-none'
+    const activeClasses = 'bg-gradient-to-r from-primary/20 to-primary/10  font-semibold border-primary shadow-sm'
 
-    return isActive ? `${baseClasses} ${activeClasses}` : `${baseClasses}`;
-  };
+    return isActive ? `${baseClasses} ${activeClasses}` : `${baseClasses}`
+  }
 
   const renderMenuGroup = (title: string, items: MenuItem[]) => (
     <SidebarGroup className="w-full -p-2">
@@ -224,15 +157,14 @@ export function AppSidebar() {
                   to={item.url}
                   className={getNavCls(isActive(item.url))}
                   style={{
-                    color: isActive(item.url)
-                      ? "hsl(var(--primary))"
-                      : "inherit",
-                  }}>
+                    color: isActive(item.url) ? 'hsl(var(--primary))' : 'inherit'
+                  }}
+                >
                   <item.icon
                     className={`h-[24px] w-[24px] flex-shrink-0 ${
                       isActive(item.url)
-                        ? "[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]"
-                        : ""
+                        ? '[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]'
+                        : ''
                     }`}
                   />
                   {!collapsed && <span className="truncate">{item.title}</span>}
@@ -243,44 +175,34 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
-  );
+  )
 
   return (
     <Sidebar
       className={`${
-        collapsed ? "w-14" : "w-[254px]"
+        collapsed ? 'w-14' : 'w-[254px]'
       } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
-      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
-      collapsible="icon">
+      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      collapsible="icon"
+    >
       <SidebarContent
         className="bg-gradient-to-b from-background via-muted/20 to-background overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden w-full"
-        style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      >
         <div className="px-5 py-4 border-border/50 w-full">
           <div className="flex items-center gap-3">
             {/* Brand logo */}
             <img
               src="/assets/images/Group.svg"
               alt="JobTrek Logo"
-              className={`${
-                collapsed ? "h-6 w-6" : "h-8 w-8"
-              } transition-all duration-200`}
+              className={`${collapsed ? 'h-6 w-6' : 'h-8 w-8'} transition-all duration-200`}
             />
             {/* Wordmark when expanded */}
-            {!collapsed && (
-              <img
-                src="/assets/images/Group1.svg"
-                alt="JobTrek"
-                className="h-5"
-              />
-            )}
+            {!collapsed && <img src="/assets/images/Group1.svg" alt="JobTrek" className="h-5" />}
           </div>
           {!collapsed && (
             <div className="mt-8 flex flex-col items-center justify-center w-[209px] h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#F6F7F9] pt-[17px] pr-[33px] pb-[16px] pl-[33px] mx-0">
-              <img
-                src="/assets/images/Mask.svg"
-                alt=""
-                className="w-[75px]  h-[75px] mb-[8px]"
-              />
+              <img src="/assets/images/Mask.svg" alt="" className="w-[75px]  h-[75px] mb-[8px]" />
               <p className="text-center text-[18px] line-height-[134%] font-semibold text-[#000000]">
                 Tributify
                 <br />
@@ -292,22 +214,22 @@ export function AppSidebar() {
           )}
         </div>
 
-        {user?.role !== "va_admin" ? (
+        {user?.role !== 'va_admin' ? (
           <>
-            {renderMenuGroup("Main Menu", menuItems)}
-            {renderMenuGroup("Team Management", teamManagementItems)}
-            {renderMenuGroup("Task Management", taskManagementItems)}
-            {renderMenuGroup("Reports & Analytics", reportsItems)}
-            {renderMenuGroup("Billing & Invoicing", billingItems)}
-            {renderMenuGroup("Settings & Controls", settingsItems)}
+            {renderMenuGroup('Main Menu', menuItems)}
+            {renderMenuGroup('Team Management', teamManagementItems)}
+            {renderMenuGroup('Task Management', taskManagementItems)}
+            {renderMenuGroup('Reports & Analytics', reportsItems)}
+            {renderMenuGroup('Billing & Invoicing', billingItems)}
+            {renderMenuGroup('Settings & Controls', settingsItems)}
           </>
         ) : (
-          renderMenuGroup("Settings", [
+          renderMenuGroup('Settings', [
             {
-              title: "Settings",
-              url: "/dashboard/settings",
-              icon: IconSettings,
-            },
+              title: 'Settings',
+              url: '/dashboard/settings',
+              icon: IconSettings
+            }
           ])
         )}
 
@@ -338,5 +260,5 @@ export function AppSidebar() {
         </SidebarGroup> */}
       </SidebarContent>
     </Sidebar>
-  );
+  )
 }

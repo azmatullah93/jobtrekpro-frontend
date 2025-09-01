@@ -1,200 +1,182 @@
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
-import { GoogleLogin } from "@react-oauth/google";
-import axios from "axios";
-import { Loader2 } from "lucide-react";
-import React, { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router-dom";
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { useAuth } from '@/contexts/AuthContext'
+import { useToast } from '@/hooks/use-toast'
+import { GoogleLogin } from '@react-oauth/google'
+import axios from 'axios'
+import { Loader2 } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
 
 type SignInForm = {
-  email: string;
-  password: string;
-  remember?: boolean;
-};
+  email: string
+  password: string
+  remember?: boolean
+}
 
 type SignUpForm = {
-  email: string;
-  password: string;
-  confirmPassword: string;
-};
+  email: string
+  password: string
+  confirmPassword: string
+}
 
 const Auth: React.FC = () => {
-  const { user, loading, isAuthenticated, signIn, signUp } = useAuth();
-  const { toast } = useToast();
-  const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSignUp, setIsSignUp] = useState(false);
+  const { user, loading, isAuthenticated, signIn, signUp } = useAuth()
+  const { toast } = useToast()
+  const navigate = useNavigate()
+  const [isLoading, setIsLoading] = useState(false)
+  const [isSignUp, setIsSignUp] = useState(false)
 
   useEffect(() => {
     if (isAuthenticated) {
-      const stored = localStorage.getItem("user");
-      const u = stored ? JSON.parse(stored) : user;
-      const isContractor = u?.role === "contractor";
-      const isVA = u?.role === "va_admin";
-      navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard", {
-        replace: true,
-      });
+      const stored = localStorage.getItem('user')
+      const u = stored ? JSON.parse(stored) : user
+      const isContractor = u?.role === 'contractor'
+      const isVA = u?.role === 'va_admin'
+      navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard', {
+        replace: true
+      })
     }
-  }, [isAuthenticated, navigate, user]);
+  }, [isAuthenticated, navigate, user])
 
   const {
     register: registerSignIn,
     handleSubmit: handleSubmitSignIn,
     formState: { errors: signInErrors },
     reset: resetSignIn,
-    setError: setSignInError,
+    setError: setSignInError
   } = useForm<SignInForm>({
-    defaultValues: { email: "", password: "", remember: true },
-  });
+    defaultValues: { email: '', password: '', remember: true }
+  })
 
   const onSignIn = async (data: SignInForm) => {
-    setIsLoading(true);
-    const { email, password, remember } = data;
+    setIsLoading(true)
+    const { email, password, remember } = data
 
     try {
-      const { error } = await signIn(email, password, remember ?? true);
+      const { error } = await signIn(email, password, remember ?? true)
       if (error) {
-        const message = typeof error === "string" ? error : "Sign in failed";
+        const message = typeof error === 'string' ? error : 'Sign in failed'
         // Map specific errors to inline field messages for clarity
-        if (
-          typeof error === "string" &&
-          error.toLowerCase().includes("email not registered")
-        ) {
-          setSignInError("email", {
-            type: "manual",
-            message: "Email not registered. Please sign up.",
-          });
-        } else if (
-          typeof error === "string" &&
-          error.toLowerCase().includes("invalid credentials")
-        ) {
-          setSignInError("password", {
-            type: "manual",
-            message: "Invalid email or password",
-          });
+        if (typeof error === 'string' && error.toLowerCase().includes('email not registered')) {
+          setSignInError('email', {
+            type: 'manual',
+            message: 'Email not registered. Please sign up.'
+          })
+        } else if (typeof error === 'string' && error.toLowerCase().includes('invalid credentials')) {
+          setSignInError('password', {
+            type: 'manual',
+            message: 'Invalid email or password'
+          })
         }
         toast({
-          title: "Sign in failed",
+          title: 'Sign in failed',
           description: message,
-          variant: "destructive",
-        });
+          variant: 'destructive'
+        })
       } else {
-        toast({ title: "Sign in successful", description: "Welcome back!" });
-        resetSignIn();
-        const stored = localStorage.getItem("user");
-        const u = stored ? JSON.parse(stored) : user;
-        const isContractor = u?.role === "contractor";
-        const isVA = u?.role === "va_admin";
-        navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard", {
-          replace: true,
-        });
+        toast({ title: 'Sign in successful', description: 'Welcome back!' })
+        resetSignIn()
+        const stored = localStorage.getItem('user')
+        const u = stored ? JSON.parse(stored) : user
+        const isContractor = u?.role === 'contractor'
+        const isVA = u?.role === 'va_admin'
+        navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard', {
+          replace: true
+        })
       }
     } catch (err) {
-      console.error("Sign in error:", err);
+      console.error('Sign in error:', err)
       toast({
-        title: "Sign in failed",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
-      });
+        title: 'Sign in failed',
+        description: 'An unexpected error occurred. Please try again.',
+        variant: 'destructive'
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const {
     register: registerSignUp,
     handleSubmit: handleSubmitSignUp,
     formState: { errors: signUpErrors },
-    watch,
-  } = useForm<SignUpForm>();
+    watch
+  } = useForm<SignUpForm>()
 
-  const password = watch("password");
+  const password = watch('password')
 
   const onSignUp = async (data: SignUpForm) => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      const { email, password, confirmPassword } = data;
+      const { email, password, confirmPassword } = data
       if (password !== confirmPassword) {
-        setIsLoading(false);
+        setIsLoading(false)
         return toast({
-          title: "Sign up failed",
-          description: "Passwords do not match",
-          variant: "destructive",
-        });
+          title: 'Sign up failed',
+          description: 'Passwords do not match',
+          variant: 'destructive'
+        })
       }
-      const { error } = await signUp(email, password);
+      const { error } = await signUp(email, password)
       if (error) {
         toast({
-          title: "Sign up failed",
-          description: typeof error === "string" ? error : "Sign up failed",
-          variant: "destructive",
-        });
+          title: 'Sign up failed',
+          description: typeof error === 'string' ? error : 'Sign up failed',
+          variant: 'destructive'
+        })
       } else {
         toast({
-          title: "Account created successfully",
-          description: "Please verify your email to continue.",
-        });
-        navigate("/verify-email", { replace: true });
+          title: 'Account created successfully',
+          description: 'Please verify your email to continue.'
+        })
+        navigate('/verify-email', { replace: true })
       }
     } catch (err) {
-      console.error("Sign up error:", err);
+      console.error('Sign up error:', err)
       toast({
-        title: "Sign up failed",
-        description: "An unexpected error occurred. Please try again.",
-        variant: "destructive",
-      });
+        title: 'Sign up failed',
+        description: 'An unexpected error occurred. Please try again.',
+        variant: 'destructive'
+      })
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
-    );
+    )
   }
 
-  const showVerificationMessage = user && !user.emailVerified;
+  const showVerificationMessage = user && !user.emailVerified
 
   return (
-    <div
-      className="w-screen h-screen overflow-y-auto"
-      style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}>
+    <div className="w-screen h-screen overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
       <style>{`
             .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
           `}</style>
       <div className="flex w-full min-h-full">
         {/* Left Side - Form */}
-        <div className="flex-1 bg-white">
-          <div className="w-[534px] mb-[115px] mx-auto mt-[116px] ">
+        <div className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px]">
+          <div className="w-[534px] mx-auto mt-[166px] mb-[115px] auth-form-container">
             {/* Logo and Welcome Text Container */}
             <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px] ">
               <div className="flex flex-col items-center">
-                <img
-                  src="/assets/images/Group.svg"
-                  alt="JobTrek Logo"
-                  className="h-[35px] w-[36px]"
-                />
-                <img
-                  src="/assets/images/Group1.svg"
-                  alt="JobTrek Logo1"
-                  className="h-[16px] w-[83px] mt-2"
-                />
+                <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36px]" />
+                <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-2" />
               </div>
               <div className="w-[534px]">
                 <h2 className="text-black text-[45px] font-bold whitespace-nowrap leading-[1.2] mb-[8px]  ">
-                  {isSignUp ? "Register Your Business" : "Welcome back!"}
+                  {isSignUp ? 'Register Your Business' : 'Welcome back!'}
                 </h2>
                 <p className="text-black whitespace-nowrap text-[18px] font-normal">
-                  {isSignUp
-                    ? "Create your account to manage your team & jobs."
-                    : "Please, enter your email & password"}
+                  {isSignUp ? 'Create your account to manage your team & jobs.' : 'Please, enter your email & password'}
                 </p>
               </div>
             </div>
@@ -205,14 +187,14 @@ const Auth: React.FC = () => {
                 // Sign In Form
                 <form onSubmit={handleSubmitSignIn(onSignIn)}>
                   <Input
-                    {...registerSignIn("email")}
+                    {...registerSignIn('email')}
                     type="email"
                     required
                     placeholder="Email Address"
                     className="w-full h-[50px] mb-[24px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
                   <Input
-                    {...registerSignIn("password")}
+                    {...registerSignIn('password')}
                     type="password"
                     required
                     placeholder="Password"
@@ -221,20 +203,15 @@ const Auth: React.FC = () => {
 
                   <div className="mb-[46px] flex justify-between items-center w-full">
                     <div className="flex items-center gap-2.5 ml-4">
-                      <Checkbox
-                        id="remember"
-                        className="rounded-[4px] border-2"
-                        {...registerSignIn("remember")}
-                      />
-                      <label
-                        htmlFor="remember"
-                        className="text-[#6B7280] font-medium">
+                      <Checkbox id="remember" className="rounded-[4px] border-2" {...registerSignIn('remember')} />
+                      <label htmlFor="remember" className="text-[#6B7280] font-medium">
                         Remember me
                       </label>
                     </div>
                     <a
-                      onClick={() => navigate("/forgot-password")}
-                      className="text-[#0051FE] text-[16px] font-semibold cursor-pointer hover:underline mr-4">
+                      onClick={() => navigate('/forgot-password')}
+                      className="text-[#0051FE] text-[16px] font-semibold cursor-pointer hover:underline mr-4"
+                    >
                       Forget Password
                     </a>
                   </div>
@@ -243,19 +220,17 @@ const Auth: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-[145px] h-[50px] rounded-[10px] text-base font-bold">
-                      {isLoading && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
+                      className="w-[145px] h-[50px] rounded-[10px] text-base font-bold"
+                    >
+                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Login
                     </Button>
                     <div className="text-center mt-[27px]">
-                      <span className="text-black text-base font-medium">
-                        Don't have an account?{" "}
-                      </span>
+                      <span className="text-black text-base font-medium">Don't have an account? </span>
                       <span
                         className="text-[#0051FE] text-base font-semibold cursor-pointer"
-                        onClick={() => setIsSignUp(true)}>
+                        onClick={() => setIsSignUp(true)}
+                      >
                         Signup
                       </span>
                     </div>
@@ -263,68 +238,51 @@ const Auth: React.FC = () => {
                 </form>
               ) : (
                 // Sign Up Form
-                <form
-                  onSubmit={handleSubmitSignUp(onSignUp)}
-                  className="space-y-[24px]">
+                <form onSubmit={handleSubmitSignUp(onSignUp)} className="space-y-[24px]">
                   <Input
-                    {...registerSignUp("email")}
+                    {...registerSignUp('email')}
                     type="email"
                     required
                     placeholder="Email Address"
                     className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
                   <Input
-                    {...registerSignUp("password", {
-                      required: "Password is required",
+                    {...registerSignUp('password', {
+                      required: 'Password is required',
                       minLength: {
                         value: 8,
-                        message: "Password must be at least 8 characters",
-                      },
+                        message: 'Password must be at least 8 characters'
+                      }
                     })}
                     type="password"
                     required
                     placeholder="Create a password (min 8 characters)"
                     className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.password
-                        ? "border-red-500"
-                        : "border-[#686D76]"
+                      signUpErrors.password ? 'border-red-500' : 'border-[#686D76]'
                     }`}
                   />
                   {signUpErrors.password && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {signUpErrors.password.message}
-                    </p>
+                    <p className="text-red-500 text-sm mt-1">{signUpErrors.password.message}</p>
                   )}
                   <Input
-                    {...registerSignUp("confirmPassword", {
-                      required: "Please confirm your password",
-                      validate: (value) =>
-                        value === password || "Passwords do not match",
+                    {...registerSignUp('confirmPassword', {
+                      required: 'Please confirm your password',
+                      validate: (value) => value === password || 'Passwords do not match'
                     })}
                     type="password"
                     required
                     placeholder="Confirm your password"
                     className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.confirmPassword
-                        ? "border-red-500"
-                        : "border-[#686D76]"
+                      signUpErrors.confirmPassword ? 'border-red-500' : 'border-[#686D76]'
                     }`}
                   />
                   {signUpErrors.confirmPassword && (
-                    <p className="text-red-500 text-sm mt-1">
-                      {signUpErrors.confirmPassword.message}
-                    </p>
+                    <p className="text-red-500 text-sm mt-1">{signUpErrors.confirmPassword.message}</p>
                   )}
 
                   <div className="mt-[27px] flex items-center gap-2.5">
-                    <Checkbox
-                      id="terms"
-                      className="rounded-[4px] border-2"
-                      required
-                    />
-                    <label
-                      htmlFor="terms"
-                      className="text-[#6B7280] text-base font-medium">
+                    <Checkbox id="terms" className="rounded-[4px] border-2" required />
+                    <label htmlFor="terms" className="text-[#6B7280] text-base font-medium">
                       I Agree to the Terms & Conditions
                     </label>
                   </div>
@@ -333,19 +291,17 @@ const Auth: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-[167px] h-[50px] rounded-[10px] text-base font-bold">
-                      {isLoading && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
+                      className="w-[167px] h-[50px] rounded-[10px] text-base font-bold"
+                    >
+                      {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Create Account
                     </Button>
                     <div className="text-center mt-[27px]">
-                      <span className="text-black text-base font-medium">
-                        Already have an account?{" "}
-                      </span>
+                      <span className="text-black text-base font-medium">Already have an account? </span>
                       <span
                         className="text-[#0051FE] text-base font-semibold cursor-pointer"
-                        onClick={() => setIsSignUp(false)}>
+                        onClick={() => setIsSignUp(false)}
+                      >
                         Login
                       </span>
                     </div>
@@ -359,9 +315,7 @@ const Auth: React.FC = () => {
                   <span className="w-full border-t" />
                 </div>
                 <div className="relative flex justify-center">
-                  <span className="bg-white px-2 text-[#808080] text-sm">
-                    Or
-                  </span>
+                  <span className="bg-white px-2 text-[#808080] text-sm">Or</span>
                 </div>
               </div>
 
@@ -370,72 +324,66 @@ const Auth: React.FC = () => {
                 <button
                   onClick={() => {
                     // This will trigger the Google One Tap UI
-                    const googleLoginButton =
-                      document.querySelector('div[role="button"]');
+                    const googleLoginButton = document.querySelector('div[role="button"]')
                     if (googleLoginButton) {
-                      (googleLoginButton as HTMLElement).click();
+                      ;(googleLoginButton as HTMLElement).click()
                     }
                   }}
-                  className="w-full h-[45px] flex items-center justify-center border border-[#686D76] rounded-lg bg-white hover:bg-gray-50 transition-colors">
+                  className="w-full h-[45px] flex items-center justify-center border border-[#686D76] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                >
                   <img
                     src="https://www.google.com/favicon.ico"
                     alt="Google"
                     className="w-[20.25px] h-[20.25px] mr-[8px]"
                   />
-                  <span className="text-[#000000] text-[18px] font-semibold">
-                    {isSignUp ? "Google" : "Google"}
-                  </span>
+                  <span className="text-[#000000] text-[18px] font-semibold">{isSignUp ? 'Google' : 'Google'}</span>
                 </button>
                 {/* Hidden Google Login Component */}
                 <div className="hidden">
                   <GoogleLogin
                     onSuccess={async (credentialResponse) => {
                       if (credentialResponse.credential) {
-                        setIsLoading(true);
+                        setIsLoading(true)
                         try {
                           const { data } = await axios.post(
                             `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
                             { token: credentialResponse.credential },
-                            { headers: { "Content-Type": "application/json" } },
-                          );
+                            { headers: { 'Content-Type': 'application/json' } }
+                          )
 
                           if (data.success) {
-                            localStorage.setItem("token", data.data.token);
-                            localStorage.setItem(
-                              "user",
-                              JSON.stringify(data.data.user),
-                            );
+                            localStorage.setItem('token', data.data.token)
+                            localStorage.setItem('user', JSON.stringify(data.data.user))
                             toast({
-                              title: "Sign in successful",
-                              description: "Welcome back!",
-                            });
-                            window.location.href = "/dashboard";
+                              title: 'Sign in successful',
+                              description: 'Welcome back!'
+                            })
+                            window.location.href = '/dashboard'
                           } else {
                             toast({
-                              title: "Sign in failed",
-                              description:
-                                data.message || "Google sign in failed",
-                              variant: "destructive",
-                            });
+                              title: 'Sign in failed',
+                              description: data.message || 'Google sign in failed',
+                              variant: 'destructive'
+                            })
                           }
                         } catch (error) {
-                          console.error("Google auth error:", error);
+                          console.error('Google auth error:', error)
                           toast({
-                            title: "Sign in failed",
-                            description: "An unexpected error occurred",
-                            variant: "destructive",
-                          });
+                            title: 'Sign in failed',
+                            description: 'An unexpected error occurred',
+                            variant: 'destructive'
+                          })
                         } finally {
-                          setIsLoading(false);
+                          setIsLoading(false)
                         }
                       }
                     }}
                     onError={() => {
                       toast({
-                        title: "Sign in failed",
-                        description: "Google sign in failed",
-                        variant: "destructive",
-                      });
+                        title: 'Sign in failed',
+                        description: 'Google sign in failed',
+                        variant: 'destructive'
+                      })
                     }}
                     useOneTap
                     auto_select
@@ -448,16 +396,12 @@ const Auth: React.FC = () => {
         </div>
 
         {/* Right Side - Image */}
-        <div className="hidden lg:block w-[621px]">
-          <img
-            src="/assets/images/SAVE.png"
-            alt="Large Logo"
-            className="w-full h-full object-cover"
-          />
+        <div className="hidden lg:flex fixed top-0 right-0 h-screen w-1/3 xl:w-[621px] image-container items-center justify-center bg-white">
+          <img src="/assets/images/SAVE.png" alt="Large Logo" className="w-full h-full object-cover" />
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default Auth;
+export default Auth

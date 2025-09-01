@@ -1,465 +1,474 @@
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { useToast } from '@/hooks/use-toast';
-import api from '@/lib/axios';
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
-  ChevronRight,
-  Plus,
-  Users,
-  DollarSign,
-  Mail,
-  Phone as PhoneIcon,
-  MapPin,
-  FileText,
-  Clock,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useToast } from '@/hooks/use-toast'
+import api from '@/lib/axios'
+import { cn } from '@/lib/utils'
+import {
   ArrowLeft,
-  ArrowRight
-} from 'lucide-react';
-import { useEffect, useState } from 'react';
+  ArrowRight,
+  Clock,
+  DollarSign,
+  FileText,
+  Mail,
+  MapPin,
+  Phone as PhoneIcon,
+  Users
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 interface ContractorProfile {
-  avatarUrl: any;
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  dateOfBirth?: string;
-  specializations: string[];
-  skillLevel: string;
-  yearsExperience: number;
-  hourlyRate: number;
-  homeBaseAddress: string;
-  serviceRadius: number;
-  serviceAreas: string[];
-  hasVehicle: boolean;
-  vehicleType: string;
-  ownsTools: boolean;
-  licenseNumber: string;
-  licenseState: string;
-  insuranceProvider?: string;
-  emergencyContactName?: string;
-  emergencyContactPhone?: string;
-  status: 'pending' | 'approved' | 'rejected' | 'suspended';
-  onboardingCompleted: boolean;
-  createdAt: string;
-  lastActive: string;
-  creatorName?: string;
-  creatorEmail?: string;
+  avatarUrl: any
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone: string
+  dateOfBirth?: string
+  specializations: string[]
+  skillLevel: string
+  yearsExperience: number
+  hourlyRate: number
+  homeBaseAddress: string
+  serviceRadius: number
+  serviceAreas: string[]
+  hasVehicle: boolean
+  vehicleType: string
+  ownsTools: boolean
+  licenseNumber: string
+  licenseState: string
+  insuranceProvider?: string
+  emergencyContactName?: string
+  emergencyContactPhone?: string
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'
+  onboardingCompleted: boolean
+  createdAt: string
+  lastActive: string
+  creatorName?: string
+  creatorEmail?: string
 }
 
-
 const Contractors = () => {
-  const { toast } = useToast();
-  const [contractors, setContractors] = useState<ContractorProfile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false);
-  const [onboardingStep, setOnboardingStep] = useState(1);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedContractor, setSelectedContractor] = useState<ContractorProfile | null>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [isEditOnboarding, setIsEditOnboarding] = useState(false);
-  const [isPendingOpen, setIsPendingOpen] = useState(false);
-  const [isPendingDetailsOpen, setIsPendingDetailsOpen] = useState(false);
+  const { toast } = useToast()
+  const [contractors, setContractors] = useState<ContractorProfile[]>([])
+  const [loading, setLoading] = useState(true)
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(false)
+  const [onboardingStep, setOnboardingStep] = useState(1)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedContractor, setSelectedContractor] = useState<ContractorProfile | null>(null)
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [isEditOnboarding, setIsEditOnboarding] = useState(false)
+  const [isPendingOpen, setIsPendingOpen] = useState(false)
+  const [isPendingDetailsOpen, setIsPendingDetailsOpen] = useState(false)
 
   const [newContractor, setNewContractor] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    dateOfBirth: "",
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    dateOfBirth: '',
     specializations: [],
-    skillLevel: "",
+    skillLevel: '',
     yearsExperience: 0,
     hourlyRate: 0,
-    homeBaseAddress: "",
+    homeBaseAddress: '',
     serviceRadius: 25,
     serviceAreas: [],
     hasVehicle: false,
-    vehicleType: "",
+    vehicleType: '',
     ownsTools: false,
-    licenseNumber: "",
-    licenseState: "",
-    insuranceProvider: "",
-    emergencyContactName: "",
-    emergencyContactPhone: ""
-  });
+    licenseNumber: '',
+    licenseState: '',
+    insuranceProvider: '',
+    emergencyContactName: '',
+    emergencyContactPhone: ''
+  })
 
   const loadContractors = async () => {
-    console.log('🔄 Loading contractors...');
-    setLoading(true);
+    console.log('🔄 Loading contractors...')
+    setLoading(true)
 
     try {
-      const response = await api.get('/contractors');
-      const data = response.data.data;
+      const response = await api.get('/contractors')
+      const data = response.data.data
 
-      console.log(`✅ Found ${data?.length || 0} contractors in database`);
-      const transformedData = (data || []).map((contractor: {
-        id: string;
-        first_name: string;
-        last_name: string;
-        email: string;
-        phone?: string | null;
-        date_of_birth?: string | null;
-        specializations?: string[];
-        skill_level?: string | null;
-        years_experience?: number | null;
-        hourly_rate?: number | null;
-        home_base_address?: string | null;
-        service_radius?: number | null;
-        service_areas?: string[];
-        has_vehicle?: boolean | null;
-        vehicle_type?: string | null;
-        owns_tools?: boolean | null;
-        license_number?: string | null;
-        license_state?: string | null;
-        insurance_provider?: string | null;
-        emergency_contact_name?: string | null;
-        emergency_contact_phone?: string | null;
-        status: 'pending' | 'approved' | 'rejected' | 'suspended';
-        created_at?: string;
-        updated_at?: string;
-        avatar_url?: string | null;
-        creator_name?: string | null;
-        creator_email?: string | null;
-      }) => ({
-        id: contractor.id,
-        firstName: contractor.first_name,
-        lastName: contractor.last_name,
-        email: contractor.email,
-        phone: contractor.phone || '',
-        dateOfBirth: contractor.date_of_birth?.split('T')[0] || '',
-        specializations: contractor.specializations || [],
-        skillLevel: contractor.skill_level || '',
-        yearsExperience: contractor.years_experience || 0,
-        hourlyRate: contractor.hourly_rate || 0,
-        homeBaseAddress: contractor.home_base_address || '',
-        serviceRadius: contractor.service_radius || 25,
-        serviceAreas: contractor.service_areas || [],
-        hasVehicle: contractor.has_vehicle || false,
-        vehicleType: contractor.vehicle_type || '',
-        ownsTools: contractor.owns_tools || false,
-        licenseNumber: contractor.license_number || '',
-        licenseState: contractor.license_state || '',
-        insuranceProvider: contractor.insurance_provider || '',
-        emergencyContactName: contractor.emergency_contact_name || '',
-        emergencyContactPhone: contractor.emergency_contact_phone || '',
-        status: contractor.status as 'pending' | 'approved' | 'rejected' | 'suspended',
-        onboardingCompleted: true,
-        createdAt: contractor.created_at?.split('T')[0] || '',
-        lastActive: contractor.updated_at?.split('T')[0] || '',
-        // pass through avatar for cards/details
-        avatarUrl: contractor.avatar_url || undefined,
-        creatorName: contractor.creator_name || 'Unknown',
-        creatorEmail: contractor.creator_email || null
-      }));
-      console.log('🔄 Transformed contractors:', transformedData);
-      setContractors(transformedData);
+      console.log(`✅ Found ${data?.length || 0} contractors in database`)
+      const transformedData = (data || []).map(
+        (contractor: {
+          id: string
+          first_name: string
+          last_name: string
+          email: string
+          phone?: string | null
+          date_of_birth?: string | null
+          specializations?: string[]
+          skill_level?: string | null
+          years_experience?: number | null
+          hourly_rate?: number | null
+          home_base_address?: string | null
+          service_radius?: number | null
+          service_areas?: string[]
+          has_vehicle?: boolean | null
+          vehicle_type?: string | null
+          owns_tools?: boolean | null
+          license_number?: string | null
+          license_state?: string | null
+          insurance_provider?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          status: 'pending' | 'approved' | 'rejected' | 'suspended'
+          created_at?: string
+          updated_at?: string
+          avatar_url?: string | null
+          creator_name?: string | null
+          creator_email?: string | null
+        }) => ({
+          id: contractor.id,
+          firstName: contractor.first_name,
+          lastName: contractor.last_name,
+          email: contractor.email,
+          phone: contractor.phone || '',
+          dateOfBirth: contractor.date_of_birth?.split('T')[0] || '',
+          specializations: contractor.specializations || [],
+          skillLevel: contractor.skill_level || '',
+          yearsExperience: contractor.years_experience || 0,
+          hourlyRate: contractor.hourly_rate || 0,
+          homeBaseAddress: contractor.home_base_address || '',
+          serviceRadius: contractor.service_radius || 25,
+          serviceAreas: contractor.service_areas || [],
+          hasVehicle: contractor.has_vehicle || false,
+          vehicleType: contractor.vehicle_type || '',
+          ownsTools: contractor.owns_tools || false,
+          licenseNumber: contractor.license_number || '',
+          licenseState: contractor.license_state || '',
+          insuranceProvider: contractor.insurance_provider || '',
+          emergencyContactName: contractor.emergency_contact_name || '',
+          emergencyContactPhone: contractor.emergency_contact_phone || '',
+          status: contractor.status as 'pending' | 'approved' | 'rejected' | 'suspended',
+          onboardingCompleted: true,
+          createdAt: contractor.created_at?.split('T')[0] || '',
+          lastActive: contractor.updated_at?.split('T')[0] || '',
+          // pass through avatar for cards/details
+          avatarUrl: contractor.avatar_url || undefined,
+          creatorName: contractor.creator_name || 'Unknown',
+          creatorEmail: contractor.creator_email || null
+        })
+      )
+      console.log('🔄 Transformed contractors:', transformedData)
+      setContractors(transformedData)
     } catch (error) {
-      console.error('💥 Exception in loadContractors:', error);
-      setContractors([]);
+      console.error('💥 Exception in loadContractors:', error)
+      setContractors([])
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   useEffect(() => {
-    loadContractors();
-  }, []);
+    loadContractors()
+  }, [])
 
-  const approvedContractors = contractors.filter((c) => c.status === 'approved');
-  const pendingContractors = contractors.filter((c) => c.status === 'pending');
-  const rejectedContractors = contractors.filter((c) => c.status === 'rejected');
-  const displayedContractors = contractors.filter((c) => c.status === 'approved' || c.status === 'rejected');
+  const approvedContractors = contractors.filter((c) => c.status === 'approved')
+  const pendingContractors = contractors.filter((c) => c.status === 'pending')
+  const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
+  const displayedContractors = contractors.filter((c) => ['approved', 'rejected', 'pending'].includes(c.status))
 
   const nextStep = () => {
     if (onboardingStep < 4) {
-      setOnboardingStep(onboardingStep + 1);
+      setOnboardingStep(onboardingStep + 1)
     }
-  };
+  }
 
   const prevStep = () => {
     if (onboardingStep > 1) {
-      setOnboardingStep(onboardingStep - 1);
+      setOnboardingStep(onboardingStep - 1)
     }
-  };
-
-
+  }
 
   const handleRejectContractor = async (contractorId: string) => {
     try {
-      await api.patch(`/contractors/${contractorId}/reject`);
+      await api.patch(`/contractors/${contractorId}/reject`)
 
       // Update local state
-      setContractors(contractors.map(c =>
-        c.id === contractorId ? { ...c, status: 'rejected' } : c
-      ));
+      setContractors(contractors.map((c) => (c.id === contractorId ? { ...c, status: 'rejected' } : c)))
 
       toast({
-        title: "Success",
-        description: "Contractor rejected",
-        variant: "default"
-      });
+        title: 'Success',
+        description: 'Contractor rejected',
+        variant: 'default'
+      })
     } catch (error: unknown) {
-      console.error('Error rejecting contractor:', error);
-      const err = error as { response?: { data?: { message?: string } } };
-      const errorMessage = err.response?.data?.message || 'Failed to reject contractor';
+      console.error('Error rejecting contractor:', error)
+      const err = error as { response?: { data?: { message?: string } } }
+      const errorMessage = err.response?.data?.message || 'Failed to reject contractor'
       toast({
-        title: "Error",
+        title: 'Error',
         description: errorMessage,
-        variant: "destructive"
-      });
+        variant: 'destructive'
+      })
     }
-  };
+  }
 
   const handleDeleteContractor = async (contractorId: string) => {
     if (!confirm('Are you sure you want to permanently delete this contractor? This action cannot be undone.')) {
-      return;
+      return
     }
 
     try {
-      const response = await api.delete(`/contractors/${contractorId}`);
+      const response = await api.delete(`/contractors/${contractorId}`)
 
       // Update local state
-      setContractors(contractors.filter(c => c.id !== contractorId));
+      setContractors(contractors.filter((c) => c.id !== contractorId))
 
       toast({
-        title: "Success",
-        description: "Contractor deleted successfully",
-        variant: "default"
-      });
+        title: 'Success',
+        description: 'Contractor deleted successfully',
+        variant: 'default'
+      })
 
       // Close details modal if this contractor was selected
       if (selectedContractor?.id === contractorId) {
-        setIsDetailsOpen(false);
-        setSelectedContractor(null);
+        setIsDetailsOpen(false)
+        setSelectedContractor(null)
       }
     } catch (error: unknown) {
-      console.error('Error deleting contractor:', error);
-      const err = error as { response?: { data?: { message?: string } } };
-      const errorMessage = err.response?.data?.message || 'Failed to delete contractor';
+      console.error('Error deleting contractor:', error)
+      const err = error as { response?: { data?: { message?: string } } }
+      const errorMessage = err.response?.data?.message || 'Failed to delete contractor'
       toast({
-        title: "Error",
+        title: 'Error',
         description: errorMessage,
-        variant: "destructive"
-      });
+        variant: 'destructive'
+      })
     }
-  };
+  }
 
   const openContractorDetails = (contractor: ContractorProfile) => {
-    setSelectedContractor(contractor);
-    setIsDetailsOpen(true);
-  };
+    setSelectedContractor(contractor)
+    setIsDetailsOpen(true)
+  }
 
   const handleCompleteOnboarding = async () => {
-    console.log('🚀 Submit button clicked!');
+    console.log('🚀 Submit button clicked!')
 
     if (isSubmitting) {
-      console.log('Already submitting, ignoring click');
-      return;
+      console.log('Already submitting, ignoring click')
+      return
     }
 
-    setIsSubmitting(true);
-    setFieldErrors({});
-    console.log('🔄 Setting isSubmitting to true');
+    setIsSubmitting(true)
+    setFieldErrors({})
+    console.log('🔄 Setting isSubmitting to true')
 
     try {
       // Validate required fields (show one-by-one, stop at the first missing)
-      console.log('🔍 Validating fields...');
+      console.log('🔍 Validating fields...')
       if (!newContractor.firstName) {
-        setFieldErrors({ firstName: 'First name is required' });
-        toast({ title: 'First name is required', variant: 'destructive' });
-        setIsSubmitting(false);
-        return;
+        setFieldErrors({ firstName: 'First name is required' })
+        toast({ title: 'First name is required', variant: 'destructive' })
+        setIsSubmitting(false)
+        return
       }
       if (!newContractor.lastName) {
-        setFieldErrors({ lastName: 'Last name is required' });
-        toast({ title: 'Last name is required', variant: 'destructive' });
-        setIsSubmitting(false);
-        return;
+        setFieldErrors({ lastName: 'Last name is required' })
+        toast({ title: 'Last name is required', variant: 'destructive' })
+        setIsSubmitting(false)
+        return
       }
       if (!newContractor.email) {
-        setFieldErrors({ email: 'Email is required' });
-        toast({ title: 'Email is required', variant: 'destructive' });
-        setIsSubmitting(false);
-        return;
+        setFieldErrors({ email: 'Email is required' })
+        toast({ title: 'Email is required', variant: 'destructive' })
+        setIsSubmitting(false)
+        return
       }
       // Frontend duplicate email guard
-      const normalizedNewEmail = newContractor.email.trim().toLowerCase();
-      const isDuplicate = contractors.some(c => (c.email || '').trim().toLowerCase() === normalizedNewEmail);
+      const normalizedNewEmail = newContractor.email.trim().toLowerCase()
+      const isDuplicate = contractors.some((c) => (c.email || '').trim().toLowerCase() === normalizedNewEmail)
       if (isDuplicate) {
-        setFieldErrors({ email: 'A contractor with this email already exists' });
-        toast({ title: 'Duplicate email', description: 'A contractor with this email already exists', variant: 'destructive' });
-        setIsSubmitting(false);
-        return;
+        setFieldErrors({ email: 'A contractor with this email already exists' })
+        toast({
+          title: 'Duplicate email',
+          description: 'A contractor with this email already exists',
+          variant: 'destructive'
+        })
+        setIsSubmitting(false)
+        return
       }
       if (!newContractor.homeBaseAddress.trim()) {
-        setFieldErrors({ homeBaseAddress: 'Home base address is required' });
-        toast({ title: 'Home base address is required', variant: 'destructive' });
-        setIsSubmitting(false);
-        return;
+        setFieldErrors({ homeBaseAddress: 'Home base address is required' })
+        toast({ title: 'Home base address is required', variant: 'destructive' })
+        setIsSubmitting(false)
+        return
       }
-      console.log('✅ Validation passed');
+      console.log('✅ Validation passed')
 
       // Prepare contractor data (send nulls for empty optional fields)
       const contractorData = {
-        firstName: newContractor.firstName,           // camelCase
-        lastName: newContractor.lastName,             // camelCase
+        firstName: newContractor.firstName, // camelCase
+        lastName: newContractor.lastName, // camelCase
         email: newContractor.email,
         phone: newContractor.phone || null,
-        dateOfBirth: newContractor.dateOfBirth || null,   // camelCase
+        dateOfBirth: newContractor.dateOfBirth || null, // camelCase
         specializations: newContractor.specializations,
-        skillLevel: newContractor.skillLevel || null,     // camelCase
-        yearsExperience: newContractor.yearsExperience || null,  // camelCase
-        hourlyRate: newContractor.hourlyRate || null,     // camelCase
-        homeBaseAddress: newContractor.homeBaseAddress,   // camelCase
-        serviceRadius: newContractor.serviceRadius || null,  // camelCase
-        serviceAreas: newContractor.serviceAreas || [],   // camelCase
-        hasVehicle: newContractor.hasVehicle || false,    // camelCase
-        vehicleType: newContractor.vehicleType || null,   // camelCase
-        ownsTools: newContractor.ownsTools || false,      // camelCase
+        skillLevel: newContractor.skillLevel || null, // camelCase
+        yearsExperience: newContractor.yearsExperience || null, // camelCase
+        hourlyRate: newContractor.hourlyRate || null, // camelCase
+        homeBaseAddress: newContractor.homeBaseAddress, // camelCase
+        serviceRadius: newContractor.serviceRadius || null, // camelCase
+        serviceAreas: newContractor.serviceAreas || [], // camelCase
+        hasVehicle: newContractor.hasVehicle || false, // camelCase
+        vehicleType: newContractor.vehicleType || null, // camelCase
+        ownsTools: newContractor.ownsTools || false, // camelCase
         licenseNumber: newContractor.licenseNumber?.trim() ? newContractor.licenseNumber : null,
         licenseState: newContractor.licenseState?.trim() ? newContractor.licenseState : null,
-        insuranceProvider: newContractor.insuranceProvider || null,  // camelCase
-        emergencyContactName: newContractor.emergencyContactName || null,      // camelCase
-        emergencyContactPhone: newContractor.emergencyContactPhone || null,    // camelCase
+        insuranceProvider: newContractor.insuranceProvider || null, // camelCase
+        emergencyContactName: newContractor.emergencyContactName || null, // camelCase
+        emergencyContactPhone: newContractor.emergencyContactPhone || null, // camelCase
         status: 'pending'
       }
-      console.log('💾 Inserting contractor data:', contractorData);
+      console.log('💾 Inserting contractor data:', contractorData)
 
       // Insert into database
-      const response = await api.post('/contractors', contractorData);
-      const data = response.data.data;
+      const response = await api.post('/contractors', contractorData)
+      const data = response.data.data
 
-      console.log('✅ Contractor inserted successfully:', data);
+      console.log('✅ Contractor inserted successfully:', data)
 
       // Success! Don't wait for email
-      console.log('🎉 Onboarding completed successfully');
+      console.log('🎉 Onboarding completed successfully')
       toast({
-        title: "Success!",
-        description: "Contractor onboarded successfully!",
-        variant: "default"
-      });
+        title: 'Success!',
+        description: 'Contractor onboarded successfully!',
+        variant: 'default'
+      })
 
       // Reset form and close modal
-      setIsOnboardingOpen(false);
-      setOnboardingStep(1);
+      setIsOnboardingOpen(false)
+      setOnboardingStep(1)
       setNewContractor({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        dateOfBirth: "",
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        dateOfBirth: '',
         specializations: [],
-        skillLevel: "",
+        skillLevel: '',
         yearsExperience: 0,
         hourlyRate: 0,
-        homeBaseAddress: "",
+        homeBaseAddress: '',
         serviceRadius: 25,
         serviceAreas: [],
         hasVehicle: false,
-        vehicleType: "",
+        vehicleType: '',
         ownsTools: false,
-        licenseNumber: "",
-        licenseState: "",
-        insuranceProvider: "",
-        emergencyContactName: "",
-        emergencyContactPhone: ""
-      });
+        licenseNumber: '',
+        licenseState: '',
+        insuranceProvider: '',
+        emergencyContactName: '',
+        emergencyContactPhone: ''
+      })
 
       // Reload contractors list
-      await loadContractors();
-
+      await loadContractors()
     } catch (error: unknown) {
-      console.error('💥 Unexpected error:', error);
-      const err = error as { response?: { data?: { data?: { details?: string[] }, message?: string } } };
-      const details: string[] | undefined = err?.response?.data?.data?.details;
+      console.error('💥 Unexpected error:', error)
+      const err = error as { response?: { data?: { data?: { details?: string[] }; message?: string } } }
+      const details: string[] | undefined = err?.response?.data?.data?.details
       if (details && details.length) {
-        const parsed: Record<string, string> = {};
+        const parsed: Record<string, string> = {}
         details.forEach((msg) => {
-          const m = msg.match(/"([^"]+)"/);
-          const key = m && m[1] ? m[1] : 'form';
-          parsed[key] = msg;
-        });
-        setFieldErrors(parsed);
+          const m = msg.match(/"([^"]+)"/)
+          const key = m && m[1] ? m[1] : 'form'
+          parsed[key] = msg
+        })
+        setFieldErrors(parsed)
         toast({
           title: 'Please fix the highlighted fields',
           description: details[0],
-          variant: 'destructive',
-        });
+          variant: 'destructive'
+        })
       } else {
-        const baseMessage: string = err?.response?.data?.message || (error as { message?: string }).message || 'Something went wrong';
+        const baseMessage: string =
+          err?.response?.data?.message || (error as { message?: string }).message || 'Something went wrong'
         toast({
           title: 'Error',
           description: baseMessage,
-          variant: 'destructive',
-        });
+          variant: 'destructive'
+        })
       }
     } finally {
-      console.log('🏁 Setting isSubmitting to false');
-      setIsSubmitting(false);
+      console.log('🏁 Setting isSubmitting to false')
+      setIsSubmitting(false)
     }
-  };
+  }
 
   return (
     <div className="min-h-screen bg-gradient-secondary/20">
       <div>
-        <div className="mx-auto py-8">
+        <div className="mx-auto">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
             <div className="flex-1 min-w-0">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">Contractor Management</h1>
-              <p className="mt-2 text-lg text-muted-foreground">
+              <h1 className="text-[30px] font-bold tracking-tight text-[#000000]">Contractor Management</h1>
+              <p className=" text-[14px] font-regular text-[#6B7280]">
                 Manage your contractor network, review applications, and track performance
               </p>
             </div>
 
             <div className="mt-4 md:mt-0 flex space-x-3">
-              <Dialog open={isOnboardingOpen} onOpenChange={(open) => {
-                setIsOnboardingOpen(open);
-                if (!open) {
-                  setOnboardingStep(1);
-                  setFieldErrors({});
-                  setIsSubmitting(false);
-                  setNewContractor({
-                    firstName: "",
-                    lastName: "",
-                    email: "",
-                    phone: "",
-                    dateOfBirth: "",
-                    specializations: [],
-                    skillLevel: "",
-                    yearsExperience: 0,
-                    hourlyRate: 0,
-                    homeBaseAddress: "",
-                    serviceRadius: 25,
-                    serviceAreas: [],
-                    hasVehicle: false,
-                    vehicleType: "",
-                    ownsTools: false,
-                    licenseNumber: "",
-                    licenseState: "",
-                    insuranceProvider: "",
-                    emergencyContactName: "",
-                    emergencyContactPhone: ""
-                  });
-                } else {
-                  // Opening fresh: ensure step and errors reset too
-                  setOnboardingStep(1);
-                  setFieldErrors({});
-                }
-              }}>
+              <Dialog
+                open={isOnboardingOpen}
+                onOpenChange={(open) => {
+                  setIsOnboardingOpen(open)
+                  if (!open) {
+                    setOnboardingStep(1)
+                    setFieldErrors({})
+                    setIsSubmitting(false)
+                    setNewContractor({
+                      firstName: '',
+                      lastName: '',
+                      email: '',
+                      phone: '',
+                      dateOfBirth: '',
+                      specializations: [],
+                      skillLevel: '',
+                      yearsExperience: 0,
+                      hourlyRate: 0,
+                      homeBaseAddress: '',
+                      serviceRadius: 25,
+                      serviceAreas: [],
+                      hasVehicle: false,
+                      vehicleType: '',
+                      ownsTools: false,
+                      licenseNumber: '',
+                      licenseState: '',
+                      insuranceProvider: '',
+                      emergencyContactName: '',
+                      emergencyContactPhone: ''
+                    })
+                  } else {
+                    // Opening fresh: ensure step and errors reset too
+                    setOnboardingStep(1)
+                    setFieldErrors({})
+                  }
+                }}
+              >
                 <DialogTrigger asChild>
-                  <Button className="bg-primary hover:bg-primary/90">
-                    <Plus className="h-4 w-4" />
-                    Add Contractor
+                  <Button className="bg-[#0051FE] pt-[11.5px] pb-[12.5px] pr-[15px] pl-[14px] text-sm font-bold text-white w-[137px] h-[41px] rounded-[8px]">
+                    + Add Contractor
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -472,7 +481,9 @@ const Contractors = () => {
                       <h3 className="text-lg font-semibold">Personal Information</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="firstName">First Name <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="firstName">
+                            First Name <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="firstName"
                             value={newContractor.firstName}
@@ -484,7 +495,9 @@ const Contractors = () => {
                           )}
                         </div>
                         <div>
-                          <Label htmlFor="lastName">Last Name <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="lastName">
+                            Last Name <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="lastName"
                             value={newContractor.lastName}
@@ -496,7 +509,9 @@ const Contractors = () => {
                           )}
                         </div>
                         <div>
-                          <Label htmlFor="email">Email <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="email">
+                            Email <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="email"
                             type="email"
@@ -504,24 +519,24 @@ const Contractors = () => {
                             onChange={(e) => setNewContractor({ ...newContractor, email: e.target.value })}
                             placeholder="contractor@email.com"
                           />
-                          {fieldErrors.email && (
-                            <p className="text-sm text-destructive mt-1">{fieldErrors.email}</p>
-                          )}
+                          {fieldErrors.email && <p className="text-sm text-destructive mt-1">{fieldErrors.email}</p>}
                         </div>
                         <div>
-                          <Label htmlFor="phone">Phone Number <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="phone">
+                            Phone Number <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="phone"
                             value={newContractor.phone}
                             onChange={(e) => setNewContractor({ ...newContractor, phone: e.target.value })}
                             placeholder="(555) 123-4567"
                           />
-                          {fieldErrors.phone && (
-                            <p className="text-sm text-destructive mt-1">{fieldErrors.phone}</p>
-                          )}
+                          {fieldErrors.phone && <p className="text-sm text-destructive mt-1">{fieldErrors.phone}</p>}
                         </div>
                         <div>
-                          <Label htmlFor="dateOfBirth">Date of Birth <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="dateOfBirth">
+                            Date of Birth <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="dateOfBirth"
                             type="date"
@@ -533,7 +548,9 @@ const Contractors = () => {
                           )}
                         </div>
                         <div>
-                          <Label htmlFor="homeBaseAddress">Home Base Address <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="homeBaseAddress">
+                            Home Base Address <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="homeBaseAddress"
                             value={newContractor.homeBaseAddress}
@@ -582,7 +599,9 @@ const Contractors = () => {
                         </div>
 
                         <div>
-                          <Label htmlFor="skillLevel">Skill Level <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="skillLevel">
+                            Skill Level <span className="text-destructive">*</span>
+                          </Label>
                           <Select
                             value={newContractor.skillLevel}
                             onValueChange={(value) => setNewContractor({ ...newContractor, skillLevel: value })}
@@ -600,24 +619,32 @@ const Contractors = () => {
                         </div>
 
                         <div>
-                          <Label htmlFor="yearsExperience">Years of Experience <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="yearsExperience">
+                            Years of Experience <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="yearsExperience"
                             type="number"
                             value={newContractor.yearsExperience}
-                            onChange={(e) => setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value) || 0 })}
+                            onChange={(e) =>
+                              setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value) || 0 })
+                            }
                             placeholder="0"
                             min="0"
                           />
                         </div>
 
                         <div>
-                          <Label htmlFor="hourlyRate">Hourly Rate ($) <span className="text-destructive">*</span></Label>
+                          <Label htmlFor="hourlyRate">
+                            Hourly Rate ($) <span className="text-destructive">*</span>
+                          </Label>
                           <Input
                             id="hourlyRate"
                             type="number"
                             value={newContractor.hourlyRate}
-                            onChange={(e) => setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value) || 0 })}
+                            onChange={(e) =>
+                              setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value) || 0 })
+                            }
                             placeholder="0"
                             min="0"
                           />
@@ -648,7 +675,9 @@ const Contractors = () => {
                               min="5"
                               max="100"
                               value={newContractor.serviceRadius}
-                              onChange={(e) => setNewContractor({ ...newContractor, serviceRadius: parseInt(e.target.value) })}
+                              onChange={(e) =>
+                                setNewContractor({ ...newContractor, serviceRadius: parseInt(e.target.value) })
+                              }
                               className="w-full"
                             />
                             <div className="text-center text-sm text-muted-foreground">
@@ -662,7 +691,9 @@ const Contractors = () => {
                             <Checkbox
                               id="hasVehicle"
                               checked={newContractor.hasVehicle}
-                              onCheckedChange={(checked) => setNewContractor({ ...newContractor, hasVehicle: checked === true })}
+                              onCheckedChange={(checked) =>
+                                setNewContractor({ ...newContractor, hasVehicle: checked === true })
+                              }
                             />
                             <Label htmlFor="hasVehicle">I have a reliable vehicle</Label>
                           </div>
@@ -671,7 +702,9 @@ const Contractors = () => {
                             <Checkbox
                               id="ownsTools"
                               checked={newContractor.ownsTools}
-                              onCheckedChange={(checked) => setNewContractor({ ...newContractor, ownsTools: checked === true })}
+                              onCheckedChange={(checked) =>
+                                setNewContractor({ ...newContractor, ownsTools: checked === true })
+                              }
                             />
                             <Label htmlFor="ownsTools">I own my tools/equipment</Label>
                           </div>
@@ -747,7 +780,9 @@ const Contractors = () => {
                           <Input
                             id="emergencyContactName"
                             value={newContractor.emergencyContactName}
-                            onChange={(e) => setNewContractor({ ...newContractor, emergencyContactName: e.target.value })}
+                            onChange={(e) =>
+                              setNewContractor({ ...newContractor, emergencyContactName: e.target.value })
+                            }
                             placeholder="Enter contact name (if available)"
                           />
                         </div>
@@ -756,17 +791,16 @@ const Contractors = () => {
                           <Input
                             id="emergencyContactPhone"
                             value={newContractor.emergencyContactPhone}
-                            onChange={(e) => setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })}
+                            onChange={(e) =>
+                              setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })
+                            }
                             placeholder="(555) 123-4567 (if available)"
                           />
                         </div>
                       </div>
 
                       <div className="flex justify-between">
-                        <Button
-                          onClick={prevStep}
-                          variant="outline"
-                        >
+                        <Button onClick={prevStep} variant="outline">
                           Previous
                         </Button>
                         <div className="space-y-2">
@@ -790,83 +824,87 @@ const Contractors = () => {
       </div>
 
       <div className="mx-auto py-4">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
-          <Card className='border-0'>
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-[13px] mb-8">
+          <Card className="h-[150px] w-full bg-[#ffffff] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-              <CardTitle className="text-sm font-bold">Total Contractors</CardTitle>
+              <CardTitle className="text-[14px] text-[#000000] font-semibold">Total Contractors</CardTitle>
             </CardHeader>
-            <CardContent className='flex gap-4 item-center'>
-              <img src='../assets/images/total.svg' />
+            <CardContent className="flex gap-4 item-center">
+              <img src="../assets/images/total.svg" className="w-[36px] h-[36px]" />
               <div>
-                <div className="text-2xl font-bold">{contractors.length}</div>
-                <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  <span>Pending: <span className="font-semibold text-foreground">{pendingContractors.length}</span></span>
-                  <span>Approved: <span className="font-semibold text-foreground">{approvedContractors.length}</span></span>
-                  <span>Rejected: <span className="font-semibold text-foreground">{rejectedContractors.length}</span></span>
+                <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                  {contractors.length}
                 </div>
+                <p className="text-[12px] text-[#6B7280] font-medium">Active Network</p>
               </div>
             </CardContent>
           </Card>
-          <Card className='border-0'>
+          <Card className="border-none h-[150px] w-full bg-[#ffffff]">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-              <div className='flex flex-row items-center w-full justify-between'>
-                <CardTitle className="text-sm font-bold">Pending Approval</CardTitle>
+              <div className="flex flex-row items-center w-full justify-between">
+                <CardTitle className="text-[14px] text-[#000000] font-semibold">Pending Approval</CardTitle>
                 <button
                   type="button"
                   onClick={() => setIsPendingOpen(true)}
-                  className='text-sm font-bold text-blue-700 hover:underline'
+                  className="text-[14px] font-bold text-[#0051FE] hover:underline"
                 >
                   View Now
                 </button>
               </div>
-              <ChevronRight className="h-4 w-4 text-blue-700" />
+              <img src="../assets/images/Expand_down.svg" className="w-[18px] h-[18px]" />
             </CardHeader>
-            <CardContent className='flex gap-4 item-center'>
-              <img src='../assets/images/pending.svg' />
+            <CardContent className="flex gap-4 item-center">
+              <img src="../assets/images/pending.svg" className="w-[36px] h-[36px]" />
               <div>
-                <div className="text-2xl font-bold">{pendingContractors.length}</div>
-                <p className="text-xs text-muted-foreground">Needs review</p>
+                <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                  {pendingContractors.length}
+                </div>
+                <p className="text-[12px] text-[#6B7280] font-medium">Needs review</p>
               </div>
             </CardContent>
           </Card>
 
-          <Card className='border-0'>
+          <Card className="border-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
               <CardTitle className="text-sm font-bold">Average Rating</CardTitle>
             </CardHeader>
-            <CardContent className='flex gap-4 item-center'>
-              <img src='../assets/images/average.svg' />
+            <CardContent className="flex gap-4 item-center">
+              <img src="../assets/images/average.svg" className="w-[36px] h-[36px]" />
               <div>
-                <div className="text-2xl font-bold">
-                  <div className="text-2xl font-bold">4.8</div>
+                <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                  <div className="text-2xl font-bold">4.9/5.0</div>
                 </div>
-                <p className="text-xs text-muted-foreground">Across all contractors</p>
+                <p className="text-[12px] text-[#6B7280] font-medium">Across all contractors</p>
               </div>
             </CardContent>
-
           </Card>
 
-          <Card className='border-0'>
+          <Card className="border-0">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
               <CardTitle className="text-sm font-bold">Monthly Growth</CardTitle>
             </CardHeader>
 
-            <CardContent className='flex gap-4 item-center'>
-              <img src='../assets/images/growth.svg' />
+            <CardContent className="flex gap-4 item-center">
+              <img src="../assets/images/growth.svg" className="w-[36px] h-[36px]" />
               <div>
-                <div className="text-2xl font-bold">
-                  <div className="text-2xl font-bold">+12%</div>
+                <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                  <div className="text-2xl font-bold">+43%</div>
                 </div>
-                <p className="text-xs text-muted-foreground">New contractors</p>
+                <p className="text-[12px] text-[#6B7280] font-medium">New contractors</p>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        <Card className='border-0'>
-          <CardHeader className='pb-2'>
-            <CardTitle className='text-xl font-bold'>Contractor Directory</CardTitle>
-            <CardDescription>View and manage all contractors in your network</CardDescription>
+        <Card className="border-0">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-[24px] text-[#000000] font-semibold flex items-center gap-2">
+              <img src="../assets/images/Work.svg" className="w-[18px] h-[18px]" />
+              <span>Contractor Directory</span>
+            </CardTitle>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
+              View and manage all contractors in your network
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -876,34 +914,67 @@ const Contractors = () => {
                 <Users className="mx-auto h-12 w-12 text-muted-foreground" />
                 <h3 className="mt-2 text-sm font-semibold text-foreground">No contractors available</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {contractors.length === 0 
-                    ? "Get started by adding your first contractor."
-                    : "No contractors match your current access level or filters."
-                  }
+                  {contractors.length === 0
+                    ? 'Get started by adding your first contractor.'
+                    : 'No contractors match your current access level or filters.'}
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[13px]">
                 {displayedContractors.map((contractor) => (
-                  <div key={contractor.id} className="border rounded-xl p-5 shadow-sm">
+                  <div
+                    key={contractor.id}
+                    className="border-[#D1D5DB] bg-[#F6F7F9] h-[212.38px] rounded-[7.62px] border-[0.95px] p-4"
+                  >
                     <div className="flex items-center gap-2 flex-wrap mb-3">
-                      <Badge variant={contractor.status === 'approved' ? 'default' : 'destructive'}>
-                        {contractor.status === 'approved' ? 'Approved' : 'Rejected'}
+                      <Badge
+                        variant={
+                          contractor.status === 'approved'
+                            ? 'default'
+                            : contractor.status === 'pending'
+                              ? 'secondary'
+                              : 'destructive'
+                        }
+                        className={cn(
+                          'contractor-badge',
+                          contractor.status === 'approved' && 'bg-[#D0EEDB] text-[#0B9E59] hover:bg-[#D0EEDB]',
+                          contractor.status === 'pending' && 'bg-yellow-200 text-yellow-800 hover:bg-yellow-300',
+                          contractor.status === 'rejected' && 'bg-red-200 text-red-800 hover:bg-red-300',
+                          'capitalize font-medium'
+                        )}
+                      >
+                        {contractor.status === 'pending'
+                          ? 'Pending Approval'
+                          : contractor.status === 'approved'
+                            ? 'Active'
+                            : 'Rejected'}
                       </Badge>
                       {contractor.specializations.map((s, i) => (
-                        <Badge key={i} variant="outline">{s}</Badge>
+                        <Badge
+                          key={i}
+                          variant="outline"
+                          className="contractor-skill-badge bg-[#E0EAFE] text-[#0051FE] font-medium text-xs hover:bg-[#D0DAF0] hover:text-[#0041D0] transition-colors"
+                        >
+                          {s}
+                        </Badge>
                       ))}
                     </div>
                     <div className="flex items-center gap-3 mb-2">
                       {contractor.avatarUrl ? (
-                        <img src={contractor.avatarUrl} alt="avatar" className="h-9 w-9 rounded-full object-cover" />
+                        <img
+                          src={contractor.avatarUrl}
+                          alt="avatar"
+                          className="h-[19.05px] w-[19.05px] rounded-full object-cover"
+                        />
                       ) : (
                         <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                           {/* {contractor.firstName.charAt(0)}{contractor.lastName.charAt(0)} */}
                         </div>
                       )}
                       <div>
-                        <div className="font-semibold">{contractor.firstName} {contractor.lastName}</div>
+                        <div className="font-semibold text-[16px] text-[#000000]">
+                          {contractor.firstName} {contractor.lastName}
+                        </div>
                         <div className="text-xs text-muted-foreground">{contractor.email}</div>
                       </div>
                     </div>
@@ -914,11 +985,27 @@ const Contractors = () => {
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
                       <Users className="h-4 w-4" />
-                      <span>Added by: <span className="font-medium text-foreground">{contractor.creatorName}</span></span>
+                      <span>
+                        Added by: <span className="font-medium text-foreground">{contractor.creatorName}</span>
+                      </span>
                     </div>
                     <div className="flex gap-3">
-                      <Button variant="outline" size="sm" onClick={() => openContractorDetails(contractor)}>View Details</Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDeleteContractor(contractor.id)}>Delete</Button>
+                      <Button
+                        variant="outline"
+                        className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
+                        size="sm"
+                        onClick={() => openContractorDetails(contractor)}
+                      >
+                        View Details
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        className="w-[90px] h-[37px] rounded-[8px] bg-[#DA2323] text-[#FFFFFF] font-bold text-[14px] p-[16px] gap-[8px] "
+                        size="sm"
+                        onClick={() => handleDeleteContractor(contractor.id)}
+                      >
+                        Delete
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -929,17 +1016,20 @@ const Contractors = () => {
       </div>
 
       {/* Contractor Details Modal */}
-      <Dialog open={isDetailsOpen} onOpenChange={(open) => {
-        if (open) return setIsDetailsOpen(true);
-        // If closing while in edit mode, just exit edit and keep details open
-        if (isEditOnboarding) {
-          setIsEditOnboarding(false);
-          setIsDetailsOpen(true);
-        } else {
-          setIsDetailsOpen(false);
-          setSelectedContractor(null);
-        }
-      }}>
+      <Dialog
+        open={isDetailsOpen}
+        onOpenChange={(open) => {
+          if (open) return setIsDetailsOpen(true)
+          // If closing while in edit mode, just exit edit and keep details open
+          if (isEditOnboarding) {
+            setIsEditOnboarding(false)
+            setIsDetailsOpen(true)
+          } else {
+            setIsDetailsOpen(false)
+            setSelectedContractor(null)
+          }
+        }}
+      >
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           {selectedContractor && !isEditOnboarding && (
             <div className="space-y-6">
@@ -948,98 +1038,120 @@ const Contractors = () => {
                   {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
                 </div>
                 <div className="flex-1 ml-3">
-                  <div className="font-semibold text-lg">{selectedContractor.firstName} {selectedContractor.lastName}</div>
+                  <div className="font-semibold text-lg">
+                    {selectedContractor.firstName} {selectedContractor.lastName}
+                  </div>
                   <div className="text-xs text-muted-foreground">Contractor Profile</div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => {
-                  setIsEditOnboarding(true); setOnboardingStep(1); setNewContractor({
-                    firstName: selectedContractor.firstName,
-                    lastName: selectedContractor.lastName,
-                    email: selectedContractor.email,
-                    phone: selectedContractor.phone || '',
-                    dateOfBirth: selectedContractor.dateOfBirth || '',
-                    specializations: selectedContractor.specializations || [],
-                    skillLevel: selectedContractor.skillLevel || '',
-                    yearsExperience: selectedContractor.yearsExperience || 0,
-                    hourlyRate: selectedContractor.hourlyRate || 0,
-                    homeBaseAddress: selectedContractor.homeBaseAddress || '',
-                    serviceRadius: selectedContractor.serviceRadius || 25,
-                    serviceAreas: selectedContractor.serviceAreas || [],
-                    hasVehicle: !!selectedContractor.hasVehicle,
-                    vehicleType: selectedContractor.vehicleType || '',
-                    ownsTools: !!selectedContractor.ownsTools,
-                    licenseNumber: selectedContractor.licenseNumber || '',
-                    licenseState: selectedContractor.licenseState || '',
-                    insuranceProvider: selectedContractor.insuranceProvider || '',
-                    emergencyContactName: selectedContractor.emergencyContactName || '',
-                    emergencyContactPhone: selectedContractor.emergencyContactPhone || ''
-                  });
-                }}>Edit Profile</Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setIsEditOnboarding(true)
+                    setOnboardingStep(1)
+                    setNewContractor({
+                      firstName: selectedContractor.firstName,
+                      lastName: selectedContractor.lastName,
+                      email: selectedContractor.email,
+                      phone: selectedContractor.phone || '',
+                      dateOfBirth: selectedContractor.dateOfBirth || '',
+                      specializations: selectedContractor.specializations || [],
+                      skillLevel: selectedContractor.skillLevel || '',
+                      yearsExperience: selectedContractor.yearsExperience || 0,
+                      hourlyRate: selectedContractor.hourlyRate || 0,
+                      homeBaseAddress: selectedContractor.homeBaseAddress || '',
+                      serviceRadius: selectedContractor.serviceRadius || 25,
+                      serviceAreas: selectedContractor.serviceAreas || [],
+                      hasVehicle: !!selectedContractor.hasVehicle,
+                      vehicleType: selectedContractor.vehicleType || '',
+                      ownsTools: !!selectedContractor.ownsTools,
+                      licenseNumber: selectedContractor.licenseNumber || '',
+                      licenseState: selectedContractor.licenseState || '',
+                      insuranceProvider: selectedContractor.insuranceProvider || '',
+                      emergencyContactName: selectedContractor.emergencyContactName || '',
+                      emergencyContactPhone: selectedContractor.emergencyContactPhone || ''
+                    })
+                  }}
+                >
+                  Edit Profile
+                </Button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Email</div>
-                  <div className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedContractor.email}</div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4" /> {selectedContractor.email}
+                  </div>
                 </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Phone Number</div>
-                  <div className="flex items-center gap-2"><PhoneIcon className="h-4 w-4" /> {selectedContractor.phone || 'Not provided'}</div>
+                  <div className="flex items-center gap-2">
+                    <PhoneIcon className="h-4 w-4" /> {selectedContractor.phone || 'Not provided'}
+                  </div>
                 </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Address</div>
-                  <div className="flex items-center gap-2"><MapPin className="h-4 w-4" /> {selectedContractor.homeBaseAddress || 'Not provided'}</div>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4" /> {selectedContractor.homeBaseAddress || 'Not provided'}
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Added By</div>
-                  <div className="flex items-center gap-2"><Users className="h-4 w-4" /> {selectedContractor.creatorName}</div>
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4" /> {selectedContractor.creatorName}
+                  </div>
                 </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Creator Email</div>
-                  <div className="flex items-center gap-2"><Mail className="h-4 w-4" /> {selectedContractor.creatorEmail || 'Not available'}</div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4" /> {selectedContractor.creatorEmail || 'Not available'}
+                  </div>
                 </div>
                 <div className="p-4 rounded-xl border">
                   <div className="text-xs text-muted-foreground mb-1">Date Added</div>
-                  <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {selectedContractor.createdAt}</div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" /> {selectedContractor.createdAt}
+                  </div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card className='border'>
+                <Card className="border">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm">Total Jobs</CardTitle>
                   </CardHeader>
-                  <CardContent className='flex items-center gap-3'>
+                  <CardContent className="flex items-center gap-3">
                     <Users className="h-5 w-5" />
                     <div className="text-2xl font-bold">60</div>
                   </CardContent>
                 </Card>
-                <Card className='border'>
+                <Card className="border">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm">Jobs Completed</CardTitle>
                   </CardHeader>
-                  <CardContent className='flex items-center gap-3'>
+                  <CardContent className="flex items-center gap-3">
                     <FileText className="h-5 w-5" />
                     <div className="text-2xl font-bold">52</div>
                   </CardContent>
                 </Card>
-                <Card className='border'>
+                <Card className="border">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm">On-Time Rate</CardTitle>
                   </CardHeader>
-                  <CardContent className='flex items-center gap-3'>
+                  <CardContent className="flex items-center gap-3">
                     <Clock className="h-5 w-5" />
                     <div className="text-2xl font-bold">97%</div>
                   </CardContent>
                 </Card>
-                <Card className='border'>
+                <Card className="border">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm">Pay Rate</CardTitle>
                   </CardHeader>
-                  <CardContent className='flex items-center gap-3'>
+                  <CardContent className="flex items-center gap-3">
                     <DollarSign className="h-5 w-5" />
                     <div className="text-2xl font-bold">${selectedContractor.hourlyRate}/hr</div>
                   </CardContent>
@@ -1070,7 +1182,20 @@ const Contractors = () => {
                               <td className="py-2 px-3">Aug 11, 2025</td>
                               <td className="py-2 px-3">Client {i}</td>
                               <td className="py-2 px-3 text-blue-600">Carpet Cleaning</td>
-                              <td className="py-2 px-3"><Badge variant={i % 3 === 0 ? 'secondary' : 'default'}>{i % 3 === 0 ? 'Pending' : 'Completed'}</Badge></td>
+                              <td className="py-2 px-3">
+                                <Badge
+                                  variant={i % 3 === 0 ? 'secondary' : 'default'}
+                                  className={cn(
+                                    'status-badge',
+                                    i % 3 === 0
+                                      ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
+                                      : 'bg-green-100 text-green-800 hover:bg-green-100',
+                                    'font-medium'
+                                  )}
+                                >
+                                  {i % 3 === 0 ? 'Pending' : 'Completed'}
+                                </Badge>
+                              </td>
                               <td className="py-2 px-3">${i * 60}</td>
                             </tr>
                           ))}
@@ -1078,8 +1203,12 @@ const Contractors = () => {
                       </table>
                     </div>
                     <div className="flex justify-end gap-2 mt-3">
-                      <Button variant="outline" size="sm"><ArrowLeft className="h-4 w-4 mr-1" /> Back</Button>
-                      <Button variant="outline" size="sm">Next <ArrowRight className="h-4 w-4 ml-1" /></Button>
+                      <Button variant="outline" size="sm">
+                        <ArrowLeft className="h-4 w-4 mr-1" /> Back
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        Next <ArrowRight className="h-4 w-4 ml-1" />
+                      </Button>
                     </div>
                   </TabsContent>
                   <TabsContent value="documents">
@@ -1097,11 +1226,19 @@ const Contractors = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="firstName">First Name</Label>
-                    <Input id="firstName" value={newContractor.firstName} onChange={(e) => setNewContractor({ ...newContractor, firstName: e.target.value })} />
+                    <Input
+                      id="firstName"
+                      value={newContractor.firstName}
+                      onChange={(e) => setNewContractor({ ...newContractor, firstName: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="lastName">Last Name</Label>
-                    <Input id="lastName" value={newContractor.lastName} onChange={(e) => setNewContractor({ ...newContractor, lastName: e.target.value })} />
+                    <Input
+                      id="lastName"
+                      value={newContractor.lastName}
+                      onChange={(e) => setNewContractor({ ...newContractor, lastName: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="email">Email</Label>
@@ -1109,22 +1246,38 @@ const Contractors = () => {
                   </div>
                   <div>
                     <Label htmlFor="phone">Phone Number</Label>
-                    <Input id="phone" value={newContractor.phone} onChange={(e) => setNewContractor({ ...newContractor, phone: e.target.value })} />
+                    <Input
+                      id="phone"
+                      value={newContractor.phone}
+                      onChange={(e) => setNewContractor({ ...newContractor, phone: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                    <Input id="dateOfBirth" type="date" value={newContractor.dateOfBirth} onChange={(e) => setNewContractor({ ...newContractor, dateOfBirth: e.target.value })} />
+                    <Input
+                      id="dateOfBirth"
+                      type="date"
+                      value={newContractor.dateOfBirth}
+                      onChange={(e) => setNewContractor({ ...newContractor, dateOfBirth: e.target.value })}
+                    />
                   </div>
                   <div className="md:col-span-2">
                     <Label htmlFor="homeBaseAddress">Home Base Address</Label>
-                    <Input id="homeBaseAddress" value={newContractor.homeBaseAddress} onChange={(e) => setNewContractor({ ...newContractor, homeBaseAddress: e.target.value })} />
+                    <Input
+                      id="homeBaseAddress"
+                      value={newContractor.homeBaseAddress}
+                      onChange={(e) => setNewContractor({ ...newContractor, homeBaseAddress: e.target.value })}
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label>Specialization</Label>
-                    <Select value={newContractor.specializations[0] ?? undefined} onValueChange={(v) => setNewContractor({ ...newContractor, specializations: [v] })}>
+                    <Select
+                      value={newContractor.specializations[0] ?? undefined}
+                      onValueChange={(v) => setNewContractor({ ...newContractor, specializations: [v] })}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Select specialization" />
                       </SelectTrigger>
@@ -1142,7 +1295,10 @@ const Contractors = () => {
                   </div>
                   <div>
                     <Label>Skill Level</Label>
-                    <Select value={newContractor.skillLevel} onValueChange={(v) => setNewContractor({ ...newContractor, skillLevel: v })}>
+                    <Select
+                      value={newContractor.skillLevel}
+                      onValueChange={(v) => setNewContractor({ ...newContractor, skillLevel: v })}
+                    >
                       <SelectTrigger>
                         <SelectValue placeholder="Select skill level" />
                       </SelectTrigger>
@@ -1156,15 +1312,37 @@ const Contractors = () => {
                   </div>
                   <div>
                     <Label htmlFor="yearsExperience">Years Experience</Label>
-                    <Input id="yearsExperience" type="number" inputMode="numeric" step="1" min="0" value={newContractor.yearsExperience}
-                      onKeyDown={(e) => { if (["e", "E", "+", "-", "."].includes(e.key)) e.preventDefault(); }}
-                      onChange={(e) => setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value, 10) || 0 })} />
+                    <Input
+                      id="yearsExperience"
+                      type="number"
+                      inputMode="numeric"
+                      step="1"
+                      min="0"
+                      value={newContractor.yearsExperience}
+                      onKeyDown={(e) => {
+                        if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault()
+                      }}
+                      onChange={(e) =>
+                        setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value, 10) || 0 })
+                      }
+                    />
                   </div>
                   <div>
                     <Label htmlFor="hourlyRate">Hourly Rate ($)</Label>
-                    <Input id="hourlyRate" type="number" inputMode="numeric" step="1" min="0" value={newContractor.hourlyRate}
-                      onKeyDown={(e) => { if (["e", "E", "+", "-", "."].includes(e.key)) e.preventDefault(); }}
-                      onChange={(e) => setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value, 10) || 0 })} />
+                    <Input
+                      id="hourlyRate"
+                      type="number"
+                      inputMode="numeric"
+                      step="1"
+                      min="0"
+                      value={newContractor.hourlyRate}
+                      onKeyDown={(e) => {
+                        if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault()
+                      }}
+                      onChange={(e) =>
+                        setNewContractor({ ...newContractor, hourlyRate: parseInt(e.target.value, 10) || 0 })
+                      }
+                    />
                   </div>
                 </div>
 
@@ -1172,26 +1350,45 @@ const Contractors = () => {
                   <Label>Location & Equipment</Label>
                   <div>
                     <Label htmlFor="serviceRadius">Service Radius (miles)</Label>
-                    <Input id="serviceRadius" type="range" min="5" max="100" value={newContractor.serviceRadius}
-                      onChange={(e) => setNewContractor({ ...newContractor, serviceRadius: parseInt(e.target.value) })} />
+                    <Input
+                      id="serviceRadius"
+                      type="range"
+                      min="5"
+                      max="100"
+                      value={newContractor.serviceRadius}
+                      onChange={(e) => setNewContractor({ ...newContractor, serviceRadius: parseInt(e.target.value) })}
+                    />
                     <div className="text-sm text-muted-foreground mt-1">{newContractor.serviceRadius} miles</div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center space-x-2">
-                      <Checkbox id="hasVehicle" checked={newContractor.hasVehicle}
-                        onCheckedChange={(checked) => setNewContractor({ ...newContractor, hasVehicle: checked === true })} />
+                      <Checkbox
+                        id="hasVehicle"
+                        checked={newContractor.hasVehicle}
+                        onCheckedChange={(checked) =>
+                          setNewContractor({ ...newContractor, hasVehicle: checked === true })
+                        }
+                      />
                       <Label htmlFor="hasVehicle">Has reliable vehicle</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Checkbox id="ownsTools" checked={newContractor.ownsTools}
-                        onCheckedChange={(checked) => setNewContractor({ ...newContractor, ownsTools: checked === true })} />
+                      <Checkbox
+                        id="ownsTools"
+                        checked={newContractor.ownsTools}
+                        onCheckedChange={(checked) =>
+                          setNewContractor({ ...newContractor, ownsTools: checked === true })
+                        }
+                      />
                       <Label htmlFor="ownsTools">Owns tools/equipment</Label>
                     </div>
                   </div>
                   {newContractor.hasVehicle && (
                     <div>
                       <Label>Vehicle Type</Label>
-                      <Select value={newContractor.vehicleType} onValueChange={(v) => setNewContractor({ ...newContractor, vehicleType: v })}>
+                      <Select
+                        value={newContractor.vehicleType}
+                        onValueChange={(v) => setNewContractor({ ...newContractor, vehicleType: v })}
+                      >
                         <SelectTrigger>
                           <SelectValue placeholder="Select vehicle type" />
                         </SelectTrigger>
@@ -1209,96 +1406,121 @@ const Contractors = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="licenseNumber">License Number (Optional)</Label>
-                    <Input id="licenseNumber" value={newContractor.licenseNumber}
-                      onChange={(e) => setNewContractor({ ...newContractor, licenseNumber: e.target.value })} />
+                    <Input
+                      id="licenseNumber"
+                      value={newContractor.licenseNumber}
+                      onChange={(e) => setNewContractor({ ...newContractor, licenseNumber: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="licenseState">License State (Optional)</Label>
-                    <Input id="licenseState" value={newContractor.licenseState}
-                      onChange={(e) => setNewContractor({ ...newContractor, licenseState: e.target.value })} />
+                    <Input
+                      id="licenseState"
+                      value={newContractor.licenseState}
+                      onChange={(e) => setNewContractor({ ...newContractor, licenseState: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="insuranceProvider">Insurance Provider (Optional)</Label>
-                    <Input id="insuranceProvider" value={newContractor.insuranceProvider}
-                      onChange={(e) => setNewContractor({ ...newContractor, insuranceProvider: e.target.value })} />
+                    <Input
+                      id="insuranceProvider"
+                      value={newContractor.insuranceProvider}
+                      onChange={(e) => setNewContractor({ ...newContractor, insuranceProvider: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="emergencyContactName">Emergency Contact Name (Optional)</Label>
-                    <Input id="emergencyContactName" value={newContractor.emergencyContactName}
-                      onChange={(e) => setNewContractor({ ...newContractor, emergencyContactName: e.target.value })} />
+                    <Input
+                      id="emergencyContactName"
+                      value={newContractor.emergencyContactName}
+                      onChange={(e) => setNewContractor({ ...newContractor, emergencyContactName: e.target.value })}
+                    />
                   </div>
                   <div>
                     <Label htmlFor="emergencyContactPhone">Emergency Contact Phone (Optional)</Label>
-                    <Input id="emergencyContactPhone" value={newContractor.emergencyContactPhone}
-                      onChange={(e) => setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })} />
+                    <Input
+                      id="emergencyContactPhone"
+                      value={newContractor.emergencyContactPhone}
+                      onChange={(e) => setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })}
+                    />
                   </div>
                 </div>
               </div>
               <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setIsEditOnboarding(false)}>Cancel</Button>
-                <Button onClick={async () => {
-                  // Save only contractor details, not status
-                  if (!selectedContractor) return;
-                  const payload = {
-                    firstName: newContractor.firstName,
-                    lastName: newContractor.lastName,
-                    phone: newContractor.phone || null,
-                    dateOfBirth: newContractor.dateOfBirth || null,
-                    specializations: newContractor.specializations,
-                    skillLevel: newContractor.skillLevel || null,
-                    yearsExperience: newContractor.yearsExperience || null,
-                    hourlyRate: newContractor.hourlyRate || null,
-                    homeBaseAddress: newContractor.homeBaseAddress,
-                    serviceRadius: newContractor.serviceRadius || null,
-                    hasVehicle: newContractor.hasVehicle || false,
-                    vehicleType: newContractor.vehicleType || null,
-                    ownsTools: newContractor.ownsTools || false,
-                    licenseNumber: newContractor.licenseNumber?.trim() ? newContractor.licenseNumber : null,
-                    licenseState: newContractor.licenseState?.trim() ? newContractor.licenseState : null,
-                    insuranceProvider: newContractor.insuranceProvider || null,
-                    emergencyContactName: newContractor.emergencyContactName || null,
-                    emergencyContactPhone: newContractor.emergencyContactPhone || null,
-                  };
-                  try {
-                    const resp = await api.put(`/contractors/${selectedContractor.id}`, payload);
-                    const u = resp.data.data;
-                    const updated: ContractorProfile = {
-                      id: u.id,
-                      firstName: u.first_name,
-                      lastName: u.last_name,
-                      email: u.email,
-                      phone: u.phone || '',
-                      dateOfBirth: u.date_of_birth?.split('T')[0] || '',
-                      specializations: u.specializations || [],
-                      skillLevel: u.skill_level || '',
-                      yearsExperience: u.years_experience || 0,
-                      hourlyRate: u.hourly_rate || 0,
-                      homeBaseAddress: u.home_base_address || '',
-                      serviceRadius: u.service_radius || 25,
-                      serviceAreas: u.service_areas || [],
-                      hasVehicle: !!u.has_vehicle,
-                      vehicleType: u.vehicle_type || '',
-                      ownsTools: !!u.owns_tools,
-                      licenseNumber: u.license_number || '',
-                      licenseState: u.license_state || '',
-                      insuranceProvider: u.insurance_provider || '',
-                      status: u.status,
-                      onboardingCompleted: true,
-                      createdAt: u.created_at?.split('T')[0] || '',
-                      lastActive: u.updated_at?.split('T')[0] || '',
-                      avatarUrl: undefined,
-                      creatorName: selectedContractor.creatorName,
-                      creatorEmail: selectedContractor.creatorEmail
-                    };
-                    setContractors((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-                    setSelectedContractor(updated);
-                    setIsEditOnboarding(false);
-                    toast({ title: 'Saved', description: 'Contractor updated' });
-                  } catch (e: unknown) {
-                    const err = e as { response?: { data?: { message?: string } } };
-                    toast({ title: 'Error', description: err.response?.data?.message || 'Failed to update', variant: 'destructive' });
-                  }
-                }}>Save Changes</Button>
+                <Button variant="outline" onClick={() => setIsEditOnboarding(false)}>
+                  Cancel
+                </Button>
+                <Button
+                  onClick={async () => {
+                    // Save only contractor details, not status
+                    if (!selectedContractor) return
+                    const payload = {
+                      firstName: newContractor.firstName,
+                      lastName: newContractor.lastName,
+                      phone: newContractor.phone || null,
+                      dateOfBirth: newContractor.dateOfBirth || null,
+                      specializations: newContractor.specializations,
+                      skillLevel: newContractor.skillLevel || null,
+                      yearsExperience: newContractor.yearsExperience || null,
+                      hourlyRate: newContractor.hourlyRate || null,
+                      homeBaseAddress: newContractor.homeBaseAddress,
+                      serviceRadius: newContractor.serviceRadius || null,
+                      hasVehicle: newContractor.hasVehicle || false,
+                      vehicleType: newContractor.vehicleType || null,
+                      ownsTools: newContractor.ownsTools || false,
+                      licenseNumber: newContractor.licenseNumber?.trim() ? newContractor.licenseNumber : null,
+                      licenseState: newContractor.licenseState?.trim() ? newContractor.licenseState : null,
+                      insuranceProvider: newContractor.insuranceProvider || null,
+                      emergencyContactName: newContractor.emergencyContactName || null,
+                      emergencyContactPhone: newContractor.emergencyContactPhone || null
+                    }
+                    try {
+                      const resp = await api.put(`/contractors/${selectedContractor.id}`, payload)
+                      const u = resp.data.data
+                      const updated: ContractorProfile = {
+                        id: u.id,
+                        firstName: u.first_name,
+                        lastName: u.last_name,
+                        email: u.email,
+                        phone: u.phone || '',
+                        dateOfBirth: u.date_of_birth?.split('T')[0] || '',
+                        specializations: u.specializations || [],
+                        skillLevel: u.skill_level || '',
+                        yearsExperience: u.years_experience || 0,
+                        hourlyRate: u.hourly_rate || 0,
+                        homeBaseAddress: u.home_base_address || '',
+                        serviceRadius: u.service_radius || 25,
+                        serviceAreas: u.service_areas || [],
+                        hasVehicle: !!u.has_vehicle,
+                        vehicleType: u.vehicle_type || '',
+                        ownsTools: !!u.owns_tools,
+                        licenseNumber: u.license_number || '',
+                        licenseState: u.license_state || '',
+                        insuranceProvider: u.insurance_provider || '',
+                        status: u.status,
+                        onboardingCompleted: true,
+                        createdAt: u.created_at?.split('T')[0] || '',
+                        lastActive: u.updated_at?.split('T')[0] || '',
+                        avatarUrl: undefined,
+                        creatorName: selectedContractor.creatorName,
+                        creatorEmail: selectedContractor.creatorEmail
+                      }
+                      setContractors((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+                      setSelectedContractor(updated)
+                      setIsEditOnboarding(false)
+                      toast({ title: 'Saved', description: 'Contractor updated' })
+                    } catch (e: unknown) {
+                      const err = e as { response?: { data?: { message?: string } } }
+                      toast({
+                        title: 'Error',
+                        description: err.response?.data?.message || 'Failed to update',
+                        variant: 'destructive'
+                      })
+                    }
+                  }}
+                >
+                  Save Changes
+                </Button>
               </div>
             </div>
           )}
@@ -1315,10 +1537,9 @@ const Contractors = () => {
           <div className="space-y-4 max-h-[70vh] overflow-y-auto">
             {pendingContractors.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                {contractors.length === 0 
-                  ? "No contractor applications found"
-                  : "No pending contractor applications available for your access level"
-                }
+                {contractors.length === 0
+                  ? 'No contractor applications found'
+                  : 'No pending contractor applications available for your access level'}
               </div>
             ) : (
               pendingContractors.map((c) => (
@@ -1330,7 +1551,9 @@ const Contractors = () => {
                     <div className="grid grid-cols-5 gap-6 text-sm">
                       <div>
                         <div className="text-xs text-muted-foreground">Name</div>
-                        <div className="font-medium">{c.firstName} {c.lastName}</div>
+                        <div className="font-medium">
+                          {c.firstName} {c.lastName}
+                        </div>
                       </div>
                       <div>
                         <div className="text-xs text-muted-foreground">Service Type</div>
@@ -1345,16 +1568,21 @@ const Contractors = () => {
                         <div className="font-medium">{c.createdAt || '—'}</div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary">Pending Approval</Badge>
+                        <Badge
+                          variant="secondary"
+                          className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 font-medium"
+                        >
+                          Pending Approval
+                        </Badge>
                       </div>
                     </div>
                   </div>
                   <div className="shrink-0">
                     <Button
                       onClick={() => {
-                        setSelectedContractor(c);
-                        setIsPendingOpen(false);
-                        setIsPendingDetailsOpen(true);
+                        setSelectedContractor(c)
+                        setIsPendingOpen(false)
+                        setIsPendingDetailsOpen(true)
                       }}
                     >
                       {c.status === 'rejected' ? 'View Details' : 'View Application'}
@@ -1374,39 +1602,47 @@ const Contractors = () => {
             <>
               <DialogHeader>
                 <DialogTitle>
-                  {selectedContractor.status === 'rejected' 
+                  {selectedContractor.status === 'rejected'
                     ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
-                    : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`
-                  }
+                    : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
                 </DialogTitle>
                 <DialogDescription>
-                  {selectedContractor.status === 'rejected' 
+                  {selectedContractor.status === 'rejected'
                     ? 'This contractor has been rejected and cannot access the system. Their record is maintained for administrative purposes.'
-                    : 'Review contractor application details and take action.'
-                  }
+                    : 'Review contractor application details and take action.'}
                 </DialogDescription>
               </DialogHeader>
               <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
                   {selectedContractor.avatarUrl ? (
-                    <img src={selectedContractor.avatarUrl} alt="avatar" className="h-14 w-14 rounded-full object-cover" />
+                    <img
+                      src={selectedContractor.avatarUrl}
+                      alt="avatar"
+                      className="h-14 w-14 rounded-full object-cover"
+                    />
                   ) : (
-                    <div className={`h-14 w-14 rounded-full text-white flex items-center justify-center text-lg font-bold ${
-                      selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
-                    }`}>
+                    <div
+                      className={`h-14 w-14 rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                        selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
+                      }`}
+                    >
                       {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
                     </div>
                   )}
                   <div className="flex items-center gap-2">
-                    <Badge variant={
-                      selectedContractor.status === 'rejected' ? 'destructive' : 'secondary'
-                    }>
+                    <Badge
+                      variant={selectedContractor.status === 'rejected' ? 'destructive' : 'secondary'}
+                      className={cn(
+                        selectedContractor.status === 'rejected'
+                          ? 'bg-red-100 text-red-800 hover:bg-red-100'
+                          : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100',
+                        'font-medium'
+                      )}
+                    >
                       {selectedContractor.status === 'rejected' ? 'Rejected' : 'Pending Approval'}
                     </Badge>
                     {selectedContractor.status === 'rejected' && (
-                      <span className="text-sm text-muted-foreground">
-                        Cannot access system
-                      </span>
+                      <span className="text-sm text-muted-foreground">Cannot access system</span>
                     )}
                   </div>
                 </div>
@@ -1457,10 +1693,7 @@ const Contractors = () => {
               </div>
               <div className="flex items-center justify-end gap-3">
                 {selectedContractor.status === 'pending' ? (
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleRejectContractor(selectedContractor.id)}
-                  >
+                  <Button variant="destructive" onClick={() => handleRejectContractor(selectedContractor.id)}>
                     Reject Contractor
                   </Button>
                 ) : selectedContractor.status === 'rejected' ? (
@@ -1474,7 +1707,7 @@ const Contractors = () => {
         </DialogContent>
       </Dialog>
     </div>
-  );
-};
+  )
+}
 
-export default Contractors;
+export default Contractors

@@ -847,48 +847,7 @@ const Settings = () => {
                 </p>
               </CardHeader>
               <CardContent className="">
-                {/* {!isVA && (
-                  <div className="flex justify-end">
-                    <Button
-                      variant="destructive"
-                      onClick={async () => {
-                        if (
-                          !confirm(
-                            "Are you sure you want to delete your profile and account? This action cannot be undone.",
-                          )
-                        )
-                          return;
-                        try {
-                          if (isVA) {
-                            toast({
-                              title: "Info",
-                              description:
-                                "VA users cannot delete their profiles",
-                            });
-                            return;
-                          }
-                          await api.delete("/profile");
-                          toast({
-                            title: "Profile deleted",
-                            description:
-                              "Your profile and account have been removed.",
-                          });
-                          // Clear local state and redirect
-                          localStorage.removeItem("user");
-                          localStorage.removeItem("token");
-                          window.location.href = "/auth";
-                        } catch (err) {
-                          toast({
-                            title: "Delete failed",
-                            description: "Could not delete profile.",
-                            variant: "destructive",
-                          });
-                        }
-                      }}>
-                      Delete Profile
-                    </Button>
-                  </div>
-                )} */}
+                
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base text-[#000000] text-[14px] font-semibold">Personal Avatar</Label>
