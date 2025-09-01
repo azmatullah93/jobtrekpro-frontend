@@ -34,7 +34,7 @@ const Auth: React.FC = () => {
       const stored = localStorage.getItem('user')
       const u = stored ? JSON.parse(stored) : user
       const isContractor = u?.role === 'contractor'
-      const isVA = u?.role === 'va_admin'
+      const isVA = u?.role === 'va_admin' 
       navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard', {
         replace: true
       })
