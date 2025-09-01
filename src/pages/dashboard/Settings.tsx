@@ -810,7 +810,7 @@ const Settings = () => {
                         })
                       }
                       placeholder="Describe your business & services..."
-                      className="w-full min-h-[128px] p-4 border-[1px] border-[#D1D5DB] outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-[#6B7280] font-regular text-[14px] rounded-lg"
+                      className="w-full min-h-[128px] p-4 border-[1px] border-[#D1D5DB] outline outline-1 text-black outline-offset-[-0.50px] outline-gray-300 placeholder:text-[#6B7280] font-regular text-[14px] rounded-lg"
                     />
                   </div>
 
@@ -847,7 +847,6 @@ const Settings = () => {
                 </p>
               </CardHeader>
               <CardContent className="">
-                
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base text-[#000000] text-[14px] font-semibold">Personal Avatar</Label>
