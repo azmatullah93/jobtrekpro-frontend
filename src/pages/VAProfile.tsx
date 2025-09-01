@@ -26,7 +26,7 @@ const VAProfile: React.FC = () => {
   const save = async () => {
     try {
       setSaving(true);
-      await api.put("/va-assistants/me", {
+      await api.put("/va/me", {
         first_name: firstName,
         last_name: lastName,
         full_name: `${firstName} ${lastName}`.trim(),
@@ -47,7 +47,7 @@ const VAProfile: React.FC = () => {
     try {
       const form = new FormData();
       form.append("avatar", file);
-      await api.post("/va-assistants/upload-avatar", form, { headers: { "Content-Type": "multipart/form-data" } });
+      await api.post("/va/upload-avatar", form, { headers: { "Content-Type": "multipart/form-data" } });
       try { await fetchUserProfile?.(); } catch (_) {}
     } finally {
       setUploading(false);
@@ -58,7 +58,7 @@ const VAProfile: React.FC = () => {
   const handleRemoveAvatar = async () => {
     setUploading(true);
     try {
-      await api.delete("/va-assistants/avatar");
+      await api.delete("/va/avatar");
       try { await fetchUserProfile?.(); } catch (_) {}
     } finally {
       setUploading(false);

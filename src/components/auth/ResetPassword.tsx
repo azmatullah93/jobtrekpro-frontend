@@ -100,7 +100,7 @@ const ResetPassword: React.FC = () => {
         const u = stored ? JSON.parse(stored) : null;
         const isContractor = u?.role === "contractor";
         const isVA = u?.role === "va_admin";
-        navigate(isContractor ? "/contractor" : isVA ? "/va" : "/dashboard");
+        navigate(isContractor ? "/contractor" : isVA ? "/dashboard/va" : "/dashboard");
       }
     } catch (error: any) {
       toast({

@@ -288,7 +288,7 @@ const VAAccessControl: React.FC = () => {
     setIsAddingVA(true);
     try {
       // Call the backend API to create VA Assistant
-      const response = await api.post("/va-assistants", vaFormData);
+      const response = await api.post("/va", vaFormData);
 
       if (response.data.success) {
         toast({
@@ -361,7 +361,7 @@ const VAAccessControl: React.FC = () => {
   const fetchVAAssistants = async () => {
     setIsLoadingVAs(true);
     try {
-      const response = await api.get("/va-assistants");
+      const response = await api.get("/va");
       if (response.data.success) {
         setVaAssistants(response.data.data.va_assistants || []);
       }
@@ -398,7 +398,7 @@ const VAAccessControl: React.FC = () => {
 
   const resendInvite = async (vaId: string) => {
     try {
-      await api.post(`/va-assistants/${vaId}/resend-invitation`);
+      await api.post(`/va/${vaId}/resend-invitation`);
       toast({
         title: "Invitation resent",
         description: "The VA has been re-invited.",
@@ -421,7 +421,7 @@ const VAAccessControl: React.FC = () => {
     permissionsWithSeparator.push(category);
 
     // Add separator after the first category (Inbox & Messaging)
-   
+
   });
 
   return (
@@ -545,7 +545,7 @@ const VAAccessControl: React.FC = () => {
         </CardHeader>
         <CardContent className="px-0">
           <div className="space-y-[5px]">
-            {permissionsWithSeparator.map((item) => { 
+            {permissionsWithSeparator.map((item) => {
               return (
                 <div key={item.id} className="space-y-[5px]">
                   <Collapsible open={!collapsedCategories[item.id]}>

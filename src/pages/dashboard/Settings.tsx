@@ -72,7 +72,7 @@ const Settings = () => {
   })
   async function getProfile() {
     try {
-      const endpoint = isVA ? '/api/va-assistants/me' : '/api/profile'
+      const endpoint = isVA ? '/api/va/me' : '/api/profile'
       const response = await axios.get(endpoint)
       console.log('Profile data:', response.data)
     } catch (error) {
@@ -122,7 +122,7 @@ const Settings = () => {
 
     try {
       // Use VA-specific API for VA users, general profile API for others
-      const endpoint = isVA ? '/va-assistants/me' : '/profile'
+      const endpoint = isVA ? '/va/me' : '/profile'
       const response = await api.get(endpoint)
       const data = response.data.data
       console.log('Fetched profile data:', data)
@@ -305,7 +305,7 @@ const Settings = () => {
 
       console.log('🚀 Starting avatar upload:', file.name, file.size, file.type)
 
-      const response = await api.post(isVA ? '/va-assistants/upload-avatar' : '/profile/upload-avatar', form, {
+      const response = await api.post(isVA ? '/va/upload-avatar' : '/profile/upload-avatar', form, {
         headers: { 'Content-Type': 'multipart/form-data' }
       })
 
@@ -384,7 +384,7 @@ const Settings = () => {
             last_name: formData.last_name,
             full_name: `${formData.first_name} ${formData.last_name}`.trim()
           }
-      const response = await (isVA ? api.put('/va-assistants/me', payload) : api.put('/profile', payload))
+      const response = await (isVA ? api.put('/va/me', payload) : api.put('/profile', payload))
       console.log('Profile update response:', response.data)
 
       // Update the profile state with the response data and preserve avatar_url if missing
@@ -847,7 +847,7 @@ const Settings = () => {
                 </p>
               </CardHeader>
               <CardContent className="">
-                
+
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base text-[#000000] text-[14px] font-semibold">Personal Avatar</Label>
@@ -869,7 +869,7 @@ const Settings = () => {
                           onClick={async () => {
                             if (!confirm('Are you sure you want to remove your avatar?')) return
                             try {
-                              await api.delete(isVA ? '/va-assistants/avatar' : '/profile/avatar')
+                              await api.delete(isVA ? '/va/avatar' : '/profile/avatar')
                               setProfile((prev) => {
                                 if (!prev) return prev
                                 const updated: UserProfile = {

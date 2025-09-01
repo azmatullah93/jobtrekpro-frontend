@@ -32,7 +32,7 @@ export default function VADashboard() {
 
     setIsAddingVA(true);
     try {
-      const response = await api.post("/va-assistants", vaFormData);
+      const response = await api.post("/va", vaFormData);
 
       if (response.data.success) {
         toast({
@@ -147,17 +147,17 @@ export default function VADashboard() {
             </p>
           </div>
           <div className="flex gap-3">
-            <Button 
+            <Button
               className="bg-white/20 backdrop-blur-sm border border-white/30 hover:bg-white/30 text-white transition-all duration-300 hover:scale-105"
               size="lg"
             >
               <Plus className="h-5 w-5 mr-2" />
               New Task
             </Button>
-            
+
             <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
               <DialogTrigger asChild>
-                <Button 
+                <Button
                   className="bg-green-500/80 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/90 text-white transition-all duration-300 hover:scale-105"
                   size="lg"
                 >
@@ -294,8 +294,8 @@ export default function VADashboard() {
           <CardContent className="relative z-10 p-6">
             <div className="space-y-4">
               {recentTasks.map((task, index) => (
-                <div 
-                  key={task.id} 
+                <div
+                  key={task.id}
                   className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
                   style={{ animationDelay: `${index * 100}ms` }}
                 >
@@ -313,13 +313,13 @@ export default function VADashboard() {
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <Badge 
+                    <Badge
                       variant={task.priority === 'high' ? 'destructive' : task.priority === 'medium' ? 'default' : 'secondary'}
                       className="capitalize"
                     >
                       {task.priority}
                     </Badge>
-                    <Badge 
+                    <Badge
                       variant={task.status === 'completed' ? 'default' : 'outline'}
                       className={`capitalize ${
                         task.status === 'completed' ? 'status-success' :
@@ -349,8 +349,8 @@ export default function VADashboard() {
           </CardHeader>
           <CardContent className="relative z-10 p-6">
             <div className="space-y-3">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-green-50 to-green-100 hover:from-green-100 hover:to-green-200"
               >
                 <div className="p-2 bg-green-500 rounded-lg mr-3">
@@ -361,9 +361,9 @@ export default function VADashboard() {
                   <div className="text-sm text-muted-foreground">Add a new task to your workflow</div>
                 </div>
               </Button>
-              
-              <Button 
-                variant="outline" 
+
+              <Button
+                variant="outline"
                 className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200"
               >
                 <div className="p-2 bg-blue-500 rounded-lg mr-3">
@@ -374,9 +374,9 @@ export default function VADashboard() {
                   <div className="text-sm text-muted-foreground">See your complete task list</div>
                 </div>
               </Button>
-              
-              <Button 
-                variant="outline" 
+
+              <Button
+                variant="outline"
                 className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-orange-50 to-orange-100 hover:from-orange-100 hover:to-orange-200"
               >
                 <div className="p-2 bg-orange-500 rounded-lg mr-3">

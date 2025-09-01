@@ -18,7 +18,7 @@ export default function VASetup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [vaInfo, setVaInfo] = useState<any>(null);
-  
+
   const [formData, setFormData] = useState({
     password: "",
     confirmPassword: "",
@@ -43,10 +43,8 @@ export default function VASetup() {
   const validateToken = async () => {
     try {
       setIsValidating(true);
-      
       // Call backend to validate token and get VA info
       const response = await api.get(`/va/validate-invitation?token=${token}`);
-      
       if (response.data.success) {
         setTokenValid(true);
         setVaInfo(response.data.data.va_assistant);
@@ -55,12 +53,11 @@ export default function VASetup() {
       }
     } catch (error: any) {
       console.error("Token validation error:", error);
-      
       let errorMessage = "Invalid or expired invitation link";
       if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       }
-      
+
       toast({
         title: "Invalid Invitation",
         description: errorMessage,
@@ -105,7 +102,7 @@ export default function VASetup() {
 
     setIsLoading(true);
     try {
-      const response = await api.post("/va-assistants/complete-setup", {
+      const response = await api.post("/va/complete-setup", {
         token,
         password: formData.password,
       });
@@ -123,12 +120,12 @@ export default function VASetup() {
       }
     } catch (error: any) {
       console.error("Setup error:", error);
-      
+
       let errorMessage = "Failed to set up account";
       if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       }
-      
+
       toast({
         title: "Error",
         description: errorMessage,
@@ -254,7 +251,7 @@ export default function VASetup() {
             </Button>
           </form>
 
-         
+
         </CardContent>
       </Card>
     </div>

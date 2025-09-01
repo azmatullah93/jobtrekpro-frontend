@@ -46,8 +46,8 @@ const ContractorSettings: React.FC = () => {
         const res = await api.get('/contractors/me');
         const c = res.data?.data;
         setForm({
-          firstName: c?.first_name || '',
-          lastName: c?.last_name || '',
+          firstName: c?.firstName || '',
+          lastName: c?.lastName || '',
           email: c?.email || '',
           phone: c?.phone || '',
           // Ensure HTML date input friendly format (YYYY-MM-DD)
