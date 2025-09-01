@@ -34,8 +34,8 @@ const Auth: React.FC = () => {
       const stored = localStorage.getItem('user')
       const u = stored ? JSON.parse(stored) : user
       const isContractor = u?.role === 'contractor'
-      const isVA = u?.role === 'va_admin' 
-      navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard', {
+      const isVA = u?.role === 'va_admin'
+      navigate(isContractor ? '/contractor' : isVA ? '/dashboard/va' : '/dashboard', {
         replace: true
       })
     }
@@ -83,7 +83,8 @@ const Auth: React.FC = () => {
         const u = stored ? JSON.parse(stored) : user
         const isContractor = u?.role === 'contractor'
         const isVA = u?.role === 'va_admin'
-        navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard', {
+        console.log(isVA, "isVA");
+        navigate(isContractor ? '/contractor' : isVA ? '/dashboard/va' : '/dashboard', {
           replace: true
         })
       }

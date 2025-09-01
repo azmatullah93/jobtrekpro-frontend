@@ -46,7 +46,8 @@ export default function UserManagement() {
       id: currentUser.id,
       name: `${currentUser.firstName} ${currentUser.lastName}`,
       email: currentUser.email,
-      role: currentUser.role || 'owner',
+      // role: currentUser.role || 'owner',
+      role:  'va_admin',
       status: currentUser.emailVerified ? 'active' : 'pending',
       lastLogin: 'Current Session',
       avatar: currentUser.picture || '/placeholder.svg'
@@ -412,13 +413,13 @@ export default function UserManagement() {
       id: va.id,
       name: `${va.firstName || va.first_name} ${va.lastName || va.last_name}`,
       email: va.email,
-      role: 'va', // Fixed role for VA assistants
+      role: 'va_admin', // Fixed role for VA assistants
       status: va.status || 'active',
       lastLogin:
         va.lastLoginAt || va.last_login_at ? new Date(va.lastLoginAt || va.last_login_at).toLocaleDateString() : 'N/A',
       avatar: va.avatarUrl || va.avatar_url || '/placeholder.svg',
       isAdmin: false,
-      userType: 'va',
+      userType: 'va_admin',
       // Additional VA fields for editing
       firstName: va.firstName || va.first_name,
       lastName: va.lastName || va.last_name,

@@ -90,11 +90,11 @@ const ResetPassword: React.FC = () => {
           description: 'You have been successfully logged in with your new password.'
         })
         // Redirect based on role
-        const stored = localStorage.getItem('user')
-        const u = stored ? JSON.parse(stored) : null
-        const isContractor = u?.role === 'contractor'
-        const isVA = u?.role === 'va_admin'
-        navigate(isContractor ? '/contractor' : isVA ? '/va' : '/dashboard')
+        const stored = localStorage.getItem("user");
+        const u = stored ? JSON.parse(stored) : null;
+        const isContractor = u?.role === "contractor";
+        const isVA = u?.role === "va_admin";
+        navigate(isContractor ? "/contractor" : isVA ? "/dashboard/va" : "/dashboard");
       }
     } catch (error: unknown) {
       const errorMessage =

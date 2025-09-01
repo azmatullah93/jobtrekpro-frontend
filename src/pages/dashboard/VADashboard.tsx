@@ -32,7 +32,7 @@ export default function VADashboard() {
 
     setIsAddingVA(true);
     try {
-      const response = await api.post("/va-assistants", vaFormData);
+      const response = await api.post("/va", vaFormData);
 
       if (response.data.success) {
         toast({
