@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
+import { ChevronDown, Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export default function UserManagement() {
@@ -47,7 +47,7 @@ export default function UserManagement() {
       name: `${currentUser.firstName} ${currentUser.lastName}`,
       email: currentUser.email,
       // role: currentUser.role || 'owner',
-      role:  'va_admin',
+      role: 'va_admin',
       status: currentUser.emailVerified ? 'active' : 'pending',
       lastLogin: 'Current Session',
       avatar: currentUser.picture || '/placeholder.svg'
@@ -472,7 +472,7 @@ export default function UserManagement() {
       {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="absolute" />
-        <div className="relative p-8">
+        <div className="relative">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="flex flex-col">
               <h1 className="text-[30px] font-bold text-[#000000]">User Management</h1>
@@ -484,55 +484,83 @@ export default function UserManagement() {
             <Dialog open={isOpen} onOpenChange={setIsOpen}>
               <DialogTrigger asChild>
                 <Button className="bg-[#0051FE] w-[125px] h-[41px] rounded-[8px] font-bold text-white text-[14px] hover-scale shadow-glow">
-                  + Add User
+                  + Add VA
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
+              <DialogContent className="sm:max-w-[1300px] w-[90vw]">
                 <DialogHeader>
-                  <DialogTitle>Add New VA Assistant</DialogTitle>
+                  <DialogTitle className="text-[24px] font-bold text-[#1F2937] ml-[15px]">Add VA</DialogTitle>
                 </DialogHeader>
-                <div className="grid gap-4 py-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="va_first_name">First Name</Label>
-                    <Input
-                      id="va_first_name"
-                      value={newVA.first_name}
-                      onChange={(e) => setNewVA({ ...newVA, first_name: e.target.value })}
-                      placeholder="Enter first name"
-                    />
+                <div className="grid grid-cols-2 gap-6 mb-[12px] mr-[15px] ml-[15px]">
+                  <div className="space-y-[16px]">
+                    <div className="space-y-[16px]">
+                      <Label htmlFor="va_first_name" className="text-[14px] font-semibold text-[#000000]">
+                        First Name
+                      </Label>
+                      <Input
+                        id="va_first_name"
+                        value={newVA.first_name}
+                        onChange={(e) => setNewVA({ ...newVA, first_name: e.target.value })}
+                        placeholder="Enter first name"
+                        className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
+                      />
+                    </div>
+                    <div className="space-y-[16px]">
+                      <Label htmlFor="va_email" className="text-[14px] font-semibold text-[#000000]">
+                        Email
+                      </Label>
+                      <Input
+                        id="va_email"
+                        type="email"
+                        value={newVA.email}
+                        onChange={(e) => setNewVA({ ...newVA, email: e.target.value })}
+                        placeholder="Enter Email"
+                        className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
+                      />
+                    </div>
                   </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="va_last_name">Last Name</Label>
-                    <Input
-                      id="va_last_name"
-                      value={newVA.last_name}
-                      onChange={(e) => setNewVA({ ...newVA, last_name: e.target.value })}
-                      placeholder="Enter last name"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="va_email">Email</Label>
-                    <Input
-                      id="va_email"
-                      type="email"
-                      value={newVA.email}
-                      onChange={(e) => setNewVA({ ...newVA, email: e.target.value })}
-                      placeholder="Enter email address"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="va_mobile">Mobile Number</Label>
-                    <Input
-                      id="va_mobile"
-                      value={newVA.mobile_number}
-                      onChange={(e) => setNewVA({ ...newVA, mobile_number: e.target.value })}
-                      placeholder="Enter mobile number"
-                    />
+                  <div className="space-y-[16px]">
+                    <div className="space-y-[16px]">
+                      <Label htmlFor="va_last_name" className="text-[14px] font-semibold text-[#000000]">
+                        Last Name
+                      </Label>
+                      <Input
+                        id="va_last_name"
+                        value={newVA.last_name}
+                        onChange={(e) => setNewVA({ ...newVA, last_name: e.target.value })}
+                        placeholder="Enter last name"
+                        className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
+                      />
+                    </div>
+                    <div className="space-y-[16px]">
+                      <Label htmlFor="va_mobile" className="text-[14px] font-semibold text-[#000000]">
+                        Mobile Number
+                      </Label>
+                      <Input
+                        id="va_mobile"
+                        value={newVA.mobile_number}
+                        onChange={(e) => setNewVA({ ...newVA, mobile_number: e.target.value })}
+                        placeholder="Enter mobile number"
+                        className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
+                      />
+                    </div>
                   </div>
                 </div>
-                <Button onClick={handleCreateVA} className="w-full">
-                  Add VA Assistant
-                </Button>
+                <div className="flex justify-center gap-4 mb-[7px]">
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsOpen(false)}
+                    className="w-[139px] h-[41px] text-[14px] font-bold text-[#000000] border-[1px] rounded-[8px] bg-[#F6F7F9] border-[#9CA3AF] hover:bg-gray-50"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={handleCreateVA}
+                    className="w-[139px] h-[41px] text-[14px] font-bold text-[#FFFFFF] border-[1px] rounded-[8px] bg-[#0051FE] hover:bg-[#0046E0]"
+                  >
+                    Add VA
+                  </Button>
+                </div>
               </DialogContent>
             </Dialog>
 
@@ -635,7 +663,7 @@ export default function UserManagement() {
         </div>
       </div>
 
-      <div className="animate-fade-in space-y-6 px-6">
+      <div className="animate-fade-in space-y-6 mt-[27px]">
         {/* Stats Cards */}
         <div className="grid gap-[13px] md:grid-cols-4">
           <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
@@ -723,41 +751,33 @@ export default function UserManagement() {
             </div>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
+            <Table className="border-collapse [&_th]:border-b-0">
+              <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
                 <TableRow>
-                  <TableHead>User</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Last Login</TableHead>
-                  <TableHead>Actions</TableHead>
+                  <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                    Users
+                  </TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Email</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Role</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Login</TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Status</TableHead>
+                  <TableHead className="rounded-r-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
                 {combinedUsers.map((user) => {
-                  const RoleIcon = getRoleIcon(user.role)
                   return (
                     <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarImage src={user.avatar} alt={user.name} />
-                            <AvatarFallback className="bg-gradient-primary text-white text-xs">
-                              {user.name
-                                .split(' ')
-                                .map((n) => n[0])
-                                .join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span>{user.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">{user.email}</TableCell>
+                      <TableCell className="text-[12px] font-medium text-[#0051FE]">{user.name}</TableCell>
+                      <TableCell className="text-[12px] font-medium text-[#000000]">{user.email}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <RoleIcon className="h-4 w-4" />
-                          <Badge variant={getRoleBadgeVariant(user.role)}>
+                          <Badge
+                            className="w-[112px] h-[31px] text-[12px] border-[1px] gap-[4px] border-[#0051FE] text-[#0051FE] font-bold rounded-[8px] pt-[6px] pl-[13px] pr-[13px] pb-[6px] text-center justify-center bg-white"
+                            variant={getRoleBadgeVariant(user.role)}
+                          >
                             {user.userType === 'admin'
                               ? user.role === 'owner'
                                 ? 'Owner'
@@ -775,25 +795,21 @@ export default function UserManagement() {
                                       : user.role === 'technician'
                                         ? 'Technician'
                                         : 'User'}
+                            <ChevronDown className="w-[16px] h-[16px] mr-[4px]" />
                           </Badge>
                         </div>
                       </TableCell>
+                      <TableCell className="text-[12px] font-medium text-[#000000]">{user.lastLogin}</TableCell>
                       <TableCell>
                         <Badge
-                          variant={
-                            user.userType === 'contractor'
-                              ? user.status === 'approved'
-                                ? 'default'
-                                : user.status === 'rejected'
-                                  ? 'destructive'
-                                  : user.status === 'pending'
-                                    ? 'secondary'
-                                    : 'outline'
-                              : user.status === 'active'
-                                ? 'default'
-                                : 'secondary'
+                          variant="outline"
+                          className={
+                            (user.status === 'active' || !user.userType) && !user.isAdmin
+                              ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                              : user.status === 'inactive' || user.status === 'pending'
+                                ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
                           }
-                          className="hover-scale"
                         >
                           {user.userType === 'contractor'
                             ? user.status === 'approved'
@@ -802,22 +818,36 @@ export default function UserManagement() {
                                 ? 'Rejected'
                                 : user.status === 'pending'
                                   ? 'Pending'
-                                  : 'Unknown'
+                                  : 'Pending'
                             : user.isAdmin
-                              ? user.status
-                              : 'active'}
+                              ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
+                              : 'Active'}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{user.lastLogin}</TableCell>
                       <TableCell>
                         <div className="flex items-center space-x-1">
                           <Button
-                            variant="outline"
-                            size="sm"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 p-0 hover:bg-transparent hover:scale-110"
                             onClick={() => openUserDetails(user)}
-                            className="hover-scale"
                           >
-                            View Details
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="24"
+                              height="24"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-gray-600"
+                            >
+                              <circle cx="5" cy="12" r="1" />
+                              <circle cx="12" cy="12" r="1" />
+                              <circle cx="19" cy="12" r="1" />
+                            </svg>
                           </Button>
                         </div>
                       </TableCell>
