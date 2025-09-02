@@ -23,23 +23,23 @@ type SignUpForm = {
 }
 
 const Auth: React.FC = () => {
-  const { user, loading, isAuthenticated, signIn, signUp } = useAuth()
+  const { user, loading, isAuthenticated, signIn, signUp, googleSignIn, getRedirectPath } = useAuth()
   const { toast } = useToast()
   const navigate = useNavigate()
   const [isLoading, setIsLoading] = useState(false)
   const [isSignUp, setIsSignUp] = useState(false)
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      const stored = localStorage.getItem('user')
-      const u = stored ? JSON.parse(stored) : user
-      const isContractor = u?.role === 'contractor'
-      const isVA = u?.role === 'va_admin'
-      navigate(isContractor ? '/contractor' : isVA ? '/dashboard/va' : '/dashboard', {
-        replace: true
-      })
-    }
-  }, [isAuthenticated, navigate, user])
+           useEffect(() => {
+      if (isAuthenticated) {
+        const stored = localStorage.getItem('user')
+        const u = stored ? JSON.parse(stored) : user
+        const redirectPath = getRedirectPath(u)
+        console.log('🔄 Auth useEffect: Redirecting to:', redirectPath)
+        navigate(redirectPath, {
+          replace: true
+        })
+      }
+    }, [isAuthenticated, navigate, user, getRedirectPath])
 
   const {
     register: registerSignIn,
@@ -79,14 +79,13 @@ const Auth: React.FC = () => {
       } else {
         toast({ title: 'Sign in successful', description: 'Welcome back!' })
         resetSignIn()
-        const stored = localStorage.getItem('user')
-        const u = stored ? JSON.parse(stored) : user
-        const isContractor = u?.role === 'contractor'
-        const isVA = u?.role === 'va_admin'
-        console.log(isVA, "isVA");
-        navigate(isContractor ? '/contractor' : isVA ? '/dashboard/va' : '/dashboard', {
-          replace: true
-        })
+                 const stored = localStorage.getItem('user')
+         const u = stored ? JSON.parse(stored) : user
+         const redirectPath = getRedirectPath(u)
+         console.log('🚀 Regular Sign In: Redirect path:', redirectPath)
+         navigate(redirectPath, {
+           replace: true
+         })
       }
     } catch (err) {
       console.error('Sign in error:', err)
@@ -310,28 +309,31 @@ const Auth: React.FC = () => {
                 </form>
               )}
 
-              {/* OR Separator */}
-              <div className="relative w-full my-[30px]">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center">
-                  <span className="bg-white px-2 text-[#808080] text-sm">Or</span>
-                </div>
-              </div>
-
-              {/* Google Button */}
+                             {/* OR Separator */}
+               <div className="relative w-full my-[30px]">
+                 <div className="absolute inset-0 flex items-center">
+                   <span className="w-full border-t" />
+                 </div>
+                 <div className="relative flex justify-center">
+                   <span className="bg-white px-2 text-[#808080] text-sm">Or</span>
+                 </div>
+               </div>
+               {/* Google Button */}
               <div className="w-[534px] flex flex-col items-center">
-                <button
-                  onClick={() => {
-                    // This will trigger the Google One Tap UI
-                    const googleLoginButton = document.querySelector('div[role="button"]')
-                    if (googleLoginButton) {
-                      ;(googleLoginButton as HTMLElement).click()
-                    }
-                  }}
-                  className="w-full h-[45px] flex items-center justify-center border border-[#686D76] rounded-lg bg-white hover:bg-gray-50 transition-colors"
-                >
+                                 <button
+                   onClick={() => {
+                     console.log('🔘 Google Button: Clicked, looking for Google One Tap UI')
+                     // This will trigger the Google One Tap UI
+                     const googleLoginButton = document.querySelector('div[role="button"]')
+                     if (googleLoginButton) {
+                       console.log('🔘 Google Button: Found Google One Tap UI, clicking...')
+                       ;(googleLoginButton as HTMLElement).click()
+                     } else {
+                       console.log('🔘 Google Button: Google One Tap UI not found')
+                     }
+                   }}
+                   className="w-full h-[45px] flex items-center justify-center border border-[#686D76] rounded-lg bg-white hover:bg-gray-50 transition-colors"
+                 >
                   <img
                     src="https://www.google.com/favicon.ico"
                     alt="Google"
@@ -339,58 +341,76 @@ const Auth: React.FC = () => {
                   />
                   <span className="text-[#000000] text-[18px] font-semibold">{isSignUp ? 'Google' : 'Google'}</span>
                 </button>
-                {/* Hidden Google Login Component */}
-                <div className="hidden">
-                  <GoogleLogin
-                    onSuccess={async (credentialResponse) => {
-                      if (credentialResponse.credential) {
-                        setIsLoading(true)
-                        try {
-                          const { data } = await axios.post(
-                            `http://ec2-34-222-130-119.us-west-2.compute.amazonaws.com/api/auth/google`,
-                            { token: credentialResponse.credential },
-                            { headers: { 'Content-Type': 'application/json' } }
-                          )
-
-                          if (data.success) {
-                            localStorage.setItem('token', data.data.token)
-                            localStorage.setItem('user', JSON.stringify(data.data.user))
-                            toast({
-                              title: 'Sign in successful',
-                              description: 'Welcome back!'
-                            })
-                            window.location.href = '/dashboard'
-                          } else {
-                            toast({
-                              title: 'Sign in failed',
-                              description: data.message || 'Google sign in failed',
-                              variant: 'destructive'
-                            })
-                          }
-                        } catch (error) {
-                          console.error('Google auth error:', error)
-                          toast({
-                            title: 'Sign in failed',
-                            description: 'An unexpected error occurred',
-                            variant: 'destructive'
-                          })
-                        } finally {
-                          setIsLoading(false)
-                        }
-                      }
-                    }}
-                    onError={() => {
-                      toast({
-                        title: 'Sign in failed',
-                        description: 'Google sign in failed',
-                        variant: 'destructive'
-                      })
-                    }}
-                    useOneTap
-                    auto_select
-                    cancel_on_tap_outside={false}
-                  />
-                </div>
+                                 {/* Hidden Google Login Component */}
+                 <div className="hidden">
+                   <GoogleLogin
+                     onSuccess={async (credentialResponse) => {
+                       if (credentialResponse.credential) {
+                         try {
+                           console.log('🔐 Google OAuth: Credential received, calling context function')
+                           
+                                                       // Use the context API for Google OAuth
+                            const { error, user: googleUser } = await googleSignIn(credentialResponse.credential)
+                           
+                           if (error) {
+                             toast({
+                               title: 'Sign in failed',
+                               description: error,
+                               variant: 'destructive'
+                             })
+                           } else if (googleUser) {
+                             // Show success message
+                             toast({
+                               title: 'Sign in successful',
+                               description: 'Welcome back!'
+                             })
+                             
+                             // Use context function to determine redirect path
+                             const redirectPath = getRedirectPath(googleUser)
+                             
+                             console.log('🚀 Google OAuth: User role:', googleUser?.role)
+                             console.log('🚀 Google OAuth: Redirect path:', redirectPath)
+                             console.log('🚀 Google OAuth: Redirecting to:', redirectPath)
+                             console.log('🚀 Google OAuth: Current location before redirect:', window.location.pathname)
+                             
+                             // Use direct browser navigation since navigate isn't working
+                             console.log('🚀 Google OAuth: Using window.location.href for navigation')
+                             console.log('🚀 Google OAuth: About to navigate to:', redirectPath)
+                             console.log('🚀 Google OAuth: Current URL:', window.location.href)
+                             
+                             // Try to navigate
+                             try {
+                               window.location.href = redirectPath
+                               console.log('🚀 Google OAuth: Navigation command sent')
+                             } catch (navError) {
+                               console.error('🚀 Google OAuth: Navigation failed:', navError)
+                               // Fallback: try using window.location.replace
+                               window.location.replace(redirectPath)
+                             }
+                           }
+                         } catch (error) {
+                           console.error('Google OAuth error:', error)
+                           toast({
+                             title: 'Sign in failed',
+                             description: 'An unexpected error occurred',
+                             variant: 'destructive'
+                           })
+                         }
+                       }
+                     }}
+                     onError={() => {
+                       console.error('Google OAuth Error: Authentication failed')
+                       toast({
+                         title: 'Sign in failed',
+                         description: 'Google sign in failed - check console for details',
+                         variant: 'destructive'
+                       })
+                     }}
+                     useOneTap
+                     auto_select
+                     cancel_on_tap_outside={false}
+                   />
+                 </div>
               </div>
             </div>
           </div>
