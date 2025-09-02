@@ -2,14 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -1743,10 +1736,9 @@ const Contractors = () => {
 
       {/* Pending Approval Modal */}
       <Dialog open={isPendingOpen} onOpenChange={setIsPendingOpen}>
-        <DialogContent className="max-w-5xl">
+        <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <DialogHeader>
-            <DialogTitle>Contractor Applications</DialogTitle>
-            <DialogDescription>Review contractor applications and rejected contractors</DialogDescription>
+            <DialogTitle className="font-bold text-[30px] text-[#000000]">Pending Approval</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 max-h-[70vh] overflow-y-auto">
             {pendingContractors.length === 0 ? (
@@ -1757,48 +1749,49 @@ const Contractors = () => {
               </div>
             ) : (
               pendingContractors.map((c) => (
-                <div key={c.id} className="flex items-center justify-between rounded-xl border p-4">
-                  <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                <div
+                  key={c.id}
+                  className="flex h-[96px] items-center justify-between rounded-[12px] border-[#D1D5DB] border-[1px] p-6 bg-[#F6F7F9]"
+                >
+                  <div className="flex items-center gap-5 flex-1">
+                    <div className="h-[48px] w-[48px] rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                       {c.firstName.charAt(0)}
                       {c.lastName.charAt(0)}
                     </div>
-                    <div className="grid grid-cols-5 gap-6 text-sm">
+                    <div className="grid grid-cols-4 gap-8 text-sm flex-1">
                       <div>
-                        <div className="text-xs text-muted-foreground">Name</div>
-                        <div className="font-medium">
+                        <div className="text-[14px] font-semibold text-[#000000] mb-[16px]">Name</div>
+                        <div className="font-medium text-[12px] text-[#000000]">
                           {c.firstName} {c.lastName}
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-muted-foreground">Service Type</div>
-                        <div className="font-medium">{c.specializations?.[0] || '—'}</div>
+                        <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">Service Type</div>
+                        <div className="font-medium text-[12px] text-[#000000]">{c.specializations?.[0] || '—'}</div>
                       </div>
                       <div>
-                        <div className="text-xs text-muted-foreground">Added By</div>
-                        <div className="font-medium">{c.creatorName || '—'}</div>
+                        <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">Application Date</div>
+                        <div className="font-medium text-[12px] text-[#000000]">{c.createdAt || '—'}</div>
                       </div>
                       <div>
-                        <div className="text-xs text-muted-foreground">Application Date</div>
-                        <div className="font-medium">{c.createdAt || '—'}</div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                        <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">Status</div>
                         <Badge
                           variant="secondary"
-                          className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 font-medium"
+                          className="bg-[#FFDBD9] text-[#DA2323] font-semibold text-[13px] justify-center w-[122.23px] h-[22px] rounded-[3.81px] py-[4px] px-[7.62x]"
                         >
                           Pending Approval
                         </Badge>
                       </div>
                     </div>
                   </div>
-                  <div className="shrink-0">
+                  <div className="flex items-center ml-8">
                     <Button
                       onClick={() => {
                         setSelectedContractor(c)
                         setIsPendingOpen(false)
                         setIsPendingDetailsOpen(true)
                       }}
+                      className="bg-[#0051FE] font-bold text-[14px] w-[149px] h-[39px] rounded-[8px] py-[11px] pr-[20px] pl-[21px] text-white "
                     >
                       {c.status === 'rejected' ? 'View Details' : 'View Application'}
                     </Button>
@@ -1816,16 +1809,11 @@ const Contractors = () => {
           {selectedContractor && (
             <>
               <DialogHeader>
-                <DialogTitle>
+                <DialogTitle className="font-bold text-[30px] text-[#000000]">
                   {selectedContractor.status === 'rejected'
                     ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
                     : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
                 </DialogTitle>
-                <DialogDescription>
-                  {selectedContractor.status === 'rejected'
-                    ? 'This contractor has been rejected and cannot access the system. Their record is maintained for administrative purposes.'
-                    : 'Review contractor application details and take action.'}
-                </DialogDescription>
               </DialogHeader>
               <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
@@ -1833,74 +1821,70 @@ const Contractors = () => {
                     <img
                       src={selectedContractor.avatarUrl}
                       alt="avatar"
-                      className="h-14 w-14 rounded-full object-cover"
+                      className="h-[79px] w-[79px] rounded-full object-cover"
                     />
                   ) : (
                     <div
-                      className={`h-14 w-14 rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
                         selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                       }`}
                     >
                       {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
                     </div>
                   )}
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={selectedContractor.status === 'rejected' ? 'destructive' : 'secondary'}
-                      className={cn(
-                        selectedContractor.status === 'rejected'
-                          ? 'bg-red-100 text-red-800 hover:bg-red-100'
-                          : 'bg-yellow-100 text-yellow-800 hover:bg-yellow-100',
-                        'font-medium'
-                      )}
-                    >
-                      {selectedContractor.status === 'rejected' ? 'Rejected' : 'Pending Approval'}
-                    </Badge>
-                    {selectedContractor.status === 'rejected' && (
-                      <span className="text-sm text-muted-foreground">Cannot access system</span>
-                    )}
-                  </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ">
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Name</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">👤</span>
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Name</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Profile.svg" alt="" />
+                      </div>
                       {selectedContractor.firstName} {selectedContractor.lastName}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Email</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">📧</span>
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Email</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Message.svg" alt="" />
+                      </div>
                       {selectedContractor.email}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Phone Number</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">📞</span>
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Phone Number</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Call.svg" alt="" />
+                      </div>
                       {selectedContractor.phone || 'Not provided'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Address</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">📍</span>
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Address</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Location.svg" alt="" />
+                      </div>
                       {selectedContractor.homeBaseAddress || 'Not provided'}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Added By</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">👥</span>
-                      {selectedContractor.creatorName || 'Unknown'}
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Pay Rate</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Pay.svg" alt="" />
+                      </div>
+                      ${selectedContractor.hourlyRate || 'Unknown'}/hr
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-muted-foreground mb-1">Service Type</div>
-                    <div className="flex items-center gap-2 font-medium">
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-muted">✅</span>
+                    <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Service Type</div>
+                    <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
+                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                        <img src="/assets/images/Service.svg" alt="" />
+                      </div>
                       {selectedContractor.specializations?.[0] || '—'}
                     </div>
                   </div>
@@ -1908,7 +1892,11 @@ const Contractors = () => {
               </div>
               <div className="flex items-center justify-end gap-3">
                 {selectedContractor.status === 'pending' ? (
-                  <Button variant="destructive" onClick={() => handleRejectContractor(selectedContractor.id)}>
+                  <Button
+                    variant="destructive"
+                    onClick={() => handleRejectContractor(selectedContractor.id)}
+                    className="w-[183px] h-[41px] rounded-[8px] font-bold text-[16px] "
+                  >
                     Reject Contractor
                   </Button>
                 ) : selectedContractor.status === 'rejected' ? (

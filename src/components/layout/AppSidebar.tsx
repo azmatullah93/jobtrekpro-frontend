@@ -17,6 +17,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 interface BusinessProfile {
   logo_url?: string
   business_name?: string
+  business_email?: string
   email?: string
 }
 
@@ -249,7 +250,7 @@ export function AppSidebar() {
                 {profile?.business_name || 'Business Name'}
               </p>
               <p className="text-[#202020] text-center font-regular text-[13px] line-height-[100%] opacity-70">
-                {user.email || 'email@example.com'}
+                {profile?.business_email || 'email@example.com'}
               </p>
             </div>
           )}
