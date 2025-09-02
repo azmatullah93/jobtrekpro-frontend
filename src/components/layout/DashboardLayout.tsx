@@ -29,19 +29,19 @@ const DashboardLayout = () => {
   // Fetch profile when user or role changes
   useEffect(() => {
     let isMounted = true
-    
+
     const fetchProfile = async () => {
       if (!user?.id || !user?.role) return
-      
+
       try {
         setProfileLoading(true)
         // Use the same endpoint as the settings page
-        const endpoint = user.role === 'va_admin' ? '/va-assistants/me' : '/profile'
+        const endpoint = user.role === 'va_admin' ? '/va/me' : '/profile'
         const response = await api.get(endpoint)
         const profileData = response.data.data || response.data
-        
+
         console.log('Profile data:', profileData) // Debug log
-        
+
         if (isMounted) {
           setProfile(profileData)
         }
@@ -55,7 +55,7 @@ const DashboardLayout = () => {
     }
 
     fetchProfile()
-    
+
     return () => {
       isMounted = false
     }
@@ -139,8 +139,8 @@ const DashboardLayout = () => {
                       className="flex items-center py-2 rounded-lg hover:bg-transparent hover:text-inherit active:bg-transparent focus-visible:ring-0 data-[state=open]:bg-transparent transition-none"
                     >
                       <Avatar className="w-[33px] h-[33px] mr-[2px]">
-                        <AvatarImage 
-                          src={profile?.avatar_url || profile?.logo_url} 
+                        <AvatarImage
+                          src={profile?.avatar_url || profile?.logo_url}
                           alt={profile?.full_name || user?.firstName || user?.email || 'User'}
                           className="object-cover w-full h-full"
                           onError={(e) => {
