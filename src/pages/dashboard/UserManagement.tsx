@@ -472,7 +472,7 @@ export default function UserManagement() {
       {/* Hero Section */}
       <div className="relative overflow-hidden">
         <div className="absolute" />
-        <div className="relative p-8">
+        <div className="relative">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="flex flex-col">
               <h1 className="text-[30px] font-bold text-[#000000]">User Management</h1>
@@ -491,8 +491,8 @@ export default function UserManagement() {
                 <DialogHeader>
                   <DialogTitle className="text-[24px] font-bold text-[#1F2937] ml-[15px]">Add VA</DialogTitle>
                 </DialogHeader>
-                <div className="grid grid-cols-2 gap-6 mb-[30px] mr-[15px] ml-[15px]">
-                  <div className="space-y-6">
+                <div className="grid grid-cols-2 gap-6 mb-[12px] mr-[15px] ml-[15px]">
+                  <div className="space-y-[16px]">
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_first_name" className="text-[14px] font-semibold text-[#000000]">
                         First Name
@@ -519,7 +519,7 @@ export default function UserManagement() {
                       />
                     </div>
                   </div>
-                  <div className="space-y-6">
+                  <div className="space-y-[16px]">
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_last_name" className="text-[14px] font-semibold text-[#000000]">
                         Last Name
@@ -546,7 +546,7 @@ export default function UserManagement() {
                     </div>
                   </div>
                 </div>
-                <div className="flex justify-center gap-4">
+                <div className="flex justify-center gap-4 mb-[7px]">
                   <Button
                     variant="outline"
                     onClick={() => setIsOpen(false)}
@@ -663,7 +663,7 @@ export default function UserManagement() {
         </div>
       </div>
 
-      <div className="animate-fade-in space-y-6 px-6">
+      <div className="animate-fade-in space-y-6 mt-[27px]">
         {/* Stats Cards */}
         <div className="grid gap-[13px] md:grid-cols-4">
           <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
@@ -802,23 +802,13 @@ export default function UserManagement() {
                       <TableCell className="text-[12px] font-medium text-[#000000]">{user.lastLogin}</TableCell>
                       <TableCell>
                         <Badge
-                          variant={
-                            user.userType === 'contractor'
-                              ? user.status === 'approved'
-                                ? 'default'
-                                : user.status === 'rejected'
-                                  ? 'destructive'
-                                  : user.status === 'pending'
-                                    ? 'secondary'
-                                    : 'outline'
-                              : 'outline'
-                          }
+                          variant="outline"
                           className={
-                            user.status === 'active'
-                              ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px] capitalize'
-                              : user.status === 'inactive'
-                                ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px] capitalize'
-                                : 'hover-scale'
+                            (user.status === 'active' || !user.userType) && !user.isAdmin
+                              ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                              : user.status === 'inactive' || user.status === 'pending'
+                                ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
                           }
                         >
                           {user.userType === 'contractor'
@@ -828,10 +818,10 @@ export default function UserManagement() {
                                 ? 'Rejected'
                                 : user.status === 'pending'
                                   ? 'Pending'
-                                  : 'Unknown'
+                                  : 'Pending'
                             : user.isAdmin
-                              ? user.status
-                              : 'active'}
+                              ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
+                              : 'Active'}
                         </Badge>
                       </TableCell>
                       <TableCell>
