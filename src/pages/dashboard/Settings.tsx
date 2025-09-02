@@ -316,7 +316,7 @@ const Settings = () => {
       setProfile((prev) => {
         if (!prev) return prev
         const updated: UserProfile = { ...prev } as UserProfile
-          ; (updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || ''
+        ;(updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || ''
         return updated
       })
 
@@ -372,11 +372,11 @@ const Settings = () => {
       console.log('Sending profile update data:', formData)
       const payload = isVA
         ? {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          full_name: `${formData.first_name} ${formData.last_name}`.trim(),
-          phone: formData.phone
-        }
+            first_name: formData.first_name,
+            last_name: formData.last_name,
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            phone: formData.phone
+          }
         : {
             ...formData,
             first_name: formData.first_name,
@@ -406,7 +406,7 @@ const Settings = () => {
       // Refresh global user/profile to keep header avatar in sync
       try {
         fetchUserProfile?.()
-      } catch (_) { }
+      } catch (_) {}
 
       toast({
         title: 'Success',
@@ -846,7 +846,6 @@ const Settings = () => {
                 </p>
               </CardHeader>
               <CardContent className="">
-
                 {/* Personal Avatar (Upload + Remove) */}
                 <div className="space-y-4">
                   <Label className="text-base text-[#000000] text-[14px] font-semibold">Personal Avatar</Label>
@@ -874,7 +873,7 @@ const Settings = () => {
                                 const updated: UserProfile = {
                                   ...prev
                                 } as UserProfile
-                                  ; (updated as unknown as { avatar_url?: string }).avatar_url = ''
+                                ;(updated as unknown as { avatar_url?: string }).avatar_url = ''
                                 return updated
                               })
                               toast({
@@ -883,7 +882,7 @@ const Settings = () => {
                               })
                               try {
                                 fetchUserProfile?.()
-                              } catch (_) { }
+                              } catch (_) {}
                             } catch (e) {
                               toast({
                                 title: 'Remove failed',

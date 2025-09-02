@@ -101,13 +101,13 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[1100px] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-0 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-0 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <DialogHeader>
           <DialogTitle className="text-[30px] font-bold text-black ml-[49px] mt-8 -mb-5">Add New Client</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
-          <div className="p-6 ml-[25px] space-y-6 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] pr-2">
+          <div className="p-6 ml-[25px] mr-[25px] space-y-6 flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {/* Basic Information */}
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4">
