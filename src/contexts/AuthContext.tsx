@@ -32,6 +32,8 @@ interface AuthContextType {
   signUp: (email: string, password: string) => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   fetchUserProfile: () => Promise<void>
+  googleSignIn: (credential: string) => Promise<{ error: string | null; user?: User }>
+  getRedirectPath: (user: User) => string
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -244,6 +246,98 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   }
 
+  const googleSignIn = async (credential: string) => {
+    try {
+      setLoading(true)
+      
+      // Use the correct backend URL for Google OAuth
+      const googleAuthUrl = 'http://localhost:3000/api/auth/google'
+      
+      console.log('🌐 Google OAuth: Attempting to authenticate with:', googleAuthUrl)
+      
+      const response = await axios.post(
+        googleAuthUrl,
+        { token: credential },
+        { 
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          withCredentials: false
+        }
+      )
+
+      const { data } = response
+
+      if (data.success) {
+        const userData = data.data.user
+        const token = data.data.token
+        
+        console.log('🔐 Google OAuth: FULL RESPONSE:', data)
+        console.log('🔐 Google OAuth: User data received:', userData)
+        console.log('🔐 Google OAuth: Token received:', token ? 'Yes' : 'No')
+        console.log('🔐 Google OAuth: User role:', userData?.role)
+        
+        // Create user object with Google data
+        const googleUser: User = {
+          id: userData.id,
+          email: userData.email,
+          emailVerified: userData.emailVerified || true, // Google users are verified
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          phone: userData.phone || '',
+          companySize: userData.companySize || '',
+          industry: userData.industry || '',
+          businessName: userData.businessName || '',
+          website: userData.website || '',
+          role: userData.role,
+          picture: userData.picture || null
+        }
+        
+        // Store in localStorage
+        localStorage.setItem('user', JSON.stringify(googleUser))
+        localStorage.setItem('token', token)
+        
+        // Update state
+        setUser(googleUser)
+        
+        return { error: null, user: googleUser }
+      } else {
+        return { error: data.message || 'Google sign in failed' }
+      }
+    } catch (error: unknown) {
+      console.error('Google auth error:', error)
+      console.error('Error details:', {
+        message: (error as any).message,
+        response: (error as any).response?.data,
+        status: (error as any).response?.status,
+        statusText: (error as any).response?.statusText
+      })
+      
+      let errorMessage = 'An unexpected error occurred'
+      if ((error as any).response?.status === 500) {
+        errorMessage = 'Backend server error. Please try again.'
+      } else if ((error as any).response?.status === 404) {
+        errorMessage = 'Google OAuth endpoint not found. Check backend configuration.'
+      } else if ((error as any).response?.status === 403) {
+        errorMessage = 'Access forbidden. Check CORS configuration.'
+      }
+      
+      return { error: errorMessage }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getRedirectPath = (user: User): string => {
+    const isContractor = user?.role === 'contractor'
+    const isVA = user?.role === 'va_admin'
+    
+    if (isContractor) return '/contractor'
+    if (isVA) return '/dashboard/va'
+    return '/dashboard'
+  }
+
   const signOut = async () => {
     // try {
     //   const token = localStorage.getItem('token') || sessionStorage.getItem('token')
@@ -283,7 +377,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         signIn,
         signUp,
         signOut,
-        fetchUserProfile
+        fetchUserProfile,
+        googleSignIn,
+        getRedirectPath
       }}
     >
       {children}
