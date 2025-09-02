@@ -4,8 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
   Pagination,
   PaginationContent,
@@ -13,11 +12,13 @@ import {
   PaginationItem,
   PaginationLink,
   PaginationNext,
-  PaginationPrevious,
+  PaginationPrevious
 } from '@/components/ui/pagination'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/axios'
-import { Eye, Mail, Phone, Plus, User, Users } from 'lucide-react'
+import { Plus, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 interface Client {
@@ -158,20 +159,34 @@ const Clients = () => {
 
     if (client.jobCount === 0) {
       return (
-        <Badge variant="outline" className="bg-gray-100 text-gray-800">
+        <Badge
+          variant="outline"
+          className="bg-[#FFFAEB] text-[#FABE15] border-none w-[50.24px] h-[20px] rounded-[3.81px] gap-[3.81px] py-[1px] px-[7.62px] text-center font-medium text-[12px] justify-center items-center"
+        >
           New
         </Badge>
       )
     } else if (client.isRecurring) {
-      return <Badge className="bg-green-100 text-green-800 border-green-200">Recurring</Badge>
+      return (
+        <Badge className="bg-green-100 text-green-800 border-none  h-[20px] rounded-[3.81px] gap-[3.81px] py-[1px] px-[7.62px] text-center font-medium text-[12px] justify-center items-center">
+          Recurring
+        </Badge>
+      )
     } else if (daysSinceLastJob && daysSinceLastJob > 90) {
       return (
-        <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+        <Badge
+          variant="outline"
+          className="bg-yellow-100 text-yellow-800 border-none  h-[20px] rounded-[3.81px] gap-[3.81px] py-[1px] px-[7.62px] text-center font-medium text-[12px] justify-center items-center"
+        >
           Inactive
         </Badge>
       )
     } else {
-      return <Badge className="bg-blue-100 text-blue-800 border-blue-200">Active</Badge>
+      return (
+        <Badge className="bg-[#E0EAFE] text-[#0051FE] border-none  h-[20px] rounded-[3.81px] gap-[3.81px] py-[1px] px-[7.62px] text-center font-medium text-[12px] justify-center items-center">
+          Active
+        </Badge>
+      )
     }
   }
 
@@ -226,7 +241,7 @@ const Clients = () => {
   return (
     <div className="min-h-screen bg-[#F5F8FF]">
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mx-6 mb-8 shadow-hero">
+      <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mb-8 shadow-hero">
         <div className=" pt-2">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="flex items-center gap-4">
@@ -242,14 +257,13 @@ const Clients = () => {
               onClick={() => setShowAddModal(true)}
               className="bg-[#0051FE] font-bold text-[14px] w-[137px] h-[41px] rounded-[8px] text-white"
             >
-              <Plus className="h-4 w-4 " />
-              Add User
+              + Add Client
             </Button>
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-[13px] mt-6">
+            <div className="bg-[#ffffff]  h-[129px] rounded-[12px] p-6">
               <p className="text-[14px] font-semibold text-[#000000] mb-4">Total Clients</p>
               <div className="flex items-end gap-3">
                 <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
@@ -258,7 +272,7 @@ const Clients = () => {
                 <p className="text-[32px] font-bold text-[#000000]">{clients.length}</p>
               </div>
             </div>
-            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+            <div className="bg-[#ffffff]  h-[129px] rounded-[12px] p-6">
               <p className="text-[14px] font-semibold text-[#000000] mb-4">Recurring</p>
               <div className="flex items-end gap-3">
                 <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
@@ -267,7 +281,7 @@ const Clients = () => {
                 <p className="text-[32px] font-bold text-[#000000]">{recurringClients.length}</p>
               </div>
             </div>
-            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+            <div className="bg-[#ffffff]  h-[129px] rounded-[12px] p-6">
               <p className="text-[14px] font-semibold text-[#000000] mb-4">Total Revenue</p>
               <div className="flex items-end gap-3">
                 <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
@@ -276,7 +290,7 @@ const Clients = () => {
                 <p className="text-[32px] font-bold text-[#000000]">${totalRevenue.toFixed(0)}</p>
               </div>
             </div>
-            <div className="bg-[#ffffff] w-[273px] h-[129px] rounded-[12px] p-6">
+            <div className="bg-[#ffffff]  h-[129px] rounded-[12px] p-6">
               <p className="text-[14px] font-semibold text-[#000000] mb-4">Avg Job Value</p>
               <div className="flex items-end gap-3">
                 <div className="w-[36px] h-[36px] rounded-[8px] bg-[#3373FE] p-[8px] flex items-center justify-center mb-1">
@@ -289,258 +303,262 @@ const Clients = () => {
         </div>
       </div>
 
-      <div className="animate-fade-in space-y-6 px-6">
-        {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 h-[64px] rounded-[99px] p-[4px] bg-[#DFE9FF]">
-            <TabsTrigger
-              value="all"
-              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'all' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
-            >
-              <img
-                src="/assets/images/2User.svg"
-                className="h-5 w-5 mr-[8px]"
-                style={
-                  activeTab === 'all'
-                    ? {
-                      filter:
-                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                    }
-                    : { filter: 'brightness(0) saturate(100%)' }
-                }
-                alt="clients"
-              />
-              All Clients
-            </TabsTrigger>
-            <TabsTrigger
-              value="recurring"
-              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'recurring' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
-            >
-              <img
-                src="/assets/images/repeat-black.svg"
-                className={`h-5 w-5 mr-[8px] ${activeTab === 'recurring' ? 'filter-orange' : ''}`}
-                style={
-                  activeTab === 'recurring'
-                    ? {
-                      filter:
-                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                    }
-                    : {}
-                }
-                alt="clients"
-              />
-              Recurring
-            </TabsTrigger>
-            <TabsTrigger
-              value="one-time"
-              className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'one-time' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
-            >
-              <img
-                src="/assets/images/Info-Square.svg"
-                className={`h-5 w-5 mr-[8px] ${activeTab === 'one-time' ? 'filter-orange' : ''}`}
-                style={
-                  activeTab === 'one-time'
-                    ? {
-                      filter:
-                        'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
-                    }
-                    : {}
-                }
-                alt="clients"
-              />
-              One-time ({oneTimeClients.length})
-            </TabsTrigger>
-          </TabsList>
+      <div className="bg-[#FFFFFF] rounded-[55px]">
+        <div className="animate-fade-in space-y-6 ">
+          {/* Tabs */}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 h-[64px] rounded-[99px] p-[4px] bg-[#DFE9FF]">
+              <TabsTrigger
+                value="all"
+                className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'all' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+              >
+                <img
+                  src="/assets/images/2User.svg"
+                  className="h-5 w-5 mr-[8px]"
+                  style={
+                    activeTab === 'all'
+                      ? {
+                          filter:
+                            'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                        }
+                      : { filter: 'brightness(0) saturate(100%)' }
+                  }
+                  alt="clients"
+                />
+                All Clients
+              </TabsTrigger>
+              <TabsTrigger
+                value="recurring"
+                className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'recurring' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+              >
+                <img
+                  src="/assets/images/repeat-black.svg"
+                  className={`h-5 w-5 mr-[8px] ${activeTab === 'recurring' ? 'filter-orange' : ''}`}
+                  style={
+                    activeTab === 'recurring'
+                      ? {
+                          filter:
+                            'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                        }
+                      : {}
+                  }
+                  alt="clients"
+                />
+                Recurring
+              </TabsTrigger>
+              <TabsTrigger
+                value="one-time"
+                className={`rounded-[99px] h-[56px] font-semibold text-[16px] ${activeTab === 'one-time' ? 'bg-white text-[#0051FE]' : 'text-black'}`}
+              >
+                <img
+                  src="/assets/images/Info-Square.svg"
+                  className={`h-5 w-5 mr-[8px] ${activeTab === 'one-time' ? 'filter-orange' : ''}`}
+                  style={
+                    activeTab === 'one-time'
+                      ? {
+                          filter:
+                            'invert(50%) sepia(100%) saturate(1000%) hue-rotate(0deg) brightness(100%) contrast(100%)'
+                        }
+                      : {}
+                  }
+                  alt="clients"
+                />
+                One-time ({oneTimeClients.length})
+              </TabsTrigger>
+            </TabsList>
 
-          <TabsContent value={activeTab} className="space-y-6">
-            {loading ? (
-              <Card className="glass-card border-border/50">
-                <CardContent className="p-8">
-                  <div className="flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                      <p className="text-muted-foreground">Loading clients...</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ) : filteredClients.length === 0 ? (
-              <Card className="glass-card border-border/50">
-                <CardContent className="p-16 text-center">
-                  <div className="w-24 h-24 bg-gradient-primary rounded-full flex items-center justify-center mx-auto mb-6 animate-float">
-                    <User className="h-12 w-12 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold mb-3">
-                    {clients.length === 0 ? 'No clients yet' : 'No clients found'}
-                  </h3>
-                  <p className="text-muted-foreground mb-6 text-lg">
-                    {clients.length === 0
-                      ? 'Start building your customer base by adding your first client'
-                      : 'Try adjusting your search or filter criteria'}
-                  </p>
-                  {clients.length === 0 && (
-                    <Button
-                      onClick={() => setShowAddModal(true)}
-                      size="lg"
-                      className="bg-gradient-primary hover:shadow-glow transition-all duration-300 hover-scale"
-                    >
-                      <Plus className="mr-2 h-5 w-5" />
-                      Add Your First Client
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="glass-card border-border/50">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-primary/20 rounded-lg flex items-center justify-center">
-                      <Users className="h-4 w-4 text-primary" />
-                    </div>
-                    Client Directory ({filteredClients.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="rounded-lg border border-border/50 overflow-hidden">
-                    <Table>
-                      <TableHeader className="bg-muted/50">
-                        <TableRow className="border-border/50">
-                          <TableHead className="font-semibold">Client</TableHead>
-                          <TableHead className="font-semibold">Contact</TableHead>
-                          <TableHead className="font-semibold">Jobs</TableHead>
-                          <TableHead className="font-semibold">Revenue</TableHead>
-                          <TableHead className="font-semibold">Last Job</TableHead>
-                          <TableHead className="font-semibold">Status</TableHead>
-                          <TableHead className="font-semibold">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {currentClients.map((client) => (
-                          <TableRow key={client.id} className="border-border/50 hover:bg-muted/30">
-                            <TableCell>
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-                                  <User className="h-5 w-5 text-white" />
-                                </div>
-                                <div>
-                                  <div className="font-semibold">{client.name}</div>
-                                  <div className="flex flex-wrap gap-1 mt-1">
-                                    {client.tags?.slice(0, 2).map((tag) => (
-                                      <Badge
-                                        key={tag}
-                                        variant="secondary"
-                                        className="text-xs bg-primary/10 text-primary border-primary/20"
-                                      >
-                                        {tag}
-                                      </Badge>
-                                    ))}
-                                    {client.tags?.length > 2 && (
-                                      <Badge variant="outline" className="text-xs">
-                                        +{client.tags.length - 2}
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="space-y-1 text-sm">
-                                {client.email && (
-                                  <div className="flex items-center gap-2">
-                                    <Mail className="h-3 w-3 text-muted-foreground" />
-                                    <span className="truncate max-w-40">{client.email}</span>
-                                  </div>
-                                )}
-                                {client.phone && (
-                                  <div className="flex items-center gap-2">
-                                    <Phone className="h-3 w-3 text-muted-foreground" />
-                                    <span>{client.phone}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="text-center">
-                                <div className="font-semibold text-primary">{client.jobCount}</div>
-                                <div className="text-xs text-muted-foreground">total</div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="font-semibold text-green-600">${client.totalRevenue.toFixed(2)}</div>
-                            </TableCell>
-                            <TableCell>
-                              {client.lastJobDate ? (
-                                <div className="text-sm">{new Date(client.lastJobDate).toLocaleDateString()}</div>
-                              ) : (
-                                <span className="text-muted-foreground text-sm">Never</span>
-                              )}
-                            </TableCell>
-                            <TableCell>{getStatusBadge(client)}</TableCell>
-                            <TableCell>
-                              <Button
-                                onClick={() => setSelectedClientId(client.id)}
-                                size="sm"
-                                variant="outline"
-                                className="hover:bg-primary/10"
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                View
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  {/* Pagination */}
-                  {totalPages > 1 && (
-                    <div className="mt-6 flex items-center justify-between">
-                      <div className="text-sm text-muted-foreground">
-                        Showing {startIndex + 1} to {Math.min(endIndex, filteredClients.length)} of {filteredClients.length} clients
+            <TabsContent value={activeTab} className="space-y-6">
+              {loading ? (
+                <Card className="glass-card border-border/50">
+                  <CardContent className="p-8">
+                    <div className="flex items-center justify-center">
+                      <div className="text-center">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                        <p className="text-muted-foreground">Loading clients...</p>
                       </div>
-                      <Pagination>
-                        <PaginationContent>
-                          <PaginationItem>
-                            <PaginationPrevious
-                              onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                              className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                            />
-                          </PaginationItem>
-
-                          {getPageNumbers().map((page, index) => (
-                            <PaginationItem key={index}>
-                              {page === '...' ? (
-                                <PaginationEllipsis />
-                              ) : (
-                                <PaginationLink
-                                  onClick={() => setCurrentPage(page as number)}
-                                  isActive={currentPage === page}
-                                  className="cursor-pointer"
-                                >
-                                  {page}
-                                </PaginationLink>
-                              )}
-                            </PaginationItem>
-                          ))}
-
-                          <PaginationItem>
-                            <PaginationNext
-                              onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                              className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                            />
-                          </PaginationItem>
-                        </PaginationContent>
-                      </Pagination>
                     </div>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
-      </div>
+                  </CardContent>
+                </Card>
+              ) : filteredClients.length === 0 ? (
+                <Card className="glass-card border-border/50">
+                  <CardContent className="p-16 text-center">
+                    <div className="w-24 h-24 bg-gradient-primary rounded-full flex items-center justify-center mx-auto mb-6 animate-float">
+                      <User className="h-12 w-12 text-white" />
+                    </div>
+                    <h3 className="text-2xl font-bold mb-3">
+                      {clients.length === 0 ? 'No clients yet' : 'No clients found'}
+                    </h3>
+                    <p className="text-muted-foreground mb-6 text-lg">
+                      {clients.length === 0
+                        ? 'Start building your customer base by adding your first client'
+                        : 'Try adjusting your search or filter criteria'}
+                    </p>
+                    {clients.length === 0 && (
+                      <Button
+                        onClick={() => setShowAddModal(true)}
+                        size="lg"
+                        className="bg-gradient-primary hover:shadow-glow transition-all duration-300 hover-scale"
+                      >
+                        <Plus className="mr-2 h-5 w-5" />
+                        Add Your First Client
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              ) : (
+                <Card className="glass-card border-none">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-[8px] font-semibold text-[#000000] text-[24px]">
+                      <div className="border-[1px] border-[#D1D5DB] rounded-[3.81px]">
+                        <img
+                          src="../assets/images/2User.svg"
+                          alt="clients directory icon"
+                          style={{
+                            filter:
+                              'brightness(0) saturate(100%) invert(23%) sepia(100%) saturate(7499%) hue-rotate(222deg) brightness(100%) contrast(100%)'
+                          }}
+                        />
+                      </div>
+                      Client Directory
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className=" overflow-hidden">
+                      <Table className="border-collapse [&_th]:border-b-0">
+                        <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
+                          <TableRow className="">
+                            <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                              Clients
+                            </TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Contact</TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">
+                              {' '}
+                              Total Jobs
+                            </TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Revenue</TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Job</TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Status</TableHead>
+                            <TableHead className="rounded-r-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                              Actions
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
+                          {currentClients.map((client) => (
+                            <TableRow key={client.id} className="border-border/50 hover:bg-muted/30">
+                              <TableCell className="text-[12px] font-medium text-[#0051FE]">{client.name}</TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">{client.phone}</TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                {client.jobCount}
+                              </TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                ${client.totalRevenue.toFixed(2)}
+                              </TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                {client.lastJobDate ? (
+                                  <div className="text-sm">{new Date(client.lastJobDate).toLocaleDateString()}</div>
+                                ) : (
+                                  <span className="text-muted-foreground text-sm">Never</span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                {getStatusBadge(client)}
+                              </TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                <div className="flex items-center space-x-1">
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-8 w-8 p-0 hover:bg-transparent hover:scale-110"
+                                      >
+                                        <svg
+                                          xmlns="http://www.w3.org/2000/svg"
+                                          width="24"
+                                          height="24"
+                                          viewBox="0 0 24 24"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          strokeWidth="2"
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          className="text-gray-600"
+                                        >
+                                          <circle cx="5" cy="12" r="1" />
+                                          <circle cx="12" cy="12" r="1" />
+                                          <circle cx="19" cy="12" r="1" />
+                                        </svg>
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="place-items-center p-0">
+                                      <DropdownMenuItem
+                                        onClick={() => setSelectedClientId(client.id)}
+                                        className="cursor-pointer"
+                                      >
+                                        View Details
+                                      </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
 
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                      <div className="mt-6 flex items-center justify-between">
+                        <div className="text-sm text-muted-foreground">
+                          Showing {startIndex + 1} to {Math.min(endIndex, filteredClients.length)} of{' '}
+                          {filteredClients.length} clients
+                        </div>
+                        <Pagination>
+                          <PaginationContent>
+                            <PaginationItem>
+                              <PaginationPrevious
+                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                                className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                              />
+                            </PaginationItem>
+
+                            {getPageNumbers().map((page, index) => (
+                              <PaginationItem key={index}>
+                                {page === '...' ? (
+                                  <PaginationEllipsis />
+                                ) : (
+                                  <PaginationLink
+                                    onClick={() => setCurrentPage(page as number)}
+                                    isActive={currentPage === page}
+                                    className="cursor-pointer"
+                                  >
+                                    {page}
+                                  </PaginationLink>
+                                )}
+                              </PaginationItem>
+                            ))}
+
+                            <PaginationItem>
+                              <PaginationNext
+                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                                className={
+                                  currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'
+                                }
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
       {/* Add Client Modal */}
       <AddClientModal open={showAddModal} onOpenChange={setShowAddModal} onClientAdded={fetchClients} />
 
