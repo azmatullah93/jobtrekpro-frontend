@@ -3,16 +3,13 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import ProfileCompletionModal from '@/components/profile/ProfileCompletionModal';
-
 interface ProfileGuardProps {
   children: React.ReactNode;
 }
-
 const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
   const { user, profileStatus, fetchUserProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   const [showProfileCompletion, setShowProfileCompletion] = useState(false);
-
   useEffect(() => {
     const checkProfile = async () => {
       if (user && user.emailVerified) {
@@ -23,26 +20,26 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
         setLoading(false);
       }
     };
-
     checkProfile();
   }, [user?.id, user?.emailVerified]); // Only depend on user ID and email verification status
-
   useEffect(() => {
-    // Enforce onboarding for all roles when profile is incomplete
+    if (user?.role === 'va_admin') {
+      setShowProfileCompletion(false);
+      return;
+    }
+    // Enforce onboarding for other roles when profile is incomplete
     if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
-      console.log("🔍 ProfileGuard: Profile incomplete, showing completion modal for role:", user?.role);
+      console.log(":mag: ProfileGuard: Profile incomplete, showing completion modal for role:", user?.role);
       setShowProfileCompletion(true);
     } else {
       setShowProfileCompletion(false);
     }
   }, [profileStatus, user]);
-
   const handleProfileCompletion = async () => {
     // Refresh user data after profile completion
     await fetchUserProfile();
     setShowProfileCompletion(false);
   };
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -53,10 +50,9 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
       </div>
     );
   }
-
-  // If profile is incomplete, show modal and block access for any role
-  if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
-    console.log("🔍 ProfileGuard Debug:", {
+  // If profile is incomplete, show modal and block access for any role EXCEPT VA users
+  if (profileStatus && !profileStatus.isComplete && user?.emailVerified && user?.role !== 'va_admin') {
+    console.log(":mag: ProfileGuard Debug:", {
       userRole: user?.role,
       profileStatus,
       isComplete: profileStatus?.isComplete,
@@ -73,7 +69,6 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
             </p>
           </div>
         </div>
-        
         <ProfileCompletionModal
           open={showProfileCompletion}
           onComplete={handleProfileCompletion}
@@ -90,7 +85,6 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
       </>
     );
   }
-
   // Profile is complete, render protected content
   // If user just completed onboarding, redirect to dashboard index
   if (user?.emailVerified && profileStatus?.isComplete) {
@@ -98,5 +92,4 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
   }
   return <>{children}</>;
 };
-
 export default ProfileGuard;
