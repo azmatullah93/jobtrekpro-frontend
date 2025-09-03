@@ -61,7 +61,7 @@ const ForgotPassword: React.FC = () => {
                 Forgot Password?
               </h2>
               <p className="text-black text-[18px] font-normal text-center">
-                It's Okay! Enter your account's email and we'll send you a link to reset your password.
+                Enter your account's email and we'll send you a link to reset your password.
               </p>
             </div>
           </div>

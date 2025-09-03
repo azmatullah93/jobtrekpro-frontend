@@ -4,7 +4,6 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import { GoogleLogin } from '@react-oauth/google'
-import axios from 'axios'
 import { Loader2 } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -280,7 +279,7 @@ const Auth: React.FC = () => {
                     <p className="text-red-500 text-sm mt-1">{signUpErrors.confirmPassword.message}</p>
                   )}
 
-                  <div className="mt-[27px] flex items-center gap-2.5">
+                  <div className="mt-[27px] relative flex items-center gap-2.5">
                     <Checkbox id="terms" className="rounded-[4px] border-2" required />
                     <label htmlFor="terms" className="text-[#6B7280] text-base font-medium">
                       I Agree to the Terms & Conditions

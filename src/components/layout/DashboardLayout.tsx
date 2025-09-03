@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
+import api from '@/lib/axios'
 import { ChevronDown, Loader2, Search, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AppSidebar } from './AppSidebar'
-import { useEffect, useState } from 'react'
-import api from '@/lib/axios'
 
 interface UserProfile {
   id: string
@@ -164,7 +164,9 @@ const DashboardLayout = () => {
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col items-start text-sm">
-                        <span className="text-[#1F2937] text-sm  font-semibold">{user?.firstName || 'no name'}</span>
+                        <div>
+                          <span className="text-[#1F2937] text-sm  font-semibold">{user?.firstName || 'no name'}</span> <span className="text-[#1F2937] text-sm  font-semibold">{user?.lastName || 'no name'}</span>
+                        </div>
                         <span className="text-[#6B7280] text-[12px] font-regular">
                           {user?.email ?? 'demo@fieldtrek.com'}
                         </span>

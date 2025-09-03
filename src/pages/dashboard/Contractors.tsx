@@ -1242,7 +1242,7 @@ const Contractors = () => {
             <div className="space-y-6">
               <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl">
                 <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                  {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
+                  {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                 </div>
                 <div className="flex-1 ml-3">
                   <div className="font-semibold text-lg">
@@ -1829,7 +1829,7 @@ const Contractors = () => {
                         selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                       }`}
                     >
-                      {/* {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)} */}
+                      {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                     </div>
                   )}
                 </div>
