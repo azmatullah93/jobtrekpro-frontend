@@ -1253,6 +1253,7 @@ const Contractors = () => {
                 <Button
                   variant="ghost"
                   size="sm"
+                  className='mt-8'
                   onClick={() => {
                     setIsEditOnboarding(true)
                     setOnboardingStep(1)

@@ -39,6 +39,12 @@ const ContractorSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [errors, setErrors] = useState({
+    firstName: '',
+    lastName: '',
+    dateOfBirth: '',
+    homeBaseAddress: ''
+  });
 
   useEffect(() => {
     const load = async () => {
@@ -155,8 +161,53 @@ const ContractorSettings: React.FC = () => {
     }
   };
 
+  // Add validation function
+  const validateForm = () => {
+    const newErrors = {
+      firstName: '',
+      lastName: '',
+      dateOfBirth: '',
+      homeBaseAddress: ''
+    };
+    
+    let isValid = true;
+    
+    // Validate firstName
+    if (!form.firstName.trim()) {
+      newErrors.firstName = 'First name is required';
+      isValid = false;
+    }
+    
+    // Validate lastName
+    if (!form.lastName.trim()) {
+      newErrors.lastName = 'Last name is required';
+      isValid = false;
+    }
+    
+    // Validate dateOfBirth
+    if (!form.dateOfBirth.trim()) {
+      newErrors.dateOfBirth = 'Date of birth is required';
+      isValid = false;
+    }
+    
+    // Validate homeBaseAddress
+    if (!form.homeBaseAddress.trim()) {
+      newErrors.homeBaseAddress = 'Home base address is required';
+      isValid = false;
+    }
+    
+    setErrors(newErrors);
+    return isValid;
+  };
+
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Validate form before saving
+    if (!validateForm()) {
+      return;
+    }
+    
     setSaving(true);
     try {
       await api.put('/contractors/me', {
@@ -243,10 +294,16 @@ const ContractorSettings: React.FC = () => {
             <div>
               <Label>First name</Label>
               <Input value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} />
+              {errors.firstName && (
+                <span className="text-red-500 text-sm font-medium">{errors.firstName}</span>
+              )}
             </div>
             <div>
               <Label>Last name</Label>
               <Input value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} />
+              {errors.lastName && (
+                <span className="text-red-500 text-sm font-medium">{errors.lastName}</span>
+              )}
             </div>
             <div>
               <Label>Email</Label>
@@ -268,6 +325,9 @@ const ContractorSettings: React.FC = () => {
             <div className="md:col-span-2">
               <Label>Home base address</Label>
               <Input value={form.homeBaseAddress} onChange={(e) => setForm({ ...form, homeBaseAddress: e.target.value })} />
+              {errors.homeBaseAddress && (
+                <span className="text-red-500 text-sm font-medium">{errors.homeBaseAddress}</span>
+              )}
             </div>
             <div>
               <Label>License Number</Label>

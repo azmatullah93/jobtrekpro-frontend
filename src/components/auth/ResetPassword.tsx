@@ -61,7 +61,7 @@ const ResetPassword: React.FC = () => {
 
       if (!userEmail) {
         toast({
-          title: 'Auto-login failed',
+          title: '',
           description: 'Password reset successful, Please login',
           variant: 'destructive'
         })
@@ -79,9 +79,9 @@ const ResetPassword: React.FC = () => {
 
       if (error) {
         toast({
-          title: 'Auto-login failed',
-          description: 'Password reset successful, but auto-login failed. Please sign in manually.',
-          variant: 'destructive'
+          title: '',
+          description: 'Password reset successful, Please login',
+          variant: 'default'
         })
         setPasswordReset(true)
       } else {

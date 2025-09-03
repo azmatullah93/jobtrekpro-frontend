@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { ChevronDown, Clock, Crown, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
+import { ChevronDown, Clock, Crown, Loader2, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export default function UserManagement() {
@@ -38,6 +38,15 @@ export default function UserManagement() {
   const [deletingVA, setDeletingVA] = useState(null)
   const [selectedUser, setSelectedUser] = useState(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [recordsPerPage] = useState(10)
+  const [vaErrors, setVaErrors] = useState({
+    first_name: '',
+    last_name: '',
+    email: '',
+    mobile_number: ''
+  })
+  const [creatingVA, setCreatingVA] = useState(false)
 
   // Create admin user object from current logged-in user
   const createCurrentAdminUser = () => {
@@ -47,8 +56,7 @@ export default function UserManagement() {
       id: currentUser.id,
       name: `${currentUser.firstName} ${currentUser.lastName}`,
       email: currentUser.email,
-      // role: currentUser.role || 'owner',
-      role: 'va_admin',
+      role: currentUser.role || 'owner',
       status: currentUser.emailVerified ? 'active' : 'pending',
       lastLogin: 'Current Session',
       avatar: currentUser.picture || '/placeholder.svg'
@@ -170,9 +178,58 @@ export default function UserManagement() {
     }
   }
 
+  // Add validation function for VA form
+  const validateVAForm = () => {
+    const newErrors = {
+      first_name: '',
+      last_name: '',
+      email: '',
+      mobile_number: ''
+    };
+    
+    let isValid = true;
+    
+    // Validate first name
+    if (!newVA.first_name.trim()) {
+      newErrors.first_name = 'First name is required';
+      isValid = false;
+    }
+    
+    // Validate last name
+    if (!newVA.last_name.trim()) {
+      newErrors.last_name = 'Last name is required';
+      isValid = false;
+    }
+    
+    // Validate email
+    if (!newVA.email.trim()) {
+      newErrors.email = 'Email is required';
+      isValid = false;
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newVA.email)) {
+      newErrors.email = 'Please enter a valid email address';
+      isValid = false;
+    }
+    
+    // Validate mobile number
+    if (!newVA.mobile_number.trim()) {
+      newErrors.mobile_number = 'Mobile number is required';
+      isValid = false;
+    }
+    
+    setVaErrors(newErrors);
+    return isValid;
+  };
+
   // Create new VA Assistant
   const handleCreateVA = async () => {
+    // Validate form before submitting
+    if (!validateVAForm()) {
+      return;
+    }
+
     try {
+      setCreatingVA(true);
+      
       const vaFormData = {
         first_name: newVA.first_name,
         last_name: newVA.last_name,
@@ -190,6 +247,12 @@ export default function UserManagement() {
 
         // Reset form and close modal
         setNewVA({
+          first_name: '',
+          last_name: '',
+          email: '',
+          mobile_number: ''
+        })
+        setVaErrors({
           first_name: '',
           last_name: '',
           email: '',
@@ -213,6 +276,8 @@ export default function UserManagement() {
         description: 'Failed to create VA Assistant',
         variant: 'destructive'
       })
+    } finally {
+      setCreatingVA(false)
     }
   }
 
@@ -431,6 +496,12 @@ export default function UserManagement() {
 
   console.log(combinedUsers, 'COMBINED USERS')
 
+  // Pagination logic
+  const indexOfLastRecord = currentPage * recordsPerPage
+  const indexOfFirstRecord = indexOfLastRecord - recordsPerPage
+  const currentRecords = combinedUsers.slice(indexOfFirstRecord, indexOfLastRecord)
+  const totalPages = Math.ceil(combinedUsers.length / recordsPerPage)
+
   const userStats = {
     total: adminUsers.length + contractors.length + vaAssistants.length,
     active:
@@ -505,6 +576,9 @@ export default function UserManagement() {
                         placeholder="Enter first name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
+                      {vaErrors.first_name && (
+                        <span className="text-red-500 text-sm">{vaErrors.first_name}</span>
+                      )}
                     </div>
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_email" className="text-[14px] font-semibold text-[#000000]">
@@ -518,6 +592,9 @@ export default function UserManagement() {
                         placeholder="Enter Email"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
+                      {vaErrors.email && (
+                        <span className="text-red-500 text-sm">{vaErrors.email}</span>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-[16px]">
@@ -532,6 +609,9 @@ export default function UserManagement() {
                         placeholder="Enter last name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
+                      {vaErrors.last_name && (
+                        <span className="text-red-500 text-sm">{vaErrors.last_name}</span>
+                      )}
                     </div>
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_mobile" className="text-[14px] font-semibold text-[#000000]">
@@ -544,6 +624,9 @@ export default function UserManagement() {
                         placeholder="Enter mobile number"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
+                      {vaErrors.mobile_number && (
+                        <span className="text-red-500 text-sm">{vaErrors.mobile_number}</span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -557,9 +640,17 @@ export default function UserManagement() {
                   </Button>
                   <Button
                     onClick={handleCreateVA}
-                    className="w-[139px] h-[41px] text-[14px] font-bold text-[#FFFFFF] border-[1px] rounded-[8px] bg-[#0051FE] hover:bg-[#0046E0]"
+                    disabled={creatingVA}
+                    className="w-[139px] h-[41px] text-[14px] font-bold text-[#FFFFFF] border-[1px] rounded-[8px] bg-[#0051FE] hover:bg-[#0046E0] disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Add VA
+                    {creatingVA ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      'Add VA'
+                    )}
                   </Button>
                 </div>
               </DialogContent>
@@ -768,7 +859,7 @@ export default function UserManagement() {
                 </TableRow>
               </TableHeader>
               <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
-                {combinedUsers.map((user) => {
+                {currentRecords.map((user) => {
                   return (
                     <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="text-[12px] font-medium text-[#0051FE]">{user.name}</TableCell>
@@ -866,6 +957,46 @@ export default function UserManagement() {
               </TableBody>
             </Table>
           </CardContent>
+          
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between px-6 py-4 border-t">
+              <div className="text-sm text-muted-foreground">
+                Showing {indexOfFirstRecord + 1} to {Math.min(indexOfLastRecord, combinedUsers.length)} of {combinedUsers.length} users
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <Button
+                      key={page}
+                      variant={currentPage === page ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(page)}
+                      className="w-8 h-8 p-0"
+                    >
+                      {page}
+                    </Button>
+                  ))}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </Card>
       </div>
 
