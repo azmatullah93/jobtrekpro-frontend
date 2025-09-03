@@ -68,6 +68,24 @@ const Contractors = () => {
   const [isPendingOpen, setIsPendingOpen] = useState(false)
   const [isPendingDetailsOpen, setIsPendingDetailsOpen] = useState(false)
 
+  // Helper function to normalize avatar URL
+  const normalizeAvatarUrl = (url: string | null | undefined): string | null => {
+    if (!url || url === 'null' || url === '') return null
+
+    // If it's already a full URL, return as is
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return url
+    }
+
+    // If it's a relative path, convert to full URL
+    if (url.startsWith('/')) {
+      return `${window.location.origin}${url}`
+    }
+
+    // If it's just a filename, assume it's in the uploads directory
+    return `${window.location.origin}/uploads/${url}`
+  }
+
   const [newContractor, setNewContractor] = useState({
     firstName: '',
     lastName: '',
@@ -97,6 +115,21 @@ const Contractors = () => {
     try {
       const response = await api.get('/contractors')
       const data = response.data.data
+
+      // Debug raw contractor data from backend
+      console.log('🔄 Raw contractor data from backend:', data)
+      if (Array.isArray(data)) {
+        data.forEach((contractor, index) => {
+          console.log(`Raw contractor ${index + 1}:`, {
+            name: `${contractor.firstName} ${contractor.lastName}`,
+            avatar_url: contractor.avatar_url,
+            avatarUrl: contractor.avatarUrl,
+            user: contractor.user,
+            metadata: contractor.user?.metadata
+          })
+        })
+      }
+
       const transformedData = (data || []).map(
         (contractor: {
           id: string
@@ -124,6 +157,7 @@ const Contractors = () => {
           createdAt?: string
           lastActive?: string
           avatarUrl?: string | null
+          avatar_url?: string | null
           creator_name?: string | null
           creator_email?: string | null
         }) => ({
@@ -153,12 +187,22 @@ const Contractors = () => {
           createdAt: contractor.createdAt?.split('T')[0] || '',
           lastActive: contractor.lastActive?.split('T')[0] || '',
           // pass through avatar for cards/details
-          avatarUrl: contractor.avatarUrl || undefined,
+          avatarUrl: normalizeAvatarUrl(contractor.avatar_url || contractor.avatarUrl) || undefined,
           creatorName: contractor.creator_name || 'Unknown',
           creatorEmail: contractor.creator_email || null
         })
       )
       console.log('🔄 Transformed contractors:', transformedData)
+
+      // Debug avatar data for contractors
+      transformedData.forEach((contractor, index) => {
+        console.log(`Contractor ${index + 1} avatar data:`, {
+          name: `${contractor.firstName} ${contractor.lastName}`,
+          avatarUrl: contractor.avatarUrl,
+          hasAvatar: !!contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== ''
+        })
+      })
+
       setContractors(transformedData)
     } catch (error) {
       console.error('💥 Exception in loadContractors:', error)
@@ -580,13 +624,12 @@ const Contractors = () => {
                                 <div key={index} className="flex flex-col items-center" style={{ width: '169px' }}>
                                   {/* Step indicator line */}
                                   <div
-                                    className={`w-full h-[8px] rounded-full ${
-                                      index + 1 < onboardingStep
+                                    className={`w-full h-[8px] rounded-full ${index + 1 < onboardingStep
+                                      ? 'bg-[#0051FE]'
+                                      : index + 1 === onboardingStep
                                         ? 'bg-[#0051FE]'
-                                        : index + 1 === onboardingStep
-                                          ? 'bg-[#0051FE]'
-                                          : 'bg-[#E0EAFE]'
-                                    }`}
+                                        : 'bg-[#E0EAFE]'
+                                      }`}
                                   ></div>
                                   {/* Step label */}
                                   <span className="text-sm mt-2 text-center font-medium text-black">
@@ -1167,11 +1210,11 @@ const Contractors = () => {
                       ))}
                     </div>
                     <div className="flex items-center gap-3 mb-2">
-                      {contractor.avatarUrl ? (
+                      {contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== '' ? (
                         <img
                           src={contractor.avatarUrl}
                           alt="avatar"
-                          className="h-[19.05px] w-[19.05px] rounded-full object-cover"
+                          className="h-9 w-9 rounded-full object-cover"
                         />
                       ) : (
                         <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
@@ -1241,9 +1284,17 @@ const Contractors = () => {
           {selectedContractor && !isEditOnboarding && (
             <div className="space-y-6">
               <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl">
-                <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                  {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
-                </div>
+                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
+                  <img
+                    src={selectedContractor.avatarUrl}
+                    alt="avatar"
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                  </div>
+                )}
                 <div className="flex-1 ml-3">
                   <div className="font-semibold text-lg">
                     {selectedContractor.firstName} {selectedContractor.lastName}
@@ -1428,7 +1479,23 @@ const Contractors = () => {
           )}
           {selectedContractor && isEditOnboarding && (
             <div className="space-y-6">
-              <div className="text-lg font-semibold">Edit Contractor</div>
+              <div className="flex items-center gap-4 mb-6">
+                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
+                  <img
+                    src={selectedContractor.avatarUrl}
+                    alt="avatar"
+                    className="h-16 w-16 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="h-16 w-16 rounded-full bg-primary text-white flex items-center justify-center text-lg font-bold">
+                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                  </div>
+                )}
+                <div>
+                  <div className="text-lg font-semibold">Edit Contractor</div>
+                  <div className="text-sm text-muted-foreground">Update contractor information</div>
+                </div>
+              </div>
               {/* Full contractor fields (same as add) */}
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1818,7 +1885,7 @@ const Contractors = () => {
               </DialogHeader>
               <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
-                  {selectedContractor.avatarUrl ? (
+                  {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
                     <img
                       src={selectedContractor.avatarUrl}
                       alt="avatar"
@@ -1826,9 +1893,8 @@ const Contractors = () => {
                     />
                   ) : (
                     <div
-                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
-                        selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
-                      }`}
+                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
+                        }`}
                     >
                       {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                     </div>
@@ -1847,7 +1913,7 @@ const Contractors = () => {
                   <div>
                     <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Email</div>
                     <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                      <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                      <div className="min-h-[36px] min-w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                         <img src="/assets/images/Message.svg" alt="" />
                       </div>
                       {selectedContractor.email}

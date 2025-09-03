@@ -10,7 +10,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '@/contexts/AuthContext'
 import { toast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { ChevronDown, Clock, Crown, Loader2, Mail, MapPin, Phone, Settings, Shield, UserCheck, Users } from 'lucide-react'
+import {
+  ChevronDown,
+  Clock,
+  Crown,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Settings,
+  Shield,
+  UserCheck,
+  Users
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export default function UserManagement() {
@@ -59,7 +71,7 @@ export default function UserManagement() {
       role: currentUser.role || 'owner',
       status: currentUser.emailVerified ? 'active' : 'pending',
       lastLogin: 'Current Session',
-      avatar: currentUser.picture || '/placeholder.svg'
+      avatar: (currentUser as any).avatar_url || currentUser.picture || null
     }
   }
 
@@ -70,15 +82,43 @@ export default function UserManagement() {
       // Use a safer endpoint that exists
       const response = await api.get('/profile')
       console.log('Fetch Admin Users Response:', response.data)
+      console.log('Current User Data:', currentUser)
+      console.log('Current User Avatar Fields:', {
+        picture: currentUser?.picture,
+        // Check if currentUser has any avatar-related properties
+        ...(currentUser as any)
+      })
+
+      // Check if profile response has avatar data
+      if (response.data.success && response.data.data) {
+        console.log('Profile Response Data:', response.data.data)
+        console.log('Profile Avatar Fields:', {
+          avatar_url: response.data.data.avatar_url,
+          picture: response.data.data.picture,
+          avatar: response.data.data.avatar
+        })
+      }
 
       if (response.data.success) {
-        // Since we're getting profile data, create admin user from current user
-        const currentAdmin = createCurrentAdminUser()
-        if (currentAdmin) {
-          setAdminUsers([currentAdmin])
+        // Use the profile response data to create admin user with proper avatar
+        const profileData = response.data.data || response.data
+        console.log('Using profile data for admin:', profileData)
+
+        const adminUser = {
+          id: currentUser.id,
+          name: `${currentUser.firstName} ${currentUser.lastName}`,
+          email: currentUser.email,
+          role: currentUser.role || 'owner',
+          status: currentUser.emailVerified ? 'active' : 'pending',
+          lastLogin: 'Current Session',
+          avatar: profileData.avatar_url || profileData.picture || profileData.avatar || null
         }
+
+        console.log('Created admin user with avatar:', adminUser)
+        setAdminUsers([adminUser])
       } else {
         // If API fails, just show current user
+        console.log('API failed, using current user data as fallback')
         const currentAdmin = createCurrentAdminUser()
         if (currentAdmin) {
           setAdminUsers([currentAdmin])
@@ -98,6 +138,7 @@ export default function UserManagement() {
       }
 
       // If API fails, just show current user
+      console.log('API error, using current user data as fallback')
       const currentAdmin = createCurrentAdminUser()
       if (currentAdmin) {
         setAdminUsers([currentAdmin])
@@ -185,51 +226,51 @@ export default function UserManagement() {
       last_name: '',
       email: '',
       mobile_number: ''
-    };
-    
-    let isValid = true;
-    
+    }
+
+    let isValid = true
+
     // Validate first name
     if (!newVA.first_name.trim()) {
-      newErrors.first_name = 'First name is required';
-      isValid = false;
+      newErrors.first_name = 'First name is required'
+      isValid = false
     }
-    
+
     // Validate last name
     if (!newVA.last_name.trim()) {
-      newErrors.last_name = 'Last name is required';
-      isValid = false;
+      newErrors.last_name = 'Last name is required'
+      isValid = false
     }
-    
+
     // Validate email
     if (!newVA.email.trim()) {
-      newErrors.email = 'Email is required';
-      isValid = false;
+      newErrors.email = 'Email is required'
+      isValid = false
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newVA.email)) {
-      newErrors.email = 'Please enter a valid email address';
-      isValid = false;
+      newErrors.email = 'Please enter a valid email address'
+      isValid = false
     }
-    
+
     // Validate mobile number
     if (!newVA.mobile_number.trim()) {
-      newErrors.mobile_number = 'Mobile number is required';
-      isValid = false;
+      newErrors.mobile_number = 'Mobile number is required'
+      isValid = false
     }
-    
-    setVaErrors(newErrors);
-    return isValid;
-  };
+
+    setVaErrors(newErrors)
+    return isValid
+  }
 
   // Create new VA Assistant
   const handleCreateVA = async () => {
     // Validate form before submitting
     if (!validateVAForm()) {
-      return;
+      return
     }
 
     try {
-      setCreatingVA(true);
-      
+      setCreatingVA(true)
+
       const vaFormData = {
         first_name: newVA.first_name,
         last_name: newVA.last_name,
@@ -240,6 +281,20 @@ export default function UserManagement() {
       const response = await api.post('/va', vaFormData)
 
       if (response.data.success) {
+        // Get the new VA data from response
+        const newVAData = response.data.data ||
+          response.data.va || {
+          id: Date.now(), // Fallback ID
+          firstName: newVA.first_name,
+          lastName: newVA.last_name,
+          email: newVA.email,
+          mobileNumber: newVA.mobile_number,
+          status: 'invited'
+        }
+
+        // Add new VA to state without API call
+        setVaAssistants((prev) => [...prev, newVAData])
+
         toast({
           title: 'Success',
           description: 'VA Assistant created successfully!'
@@ -259,9 +314,6 @@ export default function UserManagement() {
           mobile_number: ''
         })
         setIsOpen(false)
-
-        // Refresh VA Assistants list
-        fetchVaAssistants()
       } else {
         toast({
           title: 'Error',
@@ -312,14 +364,14 @@ export default function UserManagement() {
           description: 'VA Assistant deleted successfully!'
         })
 
+        // Remove VA from state without API call
+        setVaAssistants((prev) => prev.filter((va) => va.id !== deletingVA.id))
+
         // Reset state and close modals
         setDeletingVA(null)
         setIsDeleteOpen(false)
         setIsDetailsOpen(false) // Close the details modal
         setSelectedUser(null) // Clear selected user
-
-        // Refresh VA Assistants list
-        fetchVaAssistants()
       } else {
         toast({
           title: 'Error',
@@ -339,6 +391,8 @@ export default function UserManagement() {
 
   // Open user details modal
   const openUserDetails = (user) => {
+    console.log('Opening user details for:', user)
+    console.log('User avatar:', user.avatar)
     setSelectedUser(user)
     setIsDetailsOpen(true)
   }
@@ -350,43 +404,61 @@ export default function UserManagement() {
       first_name: va.firstName || va.first_name,
       last_name: va.lastName || va.last_name,
       email: va.email,
-      mobile_number: va.mobileNumber || va.mobile_number
+      mobile_number: va.mobileNumber || va.mobile_number,
+      status: va.status || 'invited'
     })
     setIsEditOpen(true)
-  }
-
-  // Handle Contractor editing
-  const handleEditContractor = (contractor: any) => {
-    // For now, just show a toast message since we don't have contractor edit functionality yet
-    toast({
-      title: 'Info',
-      description: 'Contractor editing functionality will be implemented soon!',
-      variant: 'default'
-    })
   }
 
   // Handle VA Assistant update
   const handleUpdateVA = async () => {
     try {
-      const response = await api.put(`/va/${editingVA.id}/edit`, {
+      // Prepare update data - exclude email if user is active
+      const updateData: any = {
         first_name: editingVA.first_name,
         last_name: editingVA.last_name,
-        email: editingVA.email,
         mobile_number: editingVA.mobile_number
-      })
+      }
+
+      // Only include email if user is not active
+      if (editingVA.status !== 'active' && editingVA.status !== 'approved') {
+        updateData.email = editingVA.email
+      }
+
+      const response = await api.put(`/va/${editingVA.id}/edit`, updateData)
 
       if (response.data.success) {
-        toast({
-          title: 'Success',
-          description: 'VA Assistant updated successfully!'
-        })
+        // Update VA in state without API call
+        setVaAssistants((prev) =>
+          prev.map((va) => {
+            if (va.id === editingVA.id) {
+              return {
+                ...va,
+                firstName: editingVA.first_name,
+                lastName: editingVA.last_name,
+                mobileNumber: editingVA.mobile_number,
+                // Only update email if it was allowed to change
+                ...(editingVA.status !== 'active' && editingVA.status !== 'approved' && { email: editingVA.email })
+              }
+            }
+            return va
+          })
+        )
 
-        // Reset form and close modal
+        // Close the edit modal first
         setEditingVA(null)
         setIsEditOpen(false)
 
-        // Refresh VA Assistants list
-        fetchVaAssistants()
+        // Close the details modal if it's open to prevent data sync issues
+        setIsDetailsOpen(false)
+        setSelectedUser(null)
+
+        // Show success message explaining why modal closed
+        toast({
+          title: 'Success',
+          description: 'VA Assistant updated successfully!',
+          variant: 'default'
+        })
       } else {
         toast({
           title: 'Error',
@@ -469,7 +541,12 @@ export default function UserManagement() {
 
   // Combine all users for the Team Members table in the order: admins first, then contractors, then VA
   const combinedUsers = [
-    ...adminUsers.map((user) => ({ ...user, isAdmin: true, userType: 'admin' })),
+    ...adminUsers.map((user) => ({
+      ...user,
+      isAdmin: true,
+      userType: 'admin',
+      avatar: user.avatar || user.picture || user.avatar_url || null
+    })),
     ...contractors.map((contractor) => ({
       id: contractor.id,
       name: `${contractor.firstName} ${contractor.lastName}`,
@@ -477,7 +554,7 @@ export default function UserManagement() {
       role: 'contractor', // Fixed role for contractors
       status: contractor.status || 'pending', // Use real contractor status
       lastLogin: 'N/A',
-      avatar: contractor.avatar_url || '/placeholder.svg',
+      avatar: contractor.avatar_url || null,
       isAdmin: false,
       userType: 'contractor',
       // Additional contractor fields
@@ -490,10 +567,10 @@ export default function UserManagement() {
       name: `${va.firstName || va.first_name} ${va.lastName || va.last_name}`,
       email: va.email,
       role: 'va_admin', // Fixed role for VA assistants
-      status: va.status || 'active',
+      status: va.status || 'invited',
       lastLogin:
         va.lastLoginAt || va.last_login_at ? new Date(va.lastLoginAt || va.last_login_at).toLocaleDateString() : 'N/A',
-      avatar: va.avatarUrl || va.avatar_url || '/placeholder.svg',
+      avatar: va.avatarUrl || va.avatar_url || null,
       isAdmin: false,
       userType: 'va_admin',
       // Additional VA fields for editing
@@ -539,11 +616,8 @@ export default function UserManagement() {
     return (
       <div className="min-h-screen bg-gradient-secondary/20 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto"></div>
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mx-auto"></div>
           <p className="mt-4 text-muted-foreground">Loading users...</p>
-          <Button onClick={retryFailedCalls} variant="outline" className="mt-4">
-            Retry
-          </Button>
         </div>
       </div>
     )
@@ -586,9 +660,7 @@ export default function UserManagement() {
                         placeholder="Enter first name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
-                      {vaErrors.first_name && (
-                        <span className="text-red-500 text-sm">{vaErrors.first_name}</span>
-                      )}
+                      {vaErrors.first_name && <span className="text-red-500 text-sm">{vaErrors.first_name}</span>}
                     </div>
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_email" className="text-[14px] font-semibold text-[#000000]">
@@ -602,9 +674,7 @@ export default function UserManagement() {
                         placeholder="Enter Email"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
-                      {vaErrors.email && (
-                        <span className="text-red-500 text-sm">{vaErrors.email}</span>
-                      )}
+                      {vaErrors.email && <span className="text-red-500 text-sm">{vaErrors.email}</span>}
                     </div>
                   </div>
                   <div className="space-y-[16px]">
@@ -619,9 +689,7 @@ export default function UserManagement() {
                         placeholder="Enter last name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
-                      {vaErrors.last_name && (
-                        <span className="text-red-500 text-sm">{vaErrors.last_name}</span>
-                      )}
+                      {vaErrors.last_name && <span className="text-red-500 text-sm">{vaErrors.last_name}</span>}
                     </div>
                     <div className="space-y-[16px]">
                       <Label htmlFor="va_mobile" className="text-[14px] font-semibold text-[#000000]">
@@ -634,9 +702,7 @@ export default function UserManagement() {
                         placeholder="Enter mobile number"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
-                      {vaErrors.mobile_number && (
-                        <span className="text-red-500 text-sm">{vaErrors.mobile_number}</span>
-                      )}
+                      {vaErrors.mobile_number && <span className="text-red-500 text-sm">{vaErrors.mobile_number}</span>}
                     </div>
                   </div>
                 </div>
@@ -700,7 +766,14 @@ export default function UserManagement() {
                         value={editingVA.email}
                         onChange={(e) => setEditingVA({ ...editingVA, email: e.target.value })}
                         placeholder="Enter email address"
+                        disabled={editingVA.status === 'active' || editingVA.status === 'approved'}
+                        className={
+                          editingVA.status === 'active' || editingVA.status === 'approved' || editingVA.status === 'invited'
+                            ? 'opacity-50 cursor-not-allowed'
+                            : ''
+                        }
                       />
+
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="edit_va_mobile">Mobile Number</Label>
@@ -857,8 +930,9 @@ export default function UserManagement() {
               <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
                 <TableRow>
                   <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
-                    Users
+                    Avatar
                   </TableHead>
+                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Users</TableHead>
                   <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Email</TableHead>
                   <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Role</TableHead>
                   <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Login</TableHead>
@@ -870,9 +944,39 @@ export default function UserManagement() {
               </TableHeader>
               <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
                 {currentRecords.map((user) => {
+                  // Check if VA is not accepted yet
+                  const isVANotAccepted =
+                    user.userType === 'va_admin' &&
+                    (user.status === 'pending' || user.status === 'rejected' || !user.status)
+
                   return (
-                    <TableRow key={user.id} className="hover:bg-muted/50 transition-colors">
-                      <TableCell className="text-[12px] font-medium text-[#0051FE]">{user.name}</TableCell>
+                    <TableRow
+                      key={user.id}
+                      className={`transition-colors ${isVANotAccepted ? 'bg-gray-50 opacity-60 hover:bg-gray-100' : 'hover:bg-muted/50'
+                        }`}
+                      title={isVANotAccepted ? 'VA not yet accepted - limited functionality' : ''}
+                    >
+                      <TableCell>
+                        <Avatar className="h-8 w-8">
+                          {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                          <AvatarFallback className="bg-primary text-white text-xs font-bold">
+                            {user.name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .join('')}
+                          </AvatarFallback>
+                        </Avatar>
+                      </TableCell>
+                      <TableCell className="text-[12px] font-medium text-[#0051FE]">
+                        <div className="flex items-center gap-2">
+                          {user.name}
+                          {isVANotAccepted && (
+                            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                              Not Accepted
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-[12px] font-medium text-[#000000]">{user.email}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
@@ -906,24 +1010,40 @@ export default function UserManagement() {
                         <Badge
                           variant="outline"
                           className={
-                            (user.status === 'active' || !user.userType) && !user.isAdmin
-                              ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                              : user.status === 'inactive' || user.status === 'pending'
-                                ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                                : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                            user.userType === 'va_admin'
+                              ? user.status === 'active' || user.status === 'approved'
+                                ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                : user.status === 'pending' || user.status === 'invited'
+                                  ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                  : user.status === 'rejected'
+                                    ? 'text-[#DC2626] bg-[#FEE2E2] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                    : 'text-[#6B7280] bg-[#F3F4F6] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                              : (user.status === 'active' || !user.userType) && !user.isAdmin
+                                ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                : user.status === 'inactive' || user.status === 'pending'
+                                  ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                  : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
                           }
                         >
-                          {user.userType === 'contractor'
-                            ? user.status === 'approved'
-                              ? 'Approved'
-                              : user.status === 'rejected'
-                                ? 'Rejected'
-                                : user.status === 'pending'
-                                  ? 'Pending'
-                                  : 'Pending'
-                            : user.isAdmin
-                              ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
-                              : 'Active'}
+                          {user.userType === 'va_admin'
+                            ? user.status === 'active' || user.status === 'approved'
+                              ? 'Active'
+                              : user.status === 'pending' || user.status === 'invited'
+                                ? 'Invited'
+                                : user.status === 'rejected'
+                                  ? 'Rejected'
+                                  : 'Not Set'
+                            : user.userType === 'contractor'
+                              ? user.status === 'approved'
+                                ? 'Approved'
+                                : user.status === 'rejected'
+                                  ? 'Rejected'
+                                  : user.status === 'pending'
+                                    ? 'Pending'
+                                    : 'Pending'
+                              : user.isAdmin
+                                ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
+                                : 'Active'}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -967,18 +1087,19 @@ export default function UserManagement() {
               </TableBody>
             </Table>
           </CardContent>
-          
+
           {/* Pagination Controls */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-6 py-4 border-t">
               <div className="text-sm text-muted-foreground">
-                Showing {indexOfFirstRecord + 1} to {Math.min(indexOfLastRecord, combinedUsers.length)} of {combinedUsers.length} users
+                Showing {indexOfFirstRecord + 1} to {Math.min(indexOfLastRecord, combinedUsers.length)} of{' '}
+                {combinedUsers.length} users
               </div>
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
                 >
                   Previous
@@ -987,7 +1108,7 @@ export default function UserManagement() {
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                     <Button
                       key={page}
-                      variant={currentPage === page ? "default" : "outline"}
+                      variant={currentPage === page ? 'default' : 'outline'}
                       size="sm"
                       onClick={() => setCurrentPage(page)}
                       className="w-8 h-8 p-0"
@@ -999,7 +1120,7 @@ export default function UserManagement() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
                 >
                   Next
@@ -1018,8 +1139,8 @@ export default function UserManagement() {
               <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl">
                 <div className="flex items-center gap-4">
                   <Avatar className="h-12 w-12">
-                    <AvatarImage src={selectedUser.avatar} alt={selectedUser.name} />
-                    <AvatarFallback className="bg-gradient-primary text-white text-lg font-bold">
+                    {selectedUser.avatar && <AvatarImage src={selectedUser.avatar} alt={selectedUser.name} />}
+                    <AvatarFallback className="bg-primary text-white text-lg font-bold">
                       {selectedUser.name
                         .split(' ')
                         .map((n) => n[0])
@@ -1039,26 +1160,28 @@ export default function UserManagement() {
                     </div>
                   </div>
                 </div>
-                                 <div className="flex gap-2">
-                   {/* Show Edit/Delete for VA users */}
-                   {(selectedUser.userType === 'va' || selectedUser.userType === 'va_admin') && (
-                     <>
-                       <Button variant="outline" size="sm" onClick={() => handleEditVA(selectedUser)}>
-                         Edit
-                       </Button>
-                       <Button variant="destructive" size="sm" onClick={() => handleDeleteVAClick(selectedUser)}>
-                         Delete
-                       </Button>
-                     </>
-                   )}
-                   
-                   {/* Show Edit for contractors (but not rejected ones) */}
-                   {selectedUser.userType === 'contractor' && selectedUser.status !== 'rejected' && (
-                     <Button variant="outline" size="sm" onClick={() => handleEditContractor(selectedUser)}>
-                       Edit
-                     </Button>
-                   )}
-                 </div>
+                <div className="flex gap-2 mt-10">
+                  {/* Show Edit/Delete for VA users */}
+                  {(selectedUser.userType === 'va' || selectedUser.userType === 'va_admin') && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          handleEditVA({
+                            ...selectedUser,
+                            status: selectedUser.status
+                          })
+                        }
+                      >
+                        Edit
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => handleDeleteVAClick(selectedUser)}>
+                        Delete
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

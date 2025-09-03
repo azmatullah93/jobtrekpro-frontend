@@ -1,5 +1,5 @@
 import axios from '@/lib/axios'; // Your axios instance
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react';
 
 interface User {
   id: string
@@ -249,12 +249,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const googleSignIn = async (credential: string) => {
     try {
       setLoading(true)
-
-      // Use the correct backend URL for Google OAuth
       const googleAuthUrl = `${import.meta.env.VITE_API_URL}/auth/google`
-
       console.log('🌐 Google OAuth: Attempting to authenticate with:', googleAuthUrl)
-
       const response = await axios.post(
         googleAuthUrl,
         { token: credential },
