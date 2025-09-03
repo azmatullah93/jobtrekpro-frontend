@@ -355,6 +355,16 @@ export default function UserManagement() {
     setIsEditOpen(true)
   }
 
+  // Handle Contractor editing
+  const handleEditContractor = (contractor: any) => {
+    // For now, just show a toast message since we don't have contractor edit functionality yet
+    toast({
+      title: 'Info',
+      description: 'Contractor editing functionality will be implemented soon!',
+      variant: 'default'
+    })
+  }
+
   // Handle VA Assistant update
   const handleUpdateVA = async () => {
     try {
@@ -1029,18 +1039,26 @@ export default function UserManagement() {
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  {selectedUser.userType === 'va' && (
-                    <>
-                      <Button variant="outline" size="sm" onClick={() => handleEditVA(selectedUser)}>
-                        Edit
-                      </Button>
-                      <Button variant="destructive" size="sm" onClick={() => handleDeleteVAClick(selectedUser)}>
-                        Delete
-                      </Button>
-                    </>
-                  )}
-                </div>
+                                 <div className="flex gap-2">
+                   {/* Show Edit/Delete for VA users */}
+                   {(selectedUser.userType === 'va' || selectedUser.userType === 'va_admin') && (
+                     <>
+                       <Button variant="outline" size="sm" onClick={() => handleEditVA(selectedUser)}>
+                         Edit
+                       </Button>
+                       <Button variant="destructive" size="sm" onClick={() => handleDeleteVAClick(selectedUser)}>
+                         Delete
+                       </Button>
+                     </>
+                   )}
+                   
+                   {/* Show Edit for contractors (but not rejected ones) */}
+                   {selectedUser.userType === 'contractor' && selectedUser.status !== 'rejected' && (
+                     <Button variant="outline" size="sm" onClick={() => handleEditContractor(selectedUser)}>
+                       Edit
+                     </Button>
+                   )}
+                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
