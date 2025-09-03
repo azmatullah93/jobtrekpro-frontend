@@ -46,9 +46,11 @@ const Settings = () => {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
+  const [removingPersonalAvatar, setRemovingPersonalAvatar] = useState(false)
   const [tempLogoObjectUrl, setTempLogoObjectUrl] = useState<string | null>(null)
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [hasValidConsent, setHasValidConsent] = useState(false)
+  const [uploadingPersonalAvatar, setUploadingPersonalAvatar] = useState(false)
 
   const [formData, setFormData] = useState({
     // Personal Information
@@ -68,6 +70,16 @@ const Settings = () => {
     tax_id: '',
     license_number: '',
     logo_url: ''
+  })
+
+  // Add validation state
+  const [errors, setErrors] = useState({
+    business_name: '',
+    business_email: '',
+    business_phone: '',
+    industry: '',
+    company_size: '',
+    full_name: ''
   })
   async function getProfile() {
     try {
@@ -265,6 +277,62 @@ const Settings = () => {
     }
   }
 
+  // Add validation function
+  const validateForm = () => {
+    const newErrors = {
+      business_name: '',
+      business_email: '',
+      business_phone: '',
+      industry: '',
+      company_size: '',
+      full_name: ''
+    }
+    
+    let isValid = true
+    
+    // Validate business name
+    if (!formData.business_name.trim()) {
+      newErrors.business_name = 'Business name is required'
+      isValid = false
+    }
+    
+    // Validate business email
+    if (!formData.business_email.trim()) {
+      newErrors.business_email = 'Business email is required'
+      isValid = false
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.business_email)) {
+      newErrors.business_email = 'Please enter a valid email address'
+      isValid = false
+    }
+    
+    // Validate business phone
+    if (!formData.business_phone.trim()) {
+      newErrors.business_phone = 'Business phone is required'
+      isValid = false
+    }
+    
+    // Validate industry (business type)
+    if (!formData.industry.trim()) {
+      newErrors.industry = 'Business type is required'
+      isValid = false
+    }
+    
+    // Validate company size
+    if (!formData.company_size.trim()) {
+      newErrors.company_size = 'Company size is required'
+      isValid = false
+    }
+    
+    // Validate full name (check first and last name separately)
+    if (!formData.first_name.trim() || !formData.last_name.trim()) {
+      newErrors.full_name = 'Full name is required (both first and last name)'
+      isValid = false
+    }
+    
+    setErrors(newErrors)
+    return isValid
+  }
+
   // Personal avatar upload (moved to Personal tab)
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -366,6 +434,11 @@ const Settings = () => {
 
   const handleSave = async () => {
     if (!user) return
+
+    // Validate form before saving
+    if (!validateForm()) {
+      return
+    }
 
     setSaving(true)
     try {
@@ -546,6 +619,7 @@ const Settings = () => {
                           <button
                             type="button"
                             onClick={async () => {
+                              if (!confirm('Do you want to remove your business logo?')) return
                               try {
                                 if (isVA) {
                                   toast({
@@ -560,13 +634,13 @@ const Settings = () => {
                                   logo_url: ''
                                 }))
                                 toast({
-                                  title: 'Logo removed',
-                                  description: 'Business logo removed.'
+                                  title: 'Business Logo Removed',
+                                  description: 'Your business logo has been removed successfully.'
                                 })
                               } catch (e) {
                                 toast({
-                                  title: 'Remove failed',
-                                  description: 'Failed to remove logo',
+                                  title: 'Remove Failed',
+                                  description: 'Failed to remove business logo. Please try again.',
                                   variant: 'destructive'
                                 })
                               }
@@ -623,6 +697,9 @@ const Settings = () => {
                         placeholder="Your Business Name"
                         className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
                       />
+                      {errors.business_name && (
+                        <span className="text-red-500 text-sm font-medium">{errors.business_name}</span>
+                      )}
                     </div>
 
                     <div className="space-y-2 w-full">
@@ -665,6 +742,9 @@ const Settings = () => {
                           className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
                         />
                       </div>
+                      {errors.business_email && (
+                        <span className="text-red-500 text-sm font-medium">{errors.business_email}</span>
+                      )}
                     </div>
 
                     <div className="space-y-2 w-full">
@@ -685,6 +765,9 @@ const Settings = () => {
                           className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
                         />
                       </div>
+                      {errors.business_phone && (
+                        <span className="text-red-500 text-sm font-medium">{errors.business_phone}</span>
+                      )}
                     </div>
 
                     <div className="space-y-2 w-full">
@@ -850,11 +933,26 @@ const Settings = () => {
                         </AvatarFallback>
                       </Avatar>
 
+                      {/* Loader overlay for personal avatar upload */}
+                      {uploadingPersonalAvatar && (
+                        <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                          <Loader2 className="h-6 w-6 text-white animate-spin" />
+                        </div>
+                      )}
+
+                      {/* Loader overlay for personal avatar removal */}
+                      {removingPersonalAvatar && (
+                        <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                          <Loader2 className="h-6 w-6 text-white animate-spin" />
+                        </div>
+                      )}
+
                       {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture) && (
                         <button
                           type="button"
                           onClick={async () => {
-                            if (!confirm('Are you sure you want to remove your avatar?')) return
+                            if (!confirm('Are you sure you want to remove your personal profile picture?')) return
+                            setRemovingPersonalAvatar(true)
                             try {
                               await api.delete(isVA ? '/va/avatar' : '/profile/avatar')
                               setProfile((prev) => {
@@ -866,21 +964,24 @@ const Settings = () => {
                                 return updated
                               })
                               toast({
-                                title: 'Avatar removed',
-                                description: 'Personal avatar removed successfully.'
+                                title: 'Personal Avatar Removed',
+                                description: 'Your personal profile picture has been removed successfully.'
                               })
                               try {
                                 fetchUserProfile?.()
                               } catch (_) {}
                             } catch (e) {
                               toast({
-                                title: 'Remove failed',
-                                description: 'Failed to remove avatar',
+                                title: 'Remove Failed',
+                                description: 'Failed to remove personal profile picture. Please try again.',
                                 variant: 'destructive'
                               })
+                            } finally {
+                              setRemovingPersonalAvatar(false)
                             }
                           }}
-                          className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors"
+                          disabled={removingPersonalAvatar}
+                          className="absolute top-0 right-0 -mt-2 -mr-2 bg-red-500 text-white rounded-full p-1 shadow-lg hover:bg-red-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           aria-label="Remove personal avatar"
                         >
                           <X className="w-3 h-3" />
@@ -930,6 +1031,9 @@ const Settings = () => {
                       placeholder="John Doe"
                       className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
                     />
+                    {errors.full_name && (
+                      <span className="text-red-500 text-sm font-medium">{errors.full_name}</span>
+                    )}
                   </div>
 
                   <div className="space-y-2 w-full">
@@ -1018,7 +1122,6 @@ const Settings = () => {
         </Tabs>
       </div>
 
-      {/* Privacy Policy Modal */}
       <PrivacyPolicyModal
         open={showPrivacyModal}
         onOpenChange={setShowPrivacyModal}
