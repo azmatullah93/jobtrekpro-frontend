@@ -43,7 +43,6 @@ const ContractorSignup: React.FC = () => {
       const profile = data?.profile;
 
       if (accessToken && acceptedUser) {
-        // Store token and a minimal user profile with role for routing
         localStorage.setItem('token', accessToken);
         const userWithProfile = {
           id: acceptedUser.id,
@@ -59,32 +58,24 @@ const ContractorSignup: React.FC = () => {
           role: profile?.role || 'contractor',
         };
         localStorage.setItem('user', JSON.stringify(userWithProfile));
-
         toast({
           title: 'Welcome!',
           description: 'Your account is ready. Redirecting to your dashboard...',
         });
-
-        // Redirect based on role (contractors -> contractor portal)
         const isContractor = (profile?.role === 'contractor');
         window.location.href = isContractor ? '/contractor' : '/dashboard';
         return;
       }
-
-      // Fallback: if response didn't include token, go to login
       navigate('/auth');
     } catch (err: any) {
       const errorMessage = err?.response?.data?.message || 'Failed to accept invitation.';
       setError(errorMessage);
-      
-      // If contractor is rejected, show specific message and redirect
       if (err?.response?.status === 403 && errorMessage.includes('rejected')) {
         toast({
           title: 'Access Denied',
           description: 'Your contractor application has been rejected. You cannot access the system.',
           variant: 'destructive'
         });
-        // Redirect to home page after a delay
         setTimeout(() => {
           navigate('/');
         }, 3000);
@@ -93,7 +84,6 @@ const ContractorSignup: React.FC = () => {
       setLoading(false);
     }
   };
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">

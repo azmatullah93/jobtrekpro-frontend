@@ -15,6 +15,8 @@ import RoleGuard from './components/auth/RoleGuard'
 import ContractorLayout from './components/layout/ContractorLayout'
 import DashboardLayout from './components/layout/DashboardLayout'
 import Auth from './pages/Auth'
+import ContractorHome from './pages/contractor/Dashboard'
+import ContractorAvailabilityPage from './pages/contractor/Availability'
 import ContractorSettings from './pages/contractor/Settings'
 import ContractorSignup from './pages/ContractorSignup'
 import Clients from './pages/dashboard/Clients'
@@ -65,7 +67,9 @@ const App = () => (
                   </RoleGuard>
                 }
               >
-                <Route index element={<Navigate to="settings" replace />} />
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<ContractorHome />} />
+                <Route path="availability" element={<ContractorAvailabilityPage />} />
                 <Route path="settings" element={<ContractorSettings />} />
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
