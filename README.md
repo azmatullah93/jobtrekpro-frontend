@@ -1,4 +1,4 @@
-# JobTrek Pro Backend
+# JobTrek Pro Frontend
 
 JobTrek Pro Backend is an **Express.js** application that powers the JobTrek Pro platform.
 It provides authentication, file uploads, email notifications, and integrations with Google OAuth, AWS S3, and Gmail.
