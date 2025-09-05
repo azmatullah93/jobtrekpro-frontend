@@ -1,7 +1,7 @@
 import AvailabilityModal from '@/components/contractor/availability/AvailabilityModal';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
-import { ChevronLeft, ChevronRight, Edit, Loader2, Search, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit, Eye, Loader2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function ContractorAvailability() {
@@ -209,7 +209,7 @@ export default function ContractorAvailability() {
                 
                 return {
                   ...week,
-                  status: existingAvailability.status || 'set',
+                  status: existingAvailability.status === 'pending' ? 'set' : (existingAvailability.status || 'set'),
                   availability: existingAvailability.availability,
                   totalHours: existingAvailability.totalHours,
                   workingDays: existingAvailability.workingDays,
@@ -347,7 +347,7 @@ export default function ContractorAvailability() {
     isFixed?: boolean;
   }) => {
     // Prevent setting availability if already set
-    if (week.status === 'set' || week.status === 'Set' || week.status === 'submitted' || week.status === 'approved') {
+    if (week.status === 'set' || week.status === 'Set') {
       return;
     }
 
@@ -392,7 +392,7 @@ export default function ContractorAvailability() {
             w.id === week.id
               ? {
                 ...w,
-                status: response.data.data.status || 'set',
+                status: response.data.data.status === 'pending' ? 'set' : (response.data.data.status || 'set'),
                 availability: response.data.data.availability || defaultAvailability,
                 totalHours: response.data.data.totalHours || totalHours,
                 workingDays: response.data.data.workingDays || workingDays,
@@ -402,10 +402,20 @@ export default function ContractorAvailability() {
               : w
           )
         );
-        toast({
-          title: "Success",
-          description: `Availability set for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || totalHours} hours)`,
-        });
+        
+        // Show different message based on whether it was created or already existed
+        const message = response.data.message;
+        if (message && message.includes('already exists')) {
+          toast({
+            title: "Availability Found",
+            description: `Existing availability loaded for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || totalHours} hours)`,
+          });
+        } else {
+          toast({
+            title: "Success",
+            description: `Availability set for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || totalHours} hours)`,
+          });
+        }
       }
     } catch (error: any) {
       console.error('Error setting availability:', error);
@@ -456,6 +466,28 @@ export default function ContractorAvailability() {
     setAvailabilityData(week.availability || {});
     setShowAvailabilityForm(true);
     setIsEditing(true);
+  };
+
+  const handleViewDetails = (week: {
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  }) => {
+    setSelectedWeek(week);
+    setAvailabilityData(week.availability || {});
+    setShowAvailabilityForm(true);
+    setIsEditing(false); // Set to false for view-only mode
   };
 
   const handleDeleteAvailability = async (week: {
@@ -697,12 +729,21 @@ export default function ContractorAvailability() {
       } else {
         setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
       }
+      setCurrentWeekIndex(0); // Reset to first week when changing months
     } finally {
       // Add a small delay to show the loading state
       setTimeout(() => {
         setMonthNavigationLoading(false);
         setAvailabilityDataLoading(false);
       }, 800);
+    }
+  };
+
+  const handleWeekNavigation = (direction: 'prev' | 'next') => {
+    if (direction === 'prev' && currentWeekIndex > 0) {
+      setCurrentWeekIndex(currentWeekIndex - 1);
+    } else if (direction === 'next' && currentWeekIndex < weeks.length - 1) {
+      setCurrentWeekIndex(currentWeekIndex + 1);
     }
   };
 
@@ -939,72 +980,59 @@ export default function ContractorAvailability() {
                   <span className={`text-xs px-2 py-1 rounded ${
                     week.status === 'Not Set'
                       ? 'text-gray-600 bg-gray-100'
-                      : week.status === 'submitted'
-                      ? 'text-yellow-600 bg-yellow-50'
-                      : week.status === 'approved'
-                      ? 'text-green-600 bg-green-50'
                       : 'text-blue-600 bg-blue-50'
                     }`}>
-                    {week.status}
+                    {week.status === 'set' ? 'Set' : week.status}
                   </span>
                 </div>
 
                 {/* Action Buttons */}
                 <div className="flex gap-2">
-                  <button
-                    onClick={() => handleSetAvailability(week)}
-                    disabled={isLoading(`set-${week.id}`) || week.status !== 'Not Set'}
-                    className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                  >
-                    {isLoading(`set-${week.id}`) ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Setting...
-                      </>
-                    ) : week.status !== 'Not Set' ? (
-                      'Availability Set'
-                    ) : (
-                      'Set Availability'
-                    )}
-                  </button>
-                  {(week.status === 'set' || week.status === 'submitted' || week.status === 'approved') && (
+                  {week.status === 'Not Set' && (
+                    <button
+                      onClick={() => handleSetAvailability(week)}
+                      disabled={isLoading(`set-${week.id}`)}
+                      className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                    >
+                      {isLoading(`set-${week.id}`) ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Setting...
+                        </>
+                      ) : (
+                        'Set Availability'
+                      )}
+                    </button>
+                  )}
+                  
+                  {week.status === 'set' && (
                     <>
+                      <button
+                        onClick={() => handleViewDetails(week)}
+                        className="px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1"
+                        title="View availability details"
+                      >
+                        <Eye className="w-4 h-4" />
+                        View Details
+                      </button>
                       <button
                         onClick={() => handleEditAvailability(week)}
                         className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
-                        title={(() => {
-                          const today = new Date();
-                          const weekStart = new Date(week.startDate);
-                          const weekEnd = new Date(week.endDate);
-                          if (today >= weekStart && today <= weekEnd) {
-                            return 'Current week cannot be changed once set';
-                          }
-                          return 'Edit availability';
-                        })()}
+                        title="Edit availability"
                       >
                         <Edit className="w-4 h-4" />
-                        {/* Edit */}
                       </button>
                       <button
                         onClick={() => handleDeleteAvailability(week)}
                         disabled={isLoading(`delete-${week.id}`)}
                         className="py-2 px-3 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                        title={(() => {
-                          const today = new Date();
-                          const weekStart = new Date(week.startDate);
-                          const weekEnd = new Date(week.endDate);
-                          if (today >= weekStart && today <= weekEnd) {
-                            return 'Cannot delete current week availability';
-                          }
-                          return 'Delete availability';
-                        })()}
+                        title="Delete availability"
                       >
                         {isLoading(`delete-${week.id}`) ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
                           <Trash2 className="w-4 h-4" />
                         )}
-                        {/* Delete */}
                       </button>
                     </>
                   )}
@@ -1042,6 +1070,7 @@ export default function ContractorAvailability() {
             )}
           </button>
         </div>
+
       </div>
 
       {/* Availability Modal */}

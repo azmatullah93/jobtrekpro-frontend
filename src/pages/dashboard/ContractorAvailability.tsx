@@ -417,8 +417,8 @@ export default function ContractorAvailability() {
                 {/* Status */}
                 <div className="text-left">
                   <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Status</p>
-                  <span className="text-xs px-2 py-1 rounded text-green-600 bg-green-50">
-                    Has Availability
+                  <span className="text-xs px-2 py-1 rounded text-blue-600 bg-blue-50">
+                    Set
                   </span>
                 </div>
 
