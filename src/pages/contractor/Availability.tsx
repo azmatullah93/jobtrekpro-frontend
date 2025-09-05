@@ -1,7 +1,7 @@
 import AvailabilityModal from '@/components/contractor/availability/AvailabilityModal';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
-import { ChevronLeft, ChevronRight, Edit, Eye, Loader2, Search, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Edit, Loader2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function ContractorAvailability() {
@@ -468,27 +468,7 @@ export default function ContractorAvailability() {
     setIsEditing(true);
   };
 
-  const handleViewDetails = (week: {
-    id: number;
-    weekNumber: number;
-    startDate: Date;
-    endDate: Date;
-    daysInMonth: Date[];
-    daysInWeek: Date[];
-    isCrossMonthWeek?: boolean;
-    spansPreviousMonth?: boolean;
-    spansNextMonth?: boolean;
-    status: string;
-    availability: any;
-    totalHours: number;
-    workingDays: number;
-    isFixed?: boolean;
-  }) => {
-    setSelectedWeek(week);
-    setAvailabilityData(week.availability || {});
-    setShowAvailabilityForm(true);
-    setIsEditing(false); // Set to false for view-only mode
-  };
+ 
 
   const handleDeleteAvailability = async (week: {
     id: number;
@@ -1007,14 +987,7 @@ export default function ContractorAvailability() {
                   
                   {week.status === 'set' && (
                     <>
-                      <button
-                        onClick={() => handleViewDetails(week)}
-                        className="px-3 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-1"
-                        title="View availability details"
-                      >
-                        <Eye className="w-4 h-4" />
-                        View Details
-                      </button>
+                     
                       <button
                         onClick={() => handleEditAvailability(week)}
                         className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
