@@ -21,6 +21,8 @@ import ContractorSettings from './pages/contractor/Settings'
 import ContractorSignup from './pages/ContractorSignup'
 import Clients from './pages/dashboard/Clients'
 import ContractorAvailability from './pages/dashboard/ContractorAvailability'
+import AvailabilityDetail from './pages/dashboard/AvailabilityDetail'
+import ContractorAvailabilityDetail from './pages/dashboard/ContractorAvailabilityDetail'
 import ContractorPortal from './pages/dashboard/ContractorPortal'
 import Contractors from './pages/dashboard/Contractors'
 import Dashboard from './pages/dashboard/Dashboard'
@@ -110,6 +112,8 @@ const App = () => (
                 <Route path="payouts" element={<Payouts />} />
                 <Route path="inbox" element={<Inbox />} />
                 <Route path="contractor-availability" element={<ContractorAvailability />} />
+                <Route path="availability-detail/:availabilityId" element={<AvailabilityDetail />} />
+                <Route path="contractor-availability-detail/:contractorId" element={<ContractorAvailabilityDetail />} />
                 <Route path="jobs" element={<Jobs />} />
                 <Route path="invoices" element={<Invoices />} />
                 <Route path="settings" element={<Settings />} />

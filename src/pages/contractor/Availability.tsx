@@ -6,17 +6,60 @@ import { useEffect, useState } from 'react';
 
 export default function ContractorAvailability() {
   const { toast } = useToast();
-  const [contractor, setContractor] = useState<any>(null);
+  const [contractor, setContractor] = useState<{
+    id: string;
+    first_name: string;
+    last_name: string;
+    email: string;
+    phone: string;
+    specializations?: string[];
+    avatar_url?: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [weeks, setWeeks] = useState<any[]>([]);
+  const [weeks, setWeeks] = useState<Array<{
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  }>>([]);
   const [showAvailabilityForm, setShowAvailabilityForm] = useState(false);
-  const [selectedWeek, setSelectedWeek] = useState<any>(null);
-  const [availabilityData, setAvailabilityData] = useState<any>({});
+  const [selectedWeek, setSelectedWeek] = useState<{
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  } | null>(null);
+  const [availabilityData, setAvailabilityData] = useState<Record<string, {
+    selected: boolean;
+    from: string;
+    to: string;
+  }>>({});
   const [isEditing, setIsEditing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [loadingStates, setLoadingStates] = useState<{[key: string]: boolean}>({});
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
+  const [availabilityDataLoading, setAvailabilityDataLoading] = useState(false);
 
   // Helper functions for loading states
   const setLoadingState = (key: string, isLoading: boolean) => {
@@ -68,26 +111,105 @@ export default function ContractorAvailability() {
       if (!contractor) return;
 
       try {
+        setAvailabilityDataLoading(true);
         const month = currentMonth.getMonth() + 1; // JavaScript months are 0-based
         const year = currentMonth.getFullYear();
 
-        const response = await api.get(`/availability?month=${month}&year=${year}`);
+        // Calculate previous and next months for cross-month weeks
+        const prevMonth = month === 1 ? 12 : month - 1;
+        const prevYear = month === 1 ? year - 1 : year;
+        const nextMonth = month === 12 ? 1 : month + 1;
+        const nextYear = month === 12 ? year + 1 : year;
 
-        if (response.data.success) {
-          const availabilityData = response.data.data;
+        // Fetch data from current, previous, and next months
+        const [currentResponse, prevResponse, nextResponse] = await Promise.all([
+          api.get(`/availability?month=${month}&year=${year}`),
+          api.get(`/availability?month=${prevMonth}&year=${prevYear}`),
+          api.get(`/availability?month=${nextMonth}&year=${nextYear}`)
+        ]);
+
+        // Combine all responses
+        const allAvailabilityData = [
+          ...(currentResponse.data.success ? currentResponse.data.data : []),
+          ...(prevResponse.data.success ? prevResponse.data.data : []),
+          ...(nextResponse.data.success ? nextResponse.data.data : [])
+        ];
+
+        if (allAvailabilityData.length > 0) {
+          const availabilityData = allAvailabilityData;
+          
+          console.log('Loading availability data:', {
+            currentMonth: month,
+            currentYear: year,
+            prevMonth: prevMonth,
+            prevYear: prevYear,
+            nextMonth: nextMonth,
+            nextYear: nextYear,
+            totalAvailabilityCount: availabilityData.length,
+            availabilityData: availabilityData.map(av => ({
+              id: av.id,
+              weekStart: av.weekStart,
+              weekEnd: av.weekEnd,
+              status: av.status,
+              workingDays: av.workingDays,
+              totalHours: av.totalHours
+            }))
+          });
 
           // Update weeks with existing availability data
           setWeeks(prevWeeks =>
             prevWeeks.map(week => {
               const existingAvailability = availabilityData.find((av: any) => {
                 const avWeekStart = new Date(av.weekStart);
-                return avWeekStart.getTime() === week.startDate.getTime();
+                const avWeekEnd = new Date(av.weekEnd);
+                const weekStart = new Date(week.startDate);
+                const weekEnd = new Date(week.endDate);
+                
+                // Convert to UTC dates for comparison to avoid timezone issues
+                const avStartUTC = new Date(Date.UTC(avWeekStart.getUTCFullYear(), avWeekStart.getUTCMonth(), avWeekStart.getUTCDate()));
+                const avEndUTC = new Date(Date.UTC(avWeekEnd.getUTCFullYear(), avWeekEnd.getUTCMonth(), avWeekEnd.getUTCDate()));
+                const weekStartUTC = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate()));
+                const weekEndUTC = new Date(Date.UTC(weekEnd.getUTCFullYear(), weekEnd.getUTCMonth(), weekEnd.getUTCDate()));
+                
+                // Check if the weeks match (same start and end dates)
+                const exactMatch = avStartUTC.getTime() === weekStartUTC.getTime() &&
+                                  avEndUTC.getTime() === weekEndUTC.getTime();
+                
+                // Fallback: Check if the weeks overlap (more flexible matching)
+                const overlapMatch = avStartUTC <= weekEndUTC && avEndUTC >= weekStartUTC;
+                
+                const matches = exactMatch || overlapMatch;
+                
+                console.log('Comparing weeks (UTC):', {
+                  avWeekStart: avWeekStart.toISOString(),
+                  avWeekEnd: avWeekEnd.toISOString(),
+                  weekStart: weekStart.toISOString(),
+                  weekEnd: weekEnd.toISOString(),
+                  avStartUTC: avStartUTC.toISOString(),
+                  avEndUTC: avEndUTC.toISOString(),
+                  weekStartUTC: weekStartUTC.toISOString(),
+                  weekEndUTC: weekEndUTC.toISOString(),
+                  exactMatch: exactMatch,
+                  overlapMatch: overlapMatch,
+                  matches: matches,
+                  availabilityId: av.id,
+                  status: av.status
+                });
+                
+                return matches;
               });
 
               if (existingAvailability) {
+                console.log('Updating week with availability data:', {
+                  weekId: week.id,
+                  weekStart: week.startDate.toISOString(),
+                  availabilityId: existingAvailability.id,
+                  status: existingAvailability.status
+                });
+                
                 return {
                   ...week,
-                  status: 'set',
+                  status: existingAvailability.status || 'set',
                   availability: existingAvailability.availability,
                   totalHours: existingAvailability.totalHours,
                   workingDays: existingAvailability.workingDays,
@@ -99,9 +221,13 @@ export default function ContractorAvailability() {
               return week;
             })
           );
+        } else {
+          console.log('No availability data found for any of the months');
         }
       } catch (error) {
         console.error('Error loading availability data:', error);
+      } finally {
+        setAvailabilityDataLoading(false);
       }
     };
 
@@ -119,33 +245,51 @@ export default function ContractorAvailability() {
       const weeksList = [];
       let weekNumber = 1;
 
-      // Start from the first Monday of the month
-      const currentDate = new Date(firstDay);
+      // Find the Monday of the first week that contains the first day of the month
+      const firstDayOfWeek = new Date(firstDay);
       const dayOfWeek = firstDay.getDay();
       const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-      currentDate.setDate(firstDay.getDate() - daysToMonday);
+      firstDayOfWeek.setDate(firstDay.getDate() - daysToMonday);
 
-      while (currentDate <= lastDay) {
+      // Start from the Monday of the first week that contains the first day of the month
+      let currentDate = new Date(firstDayOfWeek);
+
+      // Continue until we've covered all weeks that have at least one day in the current month
+      // We need to go beyond the last day to include complete weeks that extend into next month
+      const extendedLastDay = new Date(lastDay.getTime() + 6 * 24 * 60 * 60 * 1000); // Add 6 days to ensure we get complete weeks
+      
+      while (currentDate <= extendedLastDay) {
+        // Calculate the Sunday of the current week (complete week: Monday to Sunday)
         const weekStart = new Date(currentDate);
         const weekEnd = new Date(currentDate);
         weekEnd.setDate(currentDate.getDate() + 6);
 
-        // Only include weeks that have at least one day in the current month
-        if (weekEnd >= firstDay && weekStart <= lastDay) {
-          // Calculate which days of this week are actually in the current month
-          const daysInMonth = [];
-          for (let d = new Date(weekStart); d <= weekEnd; d.setDate(d.getDate() + 1)) {
-            if (d.getMonth() === month) {
-              daysInMonth.push(new Date(d));
-            }
-          }
+        // Include all days of the week (full week, even if it spans months)
+        const daysInWeek = [];
+        for (let d = new Date(weekStart); d <= weekEnd; d.setDate(d.getDate() + 1)) {
+          daysInWeek.push(new Date(d));
+        }
+
+        // Only include days that are actually in the current month for availability calculation
+        const daysInMonth = daysInWeek.filter(d => d.getMonth() === month);
+
+        // Only create a week if it has at least one day in the current month
+        if (daysInMonth.length > 0) {
+          // Determine if this is a cross-month week
+          const isCrossMonthWeek = weekStart.getMonth() !== weekEnd.getMonth();
+          const spansPreviousMonth = weekStart.getMonth() < month;
+          const spansNextMonth = weekEnd.getMonth() > month;
 
           weeksList.push({
             id: weekNumber,
             weekNumber: weekNumber,
-            startDate: weekStart,
-            endDate: weekEnd,
-            daysInMonth: daysInMonth,
+            startDate: weekStart, // Full week start (Monday)
+            endDate: weekEnd,     // Full week end (Sunday)
+            daysInMonth: daysInMonth, // Only days from current month for availability
+            daysInWeek: daysInWeek,   // All days in the week for display
+            isCrossMonthWeek: isCrossMonthWeek,
+            spansPreviousMonth: spansPreviousMonth,
+            spansNextMonth: spansNextMonth,
             status: 'Not Set',
             availability: null,
             totalHours: 0,
@@ -154,8 +298,31 @@ export default function ContractorAvailability() {
           weekNumber++;
         }
 
-        currentDate.setDate(currentDate.getDate() + 7);
+        // Move to the next week
+        currentDate = new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1000);
       }
+
+      console.log('Generated weeks for month:', {
+        month: month + 1,
+        year: year,
+        firstDay: firstDay.toISOString(),
+        lastDay: lastDay.toISOString(),
+        extendedLastDay: extendedLastDay.toISOString(),
+        firstDayOfWeek: firstDayOfWeek.toISOString(),
+        weeksCount: weeksList.length,
+        weeks: weeksList.map(week => ({
+          weekNumber: week.weekNumber,
+          startDate: week.startDate.toISOString(),
+          endDate: week.endDate.toISOString(),
+          daysInMonth: week.daysInMonth.length,
+          daysInWeek: week.daysInWeek.length,
+          isCrossMonthWeek: week.isCrossMonthWeek,
+          spansPreviousMonth: week.spansPreviousMonth,
+          spansNextMonth: week.spansNextMonth,
+          daysInMonthList: week.daysInMonth.map(d => d.toISOString()),
+          fullWeekDays: week.daysInWeek.map(d => d.toISOString())
+        }))
+      });
 
       setWeeks(weeksList);
     };
@@ -163,9 +330,24 @@ export default function ContractorAvailability() {
     generateWeeks();
   }, [currentMonth]);
 
-  const handleSetAvailability = async (week: any) => {
+  const handleSetAvailability = async (week: {
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  }) => {
     // Prevent setting availability if already set
-    if (week.status === 'set') {
+    if (week.status === 'set' || week.status === 'Set' || week.status === 'submitted' || week.status === 'approved') {
       return;
     }
 
@@ -175,13 +357,15 @@ export default function ContractorAvailability() {
       const defaultAvailability: any = {};
       let workingDays = 0;
       let totalHours = 0;
-      const daysInMonth = week.daysInMonth || [];
-      const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-      daysInMonth.forEach(day => {
-        const dayName = dayNames[day.getDay()];
-        const isWeekday = day.getDay() >= 1 && day.getDay() <= 5; // Monday to Friday
+      const daysInWeek = week.daysInWeek || [];
+      const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      
+      // Create availability for all days in the week (Monday to Sunday)
+      daysInWeek.forEach((day, index) => {
+        const dayName = dayNames[index]; // Use index to map Monday=0, Tuesday=1, etc.
+        const isWeekday = index >= 0 && index <= 4; // Monday to Friday (index 0-4)
 
-        // Only include days that are in the current month
+        // Include all days in the week
         defaultAvailability[dayName] = {
           selected: isWeekday, 
           from: '09:00',
@@ -208,10 +392,10 @@ export default function ContractorAvailability() {
             w.id === week.id
               ? {
                 ...w,
-                status: 'set',
-                availability: defaultAvailability,
-                totalHours: totalHours,
-                workingDays: workingDays,
+                status: response.data.data.status || 'set',
+                availability: response.data.data.availability || defaultAvailability,
+                totalHours: response.data.data.totalHours || totalHours,
+                workingDays: response.data.data.workingDays || workingDays,
                 isFixed: true, // Mark as fixed
                 id: response.data.data.id // Store backend ID
               }
@@ -220,7 +404,7 @@ export default function ContractorAvailability() {
         );
         toast({
           title: "Success",
-          description: `Availability set for ${workingDays} working days (${totalHours} hours)`,
+          description: `Availability set for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || totalHours} hours)`,
         });
       }
     } catch (error: any) {
@@ -237,7 +421,22 @@ export default function ContractorAvailability() {
     }
   };
 
-  const handleEditAvailability = (week: any) => {
+  const handleEditAvailability = (week: {
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  }) => {
     // Check if the week is fixed (current week cannot be changed)
     const today = new Date();
     const weekStart = new Date(week.startDate);
@@ -259,7 +458,22 @@ export default function ContractorAvailability() {
     setIsEditing(true);
   };
 
-  const handleDeleteAvailability = async (week: any) => {
+  const handleDeleteAvailability = async (week: {
+    id: number;
+    weekNumber: number;
+    startDate: Date;
+    endDate: Date;
+    daysInMonth: Date[];
+    daysInWeek: Date[];
+    isCrossMonthWeek?: boolean;
+    spansPreviousMonth?: boolean;
+    spansNextMonth?: boolean;
+    status: string;
+    availability: any;
+    totalHours: number;
+    workingDays: number;
+    isFixed?: boolean;
+  }) => {
     if (!week.id) return;
 
     // Check if it's the current week (cannot delete current week)
@@ -370,16 +584,16 @@ export default function ContractorAvailability() {
         });
 
         if (response.data.success) {
-          // Update the week with new availability data
+          // Update the week with new availability data from API response
           setWeeks(prevWeeks =>
             prevWeeks.map(week =>
               week.id === selectedWeek.id
                 ? {
                   ...week,
-                  status: 'set',
-                  availability: availabilityData,
-                  totalHours: Math.round(totalHours),
-                  workingDays: workingDays,
+                  status: response.data.data.status || 'set',
+                  availability: response.data.data.availability || availabilityData,
+                  totalHours: response.data.data.totalHours || Math.round(totalHours),
+                  workingDays: response.data.data.workingDays || workingDays,
                   isFixed: true
                 }
                 : week
@@ -389,7 +603,7 @@ export default function ContractorAvailability() {
           // Show success message
           toast({
             title: "Success",
-            description: `Availability updated for ${workingDays} working days (${Math.round(totalHours)} hours)`,
+            description: `Availability updated for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || Math.round(totalHours)} hours)`,
           });
         }
       } else {
@@ -403,16 +617,16 @@ export default function ContractorAvailability() {
         });
 
         if (response.data.success) {
-          // Update the week with new availability data
+          // Update the week with new availability data from API response
           setWeeks(prevWeeks =>
             prevWeeks.map(week =>
               week.id === selectedWeek.id
                 ? {
                   ...week,
-                  status: 'set',
-                  availability: availabilityData,
-                  totalHours: Math.round(totalHours),
-                  workingDays: workingDays,
+                  status: response.data.data.status || 'set',
+                  availability: response.data.data.availability || availabilityData,
+                  totalHours: response.data.data.totalHours || Math.round(totalHours),
+                  workingDays: response.data.data.workingDays || workingDays,
                   isFixed: true,
                   id: response.data.data.id
                 }
@@ -423,7 +637,7 @@ export default function ContractorAvailability() {
           // Show success message
           toast({
             title: "Success",
-            description: `Availability set for ${workingDays} working days (${Math.round(totalHours)} hours)`,
+            description: `Availability set for ${response.data.data.workingDays || workingDays} working days (${response.data.data.totalHours || Math.round(totalHours)} hours)`,
           });
         }
       }
@@ -475,6 +689,7 @@ export default function ContractorAvailability() {
 
   const handleMonthNavigation = async (direction: 'prev' | 'next') => {
     setMonthNavigationLoading(true);
+    setAvailabilityDataLoading(true);
     
     try {
       if (direction === 'prev') {
@@ -486,7 +701,8 @@ export default function ContractorAvailability() {
       // Add a small delay to show the loading state
       setTimeout(() => {
         setMonthNavigationLoading(false);
-      }, 500);
+        setAvailabilityDataLoading(false);
+      }, 800);
     }
   };
 
@@ -558,7 +774,7 @@ export default function ContractorAvailability() {
               ) : (
                 <ChevronLeft className="w-4 h-4" />
               )}
-              <span>Previous</span>
+              <span>{monthNavigationLoading ? 'Loading...' : 'Previous'}</span>
             </button>
 
             <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
@@ -571,7 +787,7 @@ export default function ContractorAvailability() {
               disabled={monthNavigationLoading}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <span>Next</span>
+              <span>{monthNavigationLoading ? 'Loading...' : 'Next'}</span>
               {monthNavigationLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
@@ -581,6 +797,16 @@ export default function ContractorAvailability() {
           </div>
         </div>
       </div>
+
+      {/* Loading Overlay for Availability Data */}
+      {availabilityDataLoading && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
+          <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-lg">
+            <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+            <span className="text-gray-700 font-medium">Loading availability data...</span>
+          </div>
+        </div>
+      )}
 
       {/* List Header with Search */}
       <div className="bg-white rounded-lg shadow-sm">
@@ -612,7 +838,15 @@ export default function ContractorAvailability() {
 
         {/* Weeks List */}
         <div className="divide-y divide-gray-100">
-          {weeks.map((week) => (
+          {availabilityDataLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <div className="flex items-center gap-3">
+                <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                <span className="text-gray-600">Loading weeks data...</span>
+              </div>
+            </div>
+          ) : (
+            weeks.map((week) => (
             <div key={week.id} className="flex w-full p-6 hover:bg-gray-50 transition-colors">
               <div className="flex items-center gap-2 min-w-fit">
                 {/* Avatar */}
@@ -636,6 +870,37 @@ export default function ContractorAvailability() {
               </div>
 
               <div className="flex items-center pl-20 justify-between w-full">
+                {/* Week Date Range */}
+                <div className="text-left">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Week Range</p>
+                  <p className="text-sm text-gray-900">
+                    {week.startDate.toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric' 
+                    })} - {week.endDate.toLocaleDateString('en-US', { 
+                      month: 'short', 
+                      day: 'numeric',
+                      year: 'numeric'
+                    })}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-blue-600">
+                      Full Week ({week.daysInWeek?.length || 7} days)
+                    </p>
+                    {week.isCrossMonthWeek && (
+                      <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">
+                        Cross-Month
+                      </span>
+                    )}
+                  </div>
+                  {week.isCrossMonthWeek && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      {week.spansPreviousMonth && 'Starts in previous month • '}
+                      {week.spansNextMonth && 'Ends in next month'}
+                    </p>
+                  )}
+                </div>
+
                 {/* Email */}
                 <div className="text-left">
                   <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Email</p>
@@ -655,7 +920,7 @@ export default function ContractorAvailability() {
                 </div>
 
                 {/* Days and Hours (always show when availability is set) */}
-                {week.status === 'set' && (
+                {(week.status === 'set' || week.status === 'submitted' || week.status === 'approved') && (
                   <>
                     <div className="text-left">
                       <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Working Days</p>
@@ -671,9 +936,14 @@ export default function ContractorAvailability() {
                 {/* Status */}
                 <div className="text-left">
                   <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Status</p>
-                  <span className={`text-xs px-2 py-1 rounded ${week.status === 'Not Set'
-                    ? 'text-gray-600 bg-gray-100'
-                    : 'text-blue-600 bg-blue-50'
+                  <span className={`text-xs px-2 py-1 rounded ${
+                    week.status === 'Not Set'
+                      ? 'text-gray-600 bg-gray-100'
+                      : week.status === 'submitted'
+                      ? 'text-yellow-600 bg-yellow-50'
+                      : week.status === 'approved'
+                      ? 'text-green-600 bg-green-50'
+                      : 'text-blue-600 bg-blue-50'
                     }`}>
                     {week.status}
                   </span>
@@ -683,7 +953,7 @@ export default function ContractorAvailability() {
                 <div className="flex gap-2">
                   <button
                     onClick={() => handleSetAvailability(week)}
-                    disabled={isLoading(`set-${week.id}`) || week.status === 'set'}
+                    disabled={isLoading(`set-${week.id}`) || week.status !== 'Not Set'}
                     className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                   >
                     {isLoading(`set-${week.id}`) ? (
@@ -691,13 +961,13 @@ export default function ContractorAvailability() {
                         <Loader2 className="w-4 h-4 animate-spin" />
                         Setting...
                       </>
-                    ) : week.status === 'set' ? (
+                    ) : week.status !== 'Not Set' ? (
                       'Availability Set'
                     ) : (
                       'Set Availability'
                     )}
                   </button>
-                  {week.status === 'set' && (
+                  {(week.status === 'set' || week.status === 'submitted' || week.status === 'approved') && (
                     <>
                       <button
                         onClick={() => handleEditAvailability(week)}
@@ -741,7 +1011,8 @@ export default function ContractorAvailability() {
                 </div>
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
 
         {/* Pagination */}
@@ -756,14 +1027,14 @@ export default function ContractorAvailability() {
             ) : (
               <ChevronLeft className="w-4 h-4" />
             )}
-            <span>Back</span>
+            <span>{monthNavigationLoading ? 'Loading...' : 'Back'}</span>
           </button>
           <button
             onClick={() => handleMonthNavigation('next')}
             disabled={monthNavigationLoading}
             className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <span>Next</span>
+            <span>{monthNavigationLoading ? 'Loading...' : 'Next'}</span>
             {monthNavigationLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (

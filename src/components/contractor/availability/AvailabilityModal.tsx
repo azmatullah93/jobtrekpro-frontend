@@ -27,8 +27,8 @@ interface AvailabilityModalProps {
   isLoading?: boolean;
 }
 
-const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-const dayLabels = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const dayLabels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 export default function AvailabilityModal({
   isOpen,
@@ -94,17 +94,34 @@ export default function AvailabilityModal({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-medium text-gray-900">
-                  Week from {week?.startDate?.toLocaleDateString('en-US', { 
+                  Full Week: {week?.startDate?.toLocaleDateString('en-US', { 
                     month: 'short', 
                     day: 'numeric' 
-                  })} to {week?.endDate?.toLocaleDateString('en-US', { 
+                  })} - {week?.endDate?.toLocaleDateString('en-US', { 
                     month: 'short', 
-                    day: 'numeric' 
+                    day: 'numeric',
+                    year: 'numeric'
                   })}
                 </h3>
                 <p className="text-sm text-gray-600">
-                  {week?.daysInMonth?.length || 0} days in current month
+                  Full week: {week?.daysInWeek?.length || 7} days total
                 </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-xs text-blue-600">
+                    Set availability for all {week?.daysInWeek?.length || 7} days of the week
+                  </p>
+                  {week?.isCrossMonthWeek && (
+                    <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">
+                      Cross-Month Week
+                    </span>
+                  )}
+                </div>
+                {week?.isCrossMonthWeek && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    {week?.spansPreviousMonth && 'Starts in previous month • '}
+                    {week?.spansNextMonth && 'Ends in next month'}
+                  </p>
+                )}
               </div>
               <div className="text-right">
                 <Badge variant="outline" className="mb-1">
@@ -123,7 +140,32 @@ export default function AvailabilityModal({
             
             {dayNames.map((dayName, index) => {
               const dayData = availabilityData[dayName];
-              if (!dayData) return null;
+              
+              // Calculate the actual date for this day of the week
+              // Since weekStart is already Monday, we can directly add the index
+              const weekStart = new Date(week.startDate);
+              const dayDate = new Date(weekStart);
+              dayDate.setDate(weekStart.getDate() + index);
+              
+              // Check if this day is in the current month (for display purposes)
+              const isInCurrentMonth = week.daysInMonth && week.daysInMonth.some((d: Date) => 
+                d.getDate() === dayDate.getDate() && d.getMonth() === dayDate.getMonth()
+              );
+              
+              // Determine which month this day belongs to
+              const dayMonth = dayDate.getMonth();
+              const currentMonth = week.startDate.getMonth(); // Assuming we're viewing the month that contains the week start
+              const isPreviousMonth = dayMonth < currentMonth;
+              const isNextMonth = dayMonth > currentMonth;
+              
+              // If no data exists for this day, create default data
+              const defaultDayData = {
+                selected: false,
+                from: '09:00',
+                to: '17:00'
+              };
+              
+              const currentDayData = dayData || defaultDayData;
 
               return (
                 <div key={dayName} className="border rounded-lg p-4">
@@ -132,30 +174,37 @@ export default function AvailabilityModal({
                       <input
                         type="checkbox"
                         id={dayName}
-                        checked={dayData.selected}
+                        checked={currentDayData.selected}
                         onChange={() => onDayToggle(dayName)}
                         className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                       />
-                      <label htmlFor={dayName} className="font-medium text-gray-900">
-                        {dayLabels[index]}
-                      </label>
+                      <div>
+                        <label htmlFor={dayName} className="font-medium text-gray-900">
+                          {dayLabels[index]}
+                        </label>
+                        <p className="text-xs text-gray-500">
+                          {dayDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                          {isPreviousMonth && ' (Prev Month)'}
+                          {isNextMonth && ' (Next Month)'}
+                        </p>
+                      </div>
                     </div>
-                    {dayData.selected && (
+                    {currentDayData.selected && (
                       <Badge variant="secondary" className="text-xs">
                         <Clock className="h-3 w-3 mr-1" />
-                        {formatTime(dayData.from)} - {formatTime(dayData.to)}
+                        {formatTime(currentDayData.from)} - {formatTime(currentDayData.to)}
                       </Badge>
                     )}
                   </div>
 
-                  {dayData.selected && (
+                  {currentDayData.selected && (
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           From
                         </label>
                         <select
-                          value={dayData.from}
+                          value={currentDayData.from}
                           onChange={(e) => onTimeChange(dayName, 'from', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         >
@@ -171,7 +220,7 @@ export default function AvailabilityModal({
                           To
                         </label>
                         <select
-                          value={dayData.to}
+                          value={currentDayData.to}
                           onChange={(e) => onTimeChange(dayName, 'to', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                         >
