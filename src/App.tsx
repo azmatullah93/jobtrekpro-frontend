@@ -7,7 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 // Your pages
-import { PriceBook, PriceBookItem } from '@/features/price-book'
+import { PriceBook, PriceBookItem } from '@/features/price-book/pages'
 import { queryClient } from '@/lib/query'
 import ForgotPassword from './components/auth/ForgotPassword'
 import ResetPassword from './components/auth/ResetPassword'
@@ -103,8 +103,6 @@ const App = () => (
                 <Route path="tasks" element={<TaskManagement />} />
                 <Route path="users" element={<UserManagement />} />
                 <Route path="calendar" element={<SmartCalendar />} />
-                {/* <Route path="price-book" element={<PriceBook />} />
-                <Route path="price-book/:id" element={<PriceBookItem />} /> */}
                 <Route path="price-book">
                   <Route index element={<PriceBook />} />
                   <Route path=":id" element={<PriceBookItem />} />

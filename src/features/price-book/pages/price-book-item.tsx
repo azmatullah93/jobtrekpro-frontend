@@ -1,11 +1,22 @@
+import EditPencil from '@/components/icons/edit-pencil'
 import TinyClock from '@/components/icons/tiny-clock'
+import TrashCan from '@/components/icons/trash-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { useDisclosure } from '@mantine/hooks'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useEvent } from '@/hooks'
 import { ChartLine, CircleDollarSignIcon, Clock, FileUp, Plus, Text } from 'lucide-react'
 import { useParams } from 'react-router-dom'
-import { CreatePriceBookItemModal, PriceBookItemsEmptyState } from './components'
-import { usePriceBookItems } from './hooks'
+import { PriceBookItemsEmptyState } from '../components'
+import { PriceBookItemModals } from '../components/modals'
+import {
+  DeletePriceBookItemModelPayload,
+  OPEN_CREATE_PRICE_BOOK_ITEM_MODAL,
+  OPEN_DELETE_PRICE_BOOK_ITEM_MODAL,
+  OPEN_UPDATE_PRICE_BOOK_ITEM_MODAL,
+  UpdatePriceBookItemModelPayload
+} from '../events'
+import { usePriceBookItems } from '../hooks'
 
 interface PriceBookItem {
   id: string
@@ -22,37 +33,9 @@ interface PriceBookItem {
 }
 
 export default function PriceBookItem() {
-  const { id } = useParams()
-  const { data: priceBookItems, isLoading, error } = usePriceBookItems(id)
-  const [opened, { open, close }] = useDisclosure(false)
-
-  // const exportToCsv = () => {
-  //   const headers = ['Service Name', 'Description', 'Category', 'Base Price', 'Unit', 'Keywords', 'Labor Hours', 'Materials Cost', 'Markup %'];
-  //   const csvContent = [
-  //     headers.join(','),
-  //     ...filteredItems.map(item => [
-  //       `"${item.service_name}"`,
-  //       `"${item.description || ''}"`,
-  //       `"${item.category}"`,
-  //       item.base_price,
-  //       `"${item.unit}"`,
-  //       `"${(item.keywords && item.keywords.length > 0) ? item.keywords.join(';') : ''}"`,
-  //       item.labor_hours,
-  //       item.materials_cost,
-  //       item.markup_percentage
-  //     ].join(','))
-  //   ].join('\n');
-
-  //   const blob = new Blob([csvContent], { type: 'text/csv' });
-  //   const url = window.URL.createObjectURL(blob);
-  //   const a = document.createElement('a');
-  //   a.href = url;
-  //   a.download = 'price-book.csv';
-  //   document.body.appendChild(a);
-  //   a.click();
-  //   document.body.removeChild(a);
-  //   window.URL.revokeObjectURL(url);
-  // };
+  const { id: priceBookId } = useParams()
+  const { data: priceBookItems, isLoading, error } = usePriceBookItems(priceBookId)
+  const { emit } = useEvent()
 
   if (isLoading) {
     return (
@@ -77,7 +60,7 @@ export default function PriceBookItem() {
 
   return (
     <div className="flex flex-col">
-      <CreatePriceBookItemModal opened={opened} close={close} priceBookId={id} />
+      <PriceBookItemModals priceBookId={priceBookId} />
 
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
@@ -85,14 +68,13 @@ export default function PriceBookItem() {
           <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
         </div>
         <div className="flex gap-x-4">
-          {/* <Button
+          <Button
             size="lg"
-            className="px-3 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+            className="px-3.5 gap-x-2 font-bold"
+            onClick={() => {
+              emit(OPEN_CREATE_PRICE_BOOK_ITEM_MODAL)
+            }}
           >
-            <Download className="size-5" />
-            <span>Export CSV</span>
-          </Button> */}
-          <Button size="lg" className="px-3 gap-x-2 font-bold" onClick={open}>
             <Plus className="size-5" />
             <span>Add Service</span>
           </Button>
@@ -105,17 +87,6 @@ export default function PriceBookItem() {
             <TinyClock className="size-6 text-primary" />
             <h2 className="text-xl font-bold">Your Price Book Services</h2>
           </div>
-
-          {/* <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md max-w-xs w-full h-11">
-            <Search className="absolute top-1/2 left-2 -translate-y-1/2 size-[1.125rem] text-muted-foreground shrink-0" />
-            <Input
-              placeholder="Search services..."
-              className="bg-transparent border-none grow focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none pl-6"
-            />
-            <Button className="shrink-0 py-0 px-2 w-20 h-7 rounded-full" size="icon">
-              Search
-            </Button>
-          </div> */}
         </CardHeader>
 
         {priceBookItems.data.length > 0 ? (
@@ -208,6 +179,48 @@ export default function PriceBookItem() {
                       <p className="text-xs text-muted-foreground">Markup %</p>
                     </div>
                   </div>
+                </div>
+
+                <div className="ml-auto rounded-md py-1 px-1.5 border border-[#D1D5DB] bg-white flex items-center gap-x-1">
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hover:bg-muted-foreground/10"
+                        onClick={() => {
+                          emit<UpdatePriceBookItemModelPayload>(OPEN_UPDATE_PRICE_BOOK_ITEM_MODAL, {
+                            id: item.id
+                          })
+                        }}
+                      >
+                        <EditPencil className="!size-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Edit Price Book Item</p>
+                    </TooltipContent>
+                  </Tooltip>
+
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="hover:bg-muted-foreground/10"
+                        onClick={() => {
+                          emit<DeletePriceBookItemModelPayload>(OPEN_DELETE_PRICE_BOOK_ITEM_MODAL, {
+                            id: item.id
+                          })
+                        }}
+                      >
+                        <TrashCan className="!size-5" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Delete Price Book Item</p>
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
               </div>
             ))}

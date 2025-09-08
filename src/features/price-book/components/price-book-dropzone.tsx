@@ -1,16 +1,26 @@
 import UploadIcon from '@/components/icons/upload-icon'
 import { Button } from '@/components/ui/button'
-import { useUploadFile } from '@/features/uploads/hook'
+import { useCreateUpload } from '@/features/upload/hooks'
+import { useEvent } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { useImportPriceBook } from '../hooks'
+import { PRICE_BOOKS_IMPORTED, PRICE_BOOKS_IMPORTING } from '../events'
+import { useImportPriceBook } from '../hooks/price-book.hooks'
 
 export default function PriceBookDropzone() {
-  const { mutate: uploadFile, isPending } = useUploadFile()
+  const { mutate: uploadFile, isPending } = useCreateUpload()
   const input = useRef<HTMLInputElement | null>(null)
-  const { mutate: importPriceBook, isPending: isImporting } = useImportPriceBook()
+  const { mutate: importPriceBook, isPending: isImporting, isSuccess } = useImportPriceBook()
+
+  const { emit } = useEvent()
+
+  useEffect(() => {
+    if (isImporting) {
+      emit(PRICE_BOOKS_IMPORTING)
+    }
+  }, [emit, isImporting])
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
@@ -20,12 +30,12 @@ export default function PriceBookDropzone() {
         { file: acceptedFiles[0] },
         {
           onSuccess: (data) => {
-            importPriceBook({ file: data.data.id })
+            importPriceBook({ file: data.data.id }, { onSuccess: () => emit(PRICE_BOOKS_IMPORTED) })
           }
         }
       )
     },
-    [uploadFile, isPending]
+    [uploadFile, isPending, importPriceBook, emit]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({ onDrop })
