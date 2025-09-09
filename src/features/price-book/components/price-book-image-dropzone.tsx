@@ -1,8 +1,7 @@
 import UploadIcon from '@/components/icons/upload-icon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useDeleteUpload, useUploadFile } from '@/features/uploads/hook'
-import { UploadModel } from '@/features/uploads/schema'
+import { UploadModel, useCreateUpload, useDeleteUpload } from '@/features/upload'
 import { cn } from '@/lib/utils'
 import { Loader2, X } from 'lucide-react'
 import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react'
@@ -10,14 +9,15 @@ import { useDropzone } from 'react-dropzone'
 
 type Props = Omit<ComponentProps<'div'>, 'onChange'> & {
   onChange: (id: string | null) => void
+  upload?: UploadModel
 }
 
-export default function PriceBookImageDropzone({ onChange, ...props }: Props) {
-  const { mutate: uploadFile, isPending } = useUploadFile()
+export default function PriceBookImageDropzone({ onChange, upload: defaultUpload, ...props }: Props) {
+  const { mutate: uploadFile, isPending } = useCreateUpload()
   const { mutate: deleteUpload, isPending: isDeleting } = useDeleteUpload()
   const input = useRef<HTMLInputElement | null>(null)
 
-  const [upload, setUpload] = useState<UploadModel | null>(null)
+  const [upload, setUpload] = useState<UploadModel | null>(defaultUpload || null)
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {

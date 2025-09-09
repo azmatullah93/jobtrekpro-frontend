@@ -3,59 +3,73 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { OPEN_CREATE_PRICE_BOOK_ITEM_MODAL } from '@/features/price-book/events'
+import { useCreatePriceBookItem } from '@/features/price-book/hooks'
+import { PriceBookItem, PriceBookItemSchema, PriceBookModel } from '@/features/price-book/schemas'
+import { useEvent } from '@/hooks'
 import { zodResolver } from '@/lib/utils'
+import { useDisclosure } from '@mantine/hooks'
 import { Loader2, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { useCreatePriceBookItem } from '../hooks'
-import { PriceBookItem, PriceBookItemSchema } from '../schema'
-import PriceBookImageDropzone from './price-book-image-dropzone'
+import PriceBookImageDropzone from '../../price-book-image-dropzone'
 
 interface Props {
-  opened?: boolean
-  close: () => void
-  priceBookId: string
+  priceBookId: PriceBookModel['id']
 }
 
-export default function CreatePriceBookItemModal({ close, opened, priceBookId }: Props) {
-  const { mutate: createPriceBookItem, isPending } = useCreatePriceBookItem(priceBookId)
+export default function CreatePriceBookItemModal({ priceBookId }: Props) {
+  const [opened, handlers] = useDisclosure(false)
+  const { on } = useEvent()
+  const { mutate, isPending } = useCreatePriceBookItem(priceBookId)
 
   const form = useForm<PriceBookItem>({
     resolver: zodResolver(PriceBookItemSchema),
     defaultValues: {
       name: '',
-      description: '',
-      imageId: null,
-      duration: 0,
       basePrice: 0,
       materialsCost: 0,
       markup: 0,
-      keywords: ''
+      keywords: '',
+      duration: 0,
+      description: '',
+      image: null
     }
   })
 
-  console.log(form.formState.errors)
+  useEffect(() => {
+    return on(OPEN_CREATE_PRICE_BOOK_ITEM_MODAL, () => {
+      handlers.open()
+    })
+  }, [on, handlers])
 
   const handleSubmit = (data: PriceBookItem) => {
-    createPriceBookItem(form.getValues(), {
+    mutate(data, {
       onSuccess: () => {
         close()
       }
     })
   }
 
+  const close = () => {
+    handlers.close()
+    form.reset()
+  }
+
   const handleImageChange = (id: string | null) => {
-    form.setValue('imageId', id || null)
+    form.setValue('image', id || null)
   }
 
   return (
-    <Dialog open={opened}>
+    <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : handlers.close())}>
       <DialogContent className="sm:max-w-[50vw] max-h-[70vh] overflow-y-auto custom-scrollbar" closeButton={false}>
         <DialogHeader className="flex flex-row justify-between items-center mb-4">
-          <DialogTitle className="text-3xl font-bold">Create Service Item</DialogTitle>
+          <DialogTitle className="text-3xl font-bold">Create Price Book Item</DialogTitle>
           <Button type="button" size="icon" onClick={close} className="p-0 rounded-full size-10">
             <X className="!size-6" />
           </Button>
         </DialogHeader>
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} className="grid grid-cols-2 gap-6">
             {/* Name */}

@@ -1,11 +1,11 @@
 import api from '@/lib/axios'
 import { ApiResponse } from '@/types/common'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Upload, UploadModel } from './schema'
+import { Upload, UploadModel } from '../schemas/upload.schema'
 
-export function useUploadFile() {
+export function useCreateUpload() {
   return useMutation<ApiResponse<UploadModel>, Error, Upload>({
-    mutationFn: async ({ file }: Upload) => {
+    mutationFn: async ({ file }) => {
       const formData = new FormData()
       formData.append('file', file)
 
@@ -24,7 +24,7 @@ export function useUploadFile() {
   })
 }
 
-export function useUploadDetails(id?: string) {
+export function useUpload(id?: UploadModel['id']) {
   return useQuery<ApiResponse<UploadModel>>({
     queryKey: ['uploads', id],
     queryFn: async () => {
@@ -37,7 +37,7 @@ export function useUploadDetails(id?: string) {
 
 export function useDeleteUpload() {
   return useMutation<ApiResponse<void>, Error, string>({
-    mutationFn: async (id: string) => {
+    mutationFn: async (id: UploadModel['id']) => {
       const { data } = await api.delete<ApiResponse<void>>(`/uploads/${id}`)
       return data
     },
