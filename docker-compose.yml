@@ -1,0 +1,47 @@
+services:
+  app:
+    image: jobtrek-pro/frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-JobTrek Pro}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    volumes:
+      - './nginx.conf:/etc/nginx/conf.d/default.conf:ro'
+    networks:
+      - jobtrek
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.jobtrek-pro-frontend.rule=Host(`${APP_DOMAIN:-jobtrek-pro.localhost}`)
+      - traefik.http.routers.jobtrek-pro-frontend.entrypoints=websecure
+      - traefik.http.routers.jobtrek-pro-frontend.tls=true
+      - traefik.http.routers.jobtrek-pro-frontend.tls.certresolver=letsencrypt
+      - traefik.http.services.jobtrek-pro-frontend-service.loadbalancer.server.port=80
+
+  local:
+    image: jobtrek-pro/frontend
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_APP_NAME: ${VITE_APP_NAME:-JobTrek Pro}
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:3000}
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    volumes:
+      - './nginx.conf:/etc/nginx/conf.d/default.conf:ro'
+    networks:
+      - jobtrek
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.jobtrek-pro-frontend-local.rule=Host(`${APP_DOMAIN:-jobtrek-pro.localhost}`)
+      - traefik.http.routers.jobtrek-pro-frontend-local.entrypoints=web
+      - traefik.http.services.jobtrek-pro-frontend-local-service.loadbalancer.server.port=80
+
+networks:
+  jobtrek:
+  traefik:
+    external: true
