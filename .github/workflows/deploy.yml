@@ -48,3 +48,20 @@ jobs:
           push: true
           tags: ${{ steps.docker-meta.outputs.tags }}
           labels: ${{ steps.docker-meta.outputs.labels }}
+          build-args: |
+            VITE_APP_NAME=${{ env.VITE_APP_NAME }}
+            VITE_API_BASE_URL=${{ env.VITE_API_BASE_URL }}
+            VITE_GOOGLE_CLIENT_ID=${{ env.VITE_GOOGLE_CLIENT_ID }}
+
+      - name: Rollout new version
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            export DEBIAN_FRONTEND=noninteractive
+            set -eu
+
+            cd projects/${{ github.repository }}
+            bash scripts/update.sh
