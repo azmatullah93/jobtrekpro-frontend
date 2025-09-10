@@ -57,7 +57,7 @@ export default function ContractorAvailability() {
   }>>({});
   const [isEditing, setIsEditing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
-  const [loadingStates, setLoadingStates] = useState<{[key: string]: boolean}>({});
+  const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
   const [availabilityDataLoading, setAvailabilityDataLoading] = useState(false);
   const [isTemplateMode, setIsTemplateMode] = useState(false);
@@ -139,7 +139,7 @@ export default function ContractorAvailability() {
 
         if (allAvailabilityData.length > 0) {
           const availabilityData = allAvailabilityData;
-          
+
           console.log('Loading availability data:', {
             currentMonth: month,
             currentYear: year,
@@ -166,22 +166,22 @@ export default function ContractorAvailability() {
                 const avWeekEnd = new Date(av.weekEnd);
                 const weekStart = new Date(week.startDate);
                 const weekEnd = new Date(week.endDate);
-                
+
                 // Convert to UTC dates for comparison to avoid timezone issues
                 const avStartUTC = new Date(Date.UTC(avWeekStart.getUTCFullYear(), avWeekStart.getUTCMonth(), avWeekStart.getUTCDate()));
                 const avEndUTC = new Date(Date.UTC(avWeekEnd.getUTCFullYear(), avWeekEnd.getUTCMonth(), avWeekEnd.getUTCDate()));
                 const weekStartUTC = new Date(Date.UTC(weekStart.getUTCFullYear(), weekStart.getUTCMonth(), weekStart.getUTCDate()));
                 const weekEndUTC = new Date(Date.UTC(weekEnd.getUTCFullYear(), weekEnd.getUTCMonth(), weekEnd.getUTCDate()));
-                
+
                 // Check if the weeks match (same start and end dates)
                 const exactMatch = avStartUTC.getTime() === weekStartUTC.getTime() &&
-                                  avEndUTC.getTime() === weekEndUTC.getTime();
-                
+                  avEndUTC.getTime() === weekEndUTC.getTime();
+
                 // Fallback: Check if the weeks overlap (more flexible matching)
                 const overlapMatch = avStartUTC <= weekEndUTC && avEndUTC >= weekStartUTC;
-                
+
                 const matches = exactMatch || overlapMatch;
-                
+
                 console.log('Comparing weeks (UTC):', {
                   avWeekStart: avWeekStart.toISOString(),
                   avWeekEnd: avWeekEnd.toISOString(),
@@ -197,7 +197,7 @@ export default function ContractorAvailability() {
                   availabilityId: av.id,
                   status: av.status
                 });
-                
+
                 return matches;
               });
 
@@ -208,7 +208,7 @@ export default function ContractorAvailability() {
                   availabilityId: existingAvailability.id,
                   status: existingAvailability.status
                 });
-                
+
                 return {
                   ...week,
                   status: existingAvailability.status === 'pending' ? 'set' : (existingAvailability.status || 'set'),
@@ -259,7 +259,7 @@ export default function ContractorAvailability() {
       // Continue until we've covered all weeks that have at least one day in the current month
       // We need to go beyond the last day to include complete weeks that extend into next month
       const extendedLastDay = new Date(lastDay.getTime() + 6 * 24 * 60 * 60 * 1000); // Add 6 days to ensure we get complete weeks
-      
+
       while (currentDate <= extendedLastDay) {
         // Calculate the Sunday of the current week (complete week: Monday to Sunday)
         const weekStart = new Date(currentDate);
@@ -369,7 +369,7 @@ export default function ContractorAvailability() {
       try {
         const raw = localStorage.getItem(key);
         if (raw) defaultAvailability = JSON.parse(raw) || {};
-      } catch {}
+      } catch { }
       // Fallback to Mon–Fri 09:00–17:00 only if no saved template
       if (!defaultAvailability || Object.keys(defaultAvailability).length === 0) {
         dayNames.forEach((n, i) => {
@@ -419,7 +419,7 @@ export default function ContractorAvailability() {
               : w
           )
         );
-        
+
         // Show different message based on whether it was created or already existed
         const message = response.data.message;
         if (message && message.includes('already exists')) {
@@ -485,7 +485,7 @@ export default function ContractorAvailability() {
     setIsEditing(true);
   };
 
- 
+
 
   const handleDeleteAvailability = async (week: {
     id: number;
@@ -719,7 +719,7 @@ export default function ContractorAvailability() {
   const handleMonthNavigation = async (direction: 'prev' | 'next') => {
     setMonthNavigationLoading(true);
     setAvailabilityDataLoading(true);
-    
+
     try {
       if (direction === 'prev') {
         setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
@@ -766,7 +766,7 @@ export default function ContractorAvailability() {
           <div className="p-6 border-b border-gray-200">
             <div className="h-6 w-48 bg-gray-200 rounded animate-pulse"></div>
           </div>
-          
+
           {/* Week rows skeleton */}
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="flex w-full p-6 border-b border-gray-100">
@@ -854,7 +854,7 @@ export default function ContractorAvailability() {
             <h2 className="text-lg font-medium text-gray-900">List of Weeks - {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
           </div>
           <div className="flex items-center space-x-3">
-            {(() => { 
+            {(() => {
               try {
                 const key = contractor ? `contractorDefaultAvailability:${contractor.id}` : 'contractorDefaultAvailability';
                 const raw = localStorage.getItem(key);
@@ -892,9 +892,9 @@ export default function ContractorAvailability() {
                       let template: any = {};
                       try {
                         if (raw) template = JSON.parse(raw) || {};
-                      } catch {}
+                      } catch { }
                       if (!template || Object.keys(template).length === 0) {
-                        const dayNames = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+                        const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
                         dayNames.forEach((n, i) => { template[n] = { selected: i <= 4, from: '10:00', to: '20:00' }; });
                       }
                       setAvailabilityData(template);
@@ -933,150 +933,149 @@ export default function ContractorAvailability() {
         </div>
 
         {/* Weeks List */}
-        <div className="overflow-x-auto">
+        <div className='overflow-x-auto'>
           <div className="min-w-[1100px] divide-y divide-gray-100">
-          {availabilityDataLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <div className="flex items-center gap-3">
-                <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-                <span className="text-gray-600">Loading weeks data...</span>
-              </div>
-            </div>
-          ) : (
-            weeks.map((week) => (
-            <div key={week.id} className="flex w-full overflow-x-scroll p-6 hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-2 min-w-fit">
-                {/* Avatar */}
-                <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
-                  {contractor.avatar_url ? (
-                    <img
-                      src={contractor.avatar_url}
-                      alt={`${contractor.firstName} ${contractor.lastName}`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className=" font-medium text-sm">
-                      {contractor.firstName?.[0]}{contractor.lastName?.[0]}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex-1">
-                  <h3 className="font-medium text-gray-900">{contractor.firstName} {contractor.lastName}</h3>
+            {availabilityDataLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <div className="flex items-center gap-3">
+                  <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
+                  <span className="text-gray-600">Loading weeks data...</span>
                 </div>
               </div>
-
-              <div className="flex items-center pl-20 gap-8 justify-between w-full">
-                {/* Week Date Range */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Week Range</p>
-                  <p className="text-sm text-gray-900">
-                    {week.startDate.toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric' 
-                    })} - {week.endDate.toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric',
-                      year: 'numeric'
-                    })}
-                  </p>
-                 
-                  {week.isCrossMonthWeek && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      {week.spansPreviousMonth && 'Starts in previous month • '}
-                      {week.spansNextMonth && 'Ends in next month'}
-                    </p>
-                  )}
-                </div>
-
-                {/* Email */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Email</p>
-                  <p className="text-sm text-gray-900">{contractor.email}</p>
-                </div>
-
-                {/* Phone Number */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Phone Number</p>
-                  <p className="text-sm text-gray-900">{contractor.phone}</p>
-                </div>
-
-                {/* Service Type */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Service Type</p>
-                  <p className="text-sm text-gray-900">{contractor.specializations?.join(', ') || 'General Services'}</p>
-                </div>
-
-                {/* Days and Hours (always show, default to 0 when not set) */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Working Days</p>
-                  <p className="text-sm text-gray-900">{(week.workingDays ?? 0)} days</p>
-                </div>
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Total Hours</p>
-                  <p className="text-sm text-gray-900">{(week.totalHours ?? 0)} hours</p>
-                </div>
-
-                {/* Status */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Status</p>
-                  <span className={`text-xs px-2 py-1 rounded ${
-                    week.status === 'Not Set'
-                      ? 'text-gray-600 bg-gray-100'
-                      : 'text-blue-600 bg-blue-50'
-                    }`}>
-                    {(week.status === 'set' || week.status === 'submitted') ? 'Set' : week.status}
-                  </span>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-2">
-                  {week.status === 'Not Set' && (
-                    <button
-                      onClick={() => handleSetAvailability(week)}
-                      disabled={isLoading(`set-${week.id}`)}
-                      className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                    >
-                      {isLoading(`set-${week.id}`) ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Setting...
-                        </>
+            ) : (
+              weeks.map((week) => (
+                <div key={week.id} className="flex w-full p-6 hover:bg-gray-50 transition-colors">
+                  <div className="flex items-center min-w-fit">
+                    {/* Avatar */}
+                    <div className="w-12 h-12 mx-2 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
+                      {contractor.avatar_url ? (
+                        <img
+                          src={contractor.avatar_url}
+                          alt={`${contractor.firstName} ${contractor.lastName}`}
+                          className="w-full h-full object-cover"
+                        />
                       ) : (
-                        'Set Availability'
+                        <span className=" font-medium text-sm">
+                          {contractor.firstName?.[0]}{contractor.lastName?.[0]}
+                        </span>
                       )}
-                    </button>
-                  )}
-                  
-                  {(week.status === 'set' || week.status === 'submitted') && (
-                    <>
-                     
-                      <button
-                        onClick={() => handleEditAvailability(week)}
-                        className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
-                        title="Edit availability"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteAvailability(week)}
-                        disabled={isLoading(`delete-${week.id}`)}
-                        className="py-2 px-3 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                        title="Delete availability"
-                      >
-                        {isLoading(`delete-${week.id}`) ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="w-4 h-4" />
-                        )}
-                      </button>
-                    </>
-                  )}
+                    </div>
+
+                    <div className="flex-1">
+                      <h3 className="font-medium text-gray-900">{contractor.firstName} {contractor.lastName}</h3>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center pl-20 gap-8 justify-between w-full">
+                    {/* Week Date Range */}
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Week Range</p>
+                      <p className="text-sm text-gray-900">
+                        {week.startDate.toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric'
+                        })} - {week.endDate.toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric'
+                        })}
+                      </p>
+
+                      {week.isCrossMonthWeek && (
+                        <p className="text-xs text-gray-500 mt-1">
+                          {week.spansPreviousMonth && 'Starts in previous month • '}
+                          {week.spansNextMonth && 'Ends in next month'}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Email */}
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Email</p>
+                      <p className="text-sm text-gray-900">{contractor.email}</p>
+                    </div>
+
+                    {/* Phone Number */}
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Phone Number</p>
+                      <p className="text-sm text-gray-900">{contractor.phone}</p>
+                    </div>
+
+                    {/* Service Type */}
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Service Type</p>
+                      <p className="text-sm text-gray-900">{contractor.specializations?.join(', ') || 'General Services'}</p>
+                    </div>
+
+                    {/* Days and Hours (always show, default to 0 when not set) */}
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Working Days</p>
+                      <p className="text-sm text-gray-900">{(week.workingDays ?? 0)} days</p>
+                    </div>
+                    <div className="min-w-fit text-left">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Total Hours</p>
+                      <p className="text-sm text-gray-900">{(week.totalHours ?? 0)} hours</p>
+                    </div>
+
+                    {/* Status */}
+                    <div className="text-left min-w-fit">
+                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Status</p>
+                      <span className={`text-xs px-2 py-1 rounded ${week.status === 'Not Set'
+                          ? 'text-gray-600 bg-gray-100'
+                          : 'text-blue-600 bg-blue-50'
+                        }`}>
+                        {(week.status === 'set' || week.status === 'submitted') ? 'Set' : week.status}
+                      </span>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex gap-2">
+                      {week.status === 'Not Set' && (
+                        <button
+                          onClick={() => handleSetAvailability(week)}
+                          disabled={isLoading(`set-${week.id}`)}
+                          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        >
+                          {isLoading(`set-${week.id}`) ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Setting...
+                            </>
+                          ) : (
+                            'Set Availability'
+                          )}
+                        </button>
+                      )}
+
+                      {(week.status === 'set' || week.status === 'submitted') && (
+                        <>
+
+                          <button
+                            onClick={() => handleEditAvailability(week)}
+                            className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
+                            title="Edit availability"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteAvailability(week)}
+                            disabled={isLoading(`delete-${week.id}`)}
+                            className="py-2 px-3 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                            title="Delete availability"
+                          >
+                            {isLoading(`delete-${week.id}`) ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-4 h-4" />
+                            )}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            ))
-          )}
+              ))
+            )}
           </div>
         </div>
 
@@ -1129,7 +1128,7 @@ export default function ContractorAvailability() {
           try {
             const key = contractor ? `contractorDefaultAvailability:${contractor.id}` : 'contractorDefaultAvailability';
             // Ensure all days exist before saving
-            const dayNames = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+            const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
             const normalized: any = {};
             dayNames.forEach((n, i) => {
               const v = (availabilityData as any)[n] || { selected: i <= 4, from: '10:00', to: '20:00' };
