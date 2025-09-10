@@ -249,7 +249,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const googleSignIn = async (credential: string) => {
     try {
       setLoading(true)
-      const googleAuthUrl = `${import.meta.env.VITE_API_URL}/auth/google`
+      const googleAuthUrl = `${import.meta.env.VITE_API_BASE_URL}/auth/google`
       console.log('🌐 Google OAuth: Attempting to authenticate with:', googleAuthUrl)
       const response = await axios.post(
         googleAuthUrl,
