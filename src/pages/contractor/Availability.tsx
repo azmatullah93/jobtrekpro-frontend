@@ -8,8 +8,8 @@ export default function ContractorAvailability() {
   const { toast } = useToast();
   const [contractor, setContractor] = useState<{
     id: string;
-    first_name: string;
-    last_name: string;
+    firstName: string;
+    lastName: string;
     email: string;
     phone: string;
     specializations?: string[];
@@ -60,6 +60,8 @@ export default function ContractorAvailability() {
   const [loadingStates, setLoadingStates] = useState<{[key: string]: boolean}>({});
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
   const [availabilityDataLoading, setAvailabilityDataLoading] = useState(false);
+  const [isTemplateMode, setIsTemplateMode] = useState(false);
+  const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
 
   // Helper functions for loading states
   const setLoadingState = (key: string, isLoading: boolean) => {
@@ -354,27 +356,42 @@ export default function ContractorAvailability() {
     const loadingKey = `set-${week.id}`;
     setLoadingState(loadingKey, true);
     try {
-      const defaultAvailability: any = {};
+      // Front-end guard: backend rejects past weeks
+      const today = new Date();
+      const weekEnd = new Date(week.endDate);
+      if (weekEnd < new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+        toast({ title: 'Not Allowed', description: 'You can only set availability for current or future weeks.', variant: 'destructive' });
+        return;
+      }
+      const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+      const key = contractor ? `contractorDefaultAvailability:${contractor.id}` : 'contractorDefaultAvailability';
+      let defaultAvailability: any = {};
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) defaultAvailability = JSON.parse(raw) || {};
+      } catch {}
+      // Fallback to Mon–Fri 09:00–17:00 only if no saved template
+      if (!defaultAvailability || Object.keys(defaultAvailability).length === 0) {
+        dayNames.forEach((n, i) => {
+          defaultAvailability[n] = { selected: i <= 4, from: '09:00', to: '17:00' };
+        });
+      }
+
+      // Ensure all 7 days exist
+      dayNames.forEach((n) => {
+        if (!defaultAvailability[n]) defaultAvailability[n] = { selected: false, from: '09:00', to: '17:00' };
+      });
+
+      // Compute totals from template
       let workingDays = 0;
       let totalHours = 0;
-      const daysInWeek = week.daysInWeek || [];
-      const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      
-      // Create availability for all days in the week (Monday to Sunday)
-      daysInWeek.forEach((day, index) => {
-        const dayName = dayNames[index]; // Use index to map Monday=0, Tuesday=1, etc.
-        const isWeekday = index >= 0 && index <= 4; // Monday to Friday (index 0-4)
-
-        // Include all days in the week
-        defaultAvailability[dayName] = {
-          selected: isWeekday, 
-          from: '09:00',
-          to: '17:00'
-        };
-
-        if (isWeekday) {
+      dayNames.forEach((n) => {
+        const v = defaultAvailability[n];
+        if (v?.selected) {
           workingDays++;
-          totalHours += 8; 
+          const [fh, fm] = (v.from || '09:00').split(':').map((x: string) => parseInt(x, 10));
+          const [th, tm] = (v.to || '17:00').split(':').map((x: string) => parseInt(x, 10));
+          totalHours += Math.max(0, (th * 60 + tm - (fh * 60 + fm)) / 60);
         }
       });
 
@@ -382,8 +399,8 @@ export default function ContractorAvailability() {
         weekStart: week.startDate.toISOString(),
         weekEnd: week.endDate.toISOString(),
         availability: defaultAvailability,
-        totalHours: totalHours,
-        workingDays: workingDays
+        totalHours: Math.round(totalHours),
+        workingDays: Math.min(7, Math.max(0, workingDays))
       });
 
       if (response.data.success) {
@@ -757,7 +774,7 @@ export default function ContractorAvailability() {
                 <div className="w-12 h-12 bg-gray-200 rounded-full animate-pulse"></div>
                 <div className="h-4 w-32 bg-gray-200 rounded animate-pulse"></div>
               </div>
-              <div className="flex items-center pl-20 justify-between w-full">
+              <div className="flex items-center pl-20 pr-4 justify-between w-full gap-6">
                 <div className="h-4 w-24 bg-gray-200 rounded animate-pulse"></div>
                 <div className="h-4 w-20 bg-gray-200 rounded animate-pulse"></div>
                 <div className="h-4 w-28 bg-gray-200 rounded animate-pulse"></div>
@@ -837,12 +854,70 @@ export default function ContractorAvailability() {
             <h2 className="text-lg font-medium text-gray-900">List of Weeks - {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
           </div>
           <div className="flex items-center space-x-3">
-            <button
-              onClick={() => setShowDetails(!showDetails)}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
-            >
-              {showDetails ? 'Hide Details' : 'Show Details'}
-            </button>
+            {(() => { 
+              try {
+                const key = contractor ? `contractorDefaultAvailability:${contractor.id}` : 'contractorDefaultAvailability';
+                const raw = localStorage.getItem(key);
+                const hasDefault = !!raw && Object.keys(JSON.parse(raw) || {}).length > 0;
+                return (
+                  <button
+                    onClick={() => {
+                      // Open modal to set/update default
+                      const today = new Date();
+                      const dow = today.getDay();
+                      const toMonday = dow === 0 ? 6 : dow - 1;
+                      const weekStart = new Date(today);
+                      weekStart.setDate(today.getDate() - toMonday);
+                      const weekEnd = new Date(weekStart);
+                      weekEnd.setDate(weekStart.getDate() + 6);
+                      const daysInWeek: Date[] = [];
+                      for (let d = new Date(weekStart); d <= weekEnd; d.setDate(d.getDate() + 1)) daysInWeek.push(new Date(d));
+                      const daysInMonth = daysInWeek.filter(d => d.getMonth() === today.getMonth());
+                      setSelectedWeek({
+                        id: 0,
+                        weekNumber: 0,
+                        startDate: weekStart,
+                        endDate: weekEnd,
+                        daysInMonth,
+                        daysInWeek,
+                        isCrossMonthWeek: weekStart.getMonth() !== weekEnd.getMonth(),
+                        spansPreviousMonth: weekStart.getMonth() < today.getMonth(),
+                        spansNextMonth: weekEnd.getMonth() > today.getMonth(),
+                        status: 'Template',
+                        availability: null,
+                        totalHours: 0,
+                        workingDays: 0,
+                        isFixed: false
+                      } as any);
+                      let template: any = {};
+                      try {
+                        if (raw) template = JSON.parse(raw) || {};
+                      } catch {}
+                      if (!template || Object.keys(template).length === 0) {
+                        const dayNames = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+                        dayNames.forEach((n, i) => { template[n] = { selected: i <= 4, from: '10:00', to: '20:00' }; });
+                      }
+                      setAvailabilityData(template);
+                      setIsTemplateMode(true);
+                      setIsEditing(true);
+                      setShowAvailabilityForm(true);
+                    }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    {hasDefault ? 'Update Default Availability' : 'Set Default Availability'}
+                  </button>
+                );
+              } catch {
+                return (
+                  <button
+                    onClick={() => setShowAvailabilityForm(true)}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Set Default Availability
+                  </button>
+                );
+              }
+            })()}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
@@ -858,7 +933,8 @@ export default function ContractorAvailability() {
         </div>
 
         {/* Weeks List */}
-        <div className="divide-y divide-gray-100">
+        <div className="overflow-x-auto">
+          <div className="min-w-[1100px] divide-y divide-gray-100">
           {availabilityDataLoading ? (
             <div className="flex items-center justify-center py-12">
               <div className="flex items-center gap-3">
@@ -868,29 +944,29 @@ export default function ContractorAvailability() {
             </div>
           ) : (
             weeks.map((week) => (
-            <div key={week.id} className="flex w-full p-6 hover:bg-gray-50 transition-colors">
+            <div key={week.id} className="flex w-full overflow-x-scroll p-6 hover:bg-gray-50 transition-colors">
               <div className="flex items-center gap-2 min-w-fit">
                 {/* Avatar */}
                 <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
                   {contractor.avatar_url ? (
                     <img
                       src={contractor.avatar_url}
-                      alt={`${contractor.first_name} ${contractor.last_name}`}
+                      alt={`${contractor.firstName} ${contractor.lastName}`}
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-white font-medium text-sm">
-                      {contractor.first_name?.[0]}{contractor.last_name?.[0]}
+                    <span className=" font-medium text-sm">
+                      {contractor.firstName?.[0]}{contractor.lastName?.[0]}
                     </span>
                   )}
                 </div>
 
                 <div className="flex-1">
-                  <h3 className="font-medium text-gray-900">{contractor.first_name} {contractor.last_name}</h3>
+                  <h3 className="font-medium text-gray-900">{contractor.firstName} {contractor.lastName}</h3>
                 </div>
               </div>
 
-              <div className="flex items-center pl-20 justify-between w-full">
+              <div className="flex items-center pl-20 gap-8 justify-between w-full">
                 {/* Week Date Range */}
                 <div className="text-left">
                   <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Week Range</p>
@@ -904,16 +980,7 @@ export default function ContractorAvailability() {
                       year: 'numeric'
                     })}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <p className="text-xs text-blue-600">
-                      Full Week ({week.daysInWeek?.length || 7} days)
-                    </p>
-                    {week.isCrossMonthWeek && (
-                      <span className="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded-full">
-                        Cross-Month
-                      </span>
-                    )}
-                  </div>
+                 
                   {week.isCrossMonthWeek && (
                     <p className="text-xs text-gray-500 mt-1">
                       {week.spansPreviousMonth && 'Starts in previous month • '}
@@ -940,19 +1007,15 @@ export default function ContractorAvailability() {
                   <p className="text-sm text-gray-900">{contractor.specializations?.join(', ') || 'General Services'}</p>
                 </div>
 
-                {/* Days and Hours (always show when availability is set) */}
-                {(week.status === 'set' || week.status === 'submitted' || week.status === 'approved') && (
-                  <>
-                    <div className="text-left">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Working Days</p>
-                      <p className="text-sm text-gray-900">{week.workingDays || 0} days</p>
-                    </div>
-                    <div className="text-left">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Total Hours</p>
-                      <p className="text-sm text-gray-900">{week.totalHours || 0} hours</p>
-                    </div>
-                  </>
-                )}
+                {/* Days and Hours (always show, default to 0 when not set) */}
+                <div className="text-left">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Working Days</p>
+                  <p className="text-sm text-gray-900">{(week.workingDays ?? 0)} days</p>
+                </div>
+                <div className="text-left">
+                  <p className="text-xs text-gray-500 uppercase tracking-wide font-medium mb-1">Total Hours</p>
+                  <p className="text-sm text-gray-900">{(week.totalHours ?? 0)} hours</p>
+                </div>
 
                 {/* Status */}
                 <div className="text-left">
@@ -962,7 +1025,7 @@ export default function ContractorAvailability() {
                       ? 'text-gray-600 bg-gray-100'
                       : 'text-blue-600 bg-blue-50'
                     }`}>
-                    {week.status === 'set' ? 'Set' : week.status}
+                    {(week.status === 'set' || week.status === 'submitted') ? 'Set' : week.status}
                   </span>
                 </div>
 
@@ -985,7 +1048,7 @@ export default function ContractorAvailability() {
                     </button>
                   )}
                   
-                  {week.status === 'set' && (
+                  {(week.status === 'set' || week.status === 'submitted') && (
                     <>
                      
                       <button
@@ -1014,6 +1077,7 @@ export default function ContractorAvailability() {
             </div>
             ))
           )}
+          </div>
         </div>
 
         {/* Pagination */}
@@ -1054,13 +1118,34 @@ export default function ContractorAvailability() {
           setSelectedWeek(null);
           setAvailabilityData({});
           setIsEditing(false);
+          setIsTemplateMode(false);
         }}
         week={selectedWeek}
         availabilityData={availabilityData}
         onDayToggle={handleDayToggle}
         onTimeChange={handleTimeChange}
-        onSubmit={handleSubmitAvailability}
-        isEditing={isEditing}
+        onSubmit={isTemplateMode ? async () => {
+          // Save default to localStorage
+          try {
+            const key = contractor ? `contractorDefaultAvailability:${contractor.id}` : 'contractorDefaultAvailability';
+            // Ensure all days exist before saving
+            const dayNames = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+            const normalized: any = {};
+            dayNames.forEach((n, i) => {
+              const v = (availabilityData as any)[n] || { selected: i <= 4, from: '10:00', to: '20:00' };
+              normalized[n] = { selected: !!v.selected, from: v.from || '10:00', to: v.to || '20:00' };
+            });
+            localStorage.setItem(key, JSON.stringify(normalized));
+            toast({ title: 'Default saved', description: 'Your default availability will be used for Set Availability.' });
+          } finally {
+            setShowAvailabilityForm(false);
+            setSelectedWeek(null);
+            setAvailabilityData({});
+            setIsEditing(false);
+            setIsTemplateMode(false);
+          }
+        } : handleSubmitAvailability}
+        isEditing={isTemplateMode ? true : isEditing}
         timeOptions={generateTimeOptions().map(option => option.value)}
         isLoading={isLoading(`submit-${selectedWeek?.id || 'new'}`)}
       />
