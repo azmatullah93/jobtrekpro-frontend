@@ -17,6 +17,7 @@ import DashboardLayout from './components/layout/DashboardLayout'
 import Auth from './pages/Auth'
 import ContractorHome from './pages/contractor/Dashboard'
 import ContractorAvailabilityPage from './pages/contractor/Availability'
+import ContractorAvailabilityEdit from './pages/contractor/AvailabilityEdit'
 import ContractorSettings from './pages/contractor/Settings'
 import ContractorSignup from './pages/ContractorSignup'
 import Clients from './pages/dashboard/Clients'
@@ -72,6 +73,7 @@ const App = () => (
                 <Route index element={<Navigate to="dashboard" replace />} />
                 <Route path="dashboard" element={<ContractorHome />} />
                 <Route path="availability" element={<ContractorAvailabilityPage />} />
+                <Route path="availability/edit/:id" element={<ContractorAvailabilityEdit />} />
                 <Route path="settings" element={<ContractorSettings />} />
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
