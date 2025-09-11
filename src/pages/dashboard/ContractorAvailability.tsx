@@ -11,13 +11,32 @@ export default function ContractorAvailability() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [contractorsData, setContractorsData] = useState<Array<{
     id: string;
-
+    phone?: string; // Add phone number field
     user: {
       email: string;
       profile: {
         firstName: string;
         lastName: string;
         logoUrl?: string;
+        avatarUrl?: string;
+      };
+    };
+    availabilityCount: number;
+    totalHours: number;
+    lastAvailabilityDate?: string;
+    specializations: string[];
+    status: string;
+  }>>([]);
+  const [filteredContractorsData, setFilteredContractorsData] = useState<Array<{
+    id: string;
+    phone?: string;
+    user: {
+      email: string;
+      profile: {
+        firstName: string;
+        lastName: string;
+        logoUrl?: string;
+        avatarUrl?: string;
       };
     };
     availabilityCount: number;
@@ -27,6 +46,9 @@ export default function ContractorAvailability() {
     status: string;
   }>>([]);
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
 
   // Helper function to generate weeks for a month
   const generateWeeksForMonth = (month: number, year: number) => {
@@ -163,6 +185,7 @@ export default function ContractorAvailability() {
 
           finalData.push({
             id: contractor.id,
+            phone: contractor.phone, // Include phone number
             user: contractor.user,
             availabilityCount: contractorAvailability.length,
             totalHours: totalHours,
@@ -174,6 +197,7 @@ export default function ContractorAvailability() {
       });
 
       setContractorsData(finalData);
+      setFilteredContractorsData(finalData);
     } catch (error) {
       console.error('Error loading availability data:', error);
       toast({
@@ -190,6 +214,34 @@ export default function ContractorAvailability() {
     loadAllAvailabilityData();
   }, [currentMonth, loadAllAvailabilityData]);
 
+  // Search functionality
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredContractorsData(contractorsData);
+    } else {
+      const filtered = contractorsData.filter((contractor) => {
+        const fullName = `${contractor.user?.profile?.firstName || ''} ${contractor.user?.profile?.lastName || ''}`.toLowerCase();
+        const email = contractor.user?.email?.toLowerCase() || '';
+        const specializations = contractor.specializations?.join(' ').toLowerCase() || '';
+
+        return (
+          fullName.includes(searchQuery.toLowerCase()) ||
+          email.includes(searchQuery.toLowerCase()) ||
+          specializations.includes(searchQuery.toLowerCase())
+        );
+      });
+
+      setFilteredContractorsData(filtered);
+    }
+    setCurrentPage(1); // Reset to first page when search changes
+  }, [searchQuery, contractorsData]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredContractorsData.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentContractors = filteredContractorsData.slice(startIndex, endIndex);
+
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
@@ -200,12 +252,14 @@ export default function ContractorAvailability() {
 
   const handleViewDetails = (contractor: {
     id: string;
+    phone?: string; // Add phone number field
     user: {
       email: string;
       profile: {
         firstName: string;
         lastName: string;
         logoUrl?: string;
+        avatarUrl?: string;
       };
     };
     availabilityCount: number;
@@ -235,9 +289,33 @@ export default function ContractorAvailability() {
     }
   };
 
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+  };
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="mx-auto p-6 bg-gray-50 min-h-screen">
+      <div className="mx-auto p-3 min-h-screen">
         {/* Header Skeleton */}
         <div className="mb-8">
           <div className="flex items-center gap-6">
@@ -293,184 +371,210 @@ export default function ContractorAvailability() {
   }
 
   return (
-    <div className="mx-auto p-6 bg-gray-50 min-h-screen">
+    <div className="mx-auto p-3 min-h-screen">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-6">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-900 mb-2">Contractor Availability</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => handleMonthNavigation('prev')}
-              disabled={monthNavigationLoading}
-              className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {monthNavigationLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
-              <span>Previous</span>
-            </button>
-
-            <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
-              <span className="text-blue-700 font-semibold">
-                {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-              </span>
-            </div>
-            <button
-              onClick={() => handleMonthNavigation('next')}
-              disabled={monthNavigationLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span>Next</span>
-              {monthNavigationLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
+      <div className="flex items-center gap-6 mb-8">
+        <h1 className="text-2xl font-semibold text-gray-900 mb-2">Contractor Availability</h1>
       </div>
 
       {/* List Header with Search */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-2">
-            <div className="w-2 h-4 bg-blue-500 rounded-sm"></div>
-            <h2 className="text-lg font-medium text-gray-900">Contractors with Availability - {currentMonth.toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' })}</h2>
+            <img src="/assets/images/More.svg" alt="JobTrek Logo" className='mr-2' />
+            <span>List of Contractors</span>
+            {searchQuery && (
+              <span className="text-sm text-gray-500 ml-2">
+                ({filteredContractorsData.length} of {contractorsData.length} results)
+              </span>
+            )}
+            <div className="flex items-center space-x-2 ml-6">
+              <button
+                onClick={() => handleMonthNavigation('prev')}
+                disabled={monthNavigationLoading}
+                className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {monthNavigationLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ChevronLeft className="w-4 h-4" />
+                )}
+                <span>Previous</span>
+              </button>
+              <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+                <span className="text-blue-700 font-semibold">
+                  {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                </span>
+              </div>
+              <button
+                onClick={() => handleMonthNavigation('next')}
+                disabled={monthNavigationLoading}
+                className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span>Next</span>
+                {monthNavigationLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ChevronRight className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
           <div className="flex items-center space-x-3">
+
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
               <input
                 type="text"
-                placeholder="Search by contractor name or email"
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64"
+                placeholder="Search by name or service type"
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64"
               />
+              {searchQuery && (
+                <button
+                  onClick={clearSearch}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                >
+                  ×
+                </button>
+              )}
             </div>
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-              Search
-            </button>
           </div>
         </div>
 
-        {/* Contractors List */}
-        <div className="divide-y divide-gray-100">
-          {contractorsData.map((contractor) => (
-            <div key={contractor.id} className="flex w-full p-6 hover:bg-gray-50 transition-colors">
-              <div className="flex items-center gap-2 min-w-fit">
-                {/* Avatar */}
-                <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
-                  {contractor.user?.profile?.logoUrl ? (
-                    <img
-                      src={contractor.user.profile.logoUrl}
-                      alt={`${contractor.user.profile.firstName} ${contractor.user.profile.lastName}`}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
-                      {contractor.user?.profile?.firstName?.[0]}{contractor.user?.profile?.lastName?.[0]}
-                    </span>
-                  )}
-                </div>
+        {/* Contractors Table */}
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <tbody className="divide-y divide-gray-100">
+              {currentContractors.length > 0 ? (
+                currentContractors.map((contractor) => (
+                  <tr key={contractor.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="py-4 px-6">
+                      <div className="flex items-center gap-3">
+                        {/* Avatar */}
+                        <div className="w-10 h-10 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
+                          {contractor.user?.profile?.avatarUrl ? (
+                            <img
+                              src={contractor.user.profile.avatarUrl}
+                              alt={`${contractor.user.profile.firstName} ${contractor.user.profile.lastName}`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
+                              {contractor.user?.profile?.firstName?.[0]}{contractor.user?.profile?.lastName?.[0]}
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="font-medium text-gray-900">
+                            {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
+                          </h3>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className="py-4 font-medium text-gray-500 tracking-wide text-xs">Email</span>
+                      <p className="text-sm text-gray-900">{contractor.user?.email || 'N/A'}</p>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className="py-4 font-medium text-gray-500 tracking-wide text-xs">Phone Number</span>
+                      <p className="text-sm text-gray-900">{contractor.phone || 'N/A'}</p>
+                    </td>
+                    <td className="py-4 px-6">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-medium text-gray-500 tracking-wide text-xs">Service Type</span>
 
-                <div className="flex-1">
-                  <h3 className="font-medium text-gray-900">
-                    {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
-                  </h3>
-                </div>
-              </div>
+                        {contractor.specializations && contractor.specializations.length > 0 ? (
+                          contractor.specializations.map((spec, index) => (
 
-              <div className="flex items-center pl-20 justify-between w-full">
-                {/* Email */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 tracking-wide font-medium mb-1">Email</p>
-                  <p className="text-sm text-gray-900">{contractor.user?.email || 'N/A'}</p>
-                </div>
+                            <span
+                              key={index}
+                              className="text-sm text-gray-900"
+                            >
+                              {spec}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-500">N/A</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-4 px-6 flex flex-col">
+                      <span className="font-medium text-gray-500 tracking-wide text-xs">Status</span>
 
-                {/* Availability Count */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 tracking-wide font-medium mb-1">Availability Records</p>
-                  <p className="text-sm text-gray-900">{contractor.availabilityCount} weeks</p>
-                </div>
+                      <span className="text-xs w-fit px-2 py-1 rounded text-blue-600 bg-blue-50">
+                        Active
+                      </span>
+                    </td>
+                    <td className="py-4 px-6">
+                      <button
+                        onClick={() => handleViewDetails(contractor)}
+                        className="px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
+                      >
+                        See Availability
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="py-12 px-6 text-center">
+                    <div className="flex flex-col items-center justify-center space-y-3">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Search className="w-8 h-8 text-gray-400" />
+                      </div>
 
-                {/* Total Hours */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 tracking-wide font-medium mb-1">Total Hours</p>
-                  <p className="text-sm text-gray-900">{contractor.totalHours} hours</p>
-                </div>
-
-                {/* Specialization */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 tracking-wide font-medium mb-1">Service Type</p>
-                  <div className="flex flex-wrap gap-1">
-                    {contractor.specializations && contractor.specializations.length > 0 ? (
-                      contractor.specializations.map((spec, index) => (
-                        <span
-                          key={index}
-                          className="text-xs px-2 py-1 rounded text-blue-600 bg-blue-50 capitalize"
-                        >
-                          {spec}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-sm text-gray-500">N/A</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Status */}
-                <div className="text-left">
-                  <p className="text-xs text-gray-500 tracking-wide font-medium mb-1">Status</p>
-                  <span className="text-xs px-2 py-1 rounded text-blue-600 bg-blue-50">
-                    Active
-                  </span>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => handleViewDetails(contractor)}
-                    className="px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2"
-                  >
-                    View Details
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
 
         {/* Pagination */}
-        <div className="flex items-center justify-center space-x-2 p-6 border-t border-gray-200">
-          <button
-            onClick={() => handleMonthNavigation('prev')}
-            disabled={monthNavigationLoading}
-            className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronLeft className="w-4 h-4" />
-            )}
-            <span>Back</span>
-          </button>
-          <button
-            onClick={() => handleMonthNavigation('next')}
-            disabled={monthNavigationLoading}
-            className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <span>Next</span>
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-          </button>
-        </div>
+        {filteredContractorsData.length > 5 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+            <div className="flex items-center text-sm text-gray-500">
+              <span>
+                Showing {startIndex + 1} to {Math.min(endIndex, filteredContractorsData.length)} of {filteredContractorsData.length} results
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={handlePrevPage}
+                disabled={currentPage === 1}
+                className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => handlePageChange(page)}
+                    className={`px-3 py-2 text-sm font-medium rounded-md ${currentPage === page
+                      ? 'bg-blue-600 text-white'
+                      : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-50'
+                      }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={handleNextPage}
+                disabled={currentPage === totalPages}
+                className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

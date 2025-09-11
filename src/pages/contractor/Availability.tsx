@@ -1,10 +1,12 @@
 import AvailabilityModal from '@/components/contractor/availability/AvailabilityModal';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
 import { ChevronLeft, ChevronRight, Edit, Loader2, Search, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 export default function ContractorAvailability() {
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [contractor, setContractor] = useState<{
     id: string;
@@ -56,7 +58,6 @@ export default function ContractorAvailability() {
     to: string;
   }>>({});
   const [isEditing, setIsEditing] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
   const [loadingStates, setLoadingStates] = useState<{ [key: string]: boolean }>({});
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
   const [availabilityDataLoading, setAvailabilityDataLoading] = useState(false);
@@ -369,7 +370,9 @@ export default function ContractorAvailability() {
       try {
         const raw = localStorage.getItem(key);
         if (raw) defaultAvailability = JSON.parse(raw) || {};
-      } catch { }
+      } catch (e) {
+        console.warn('Failed to parse default availability from localStorage', e);
+      }
       // Fallback to Mon–Fri 09:00–17:00 only if no saved template
       if (!defaultAvailability || Object.keys(defaultAvailability).length === 0) {
         dayNames.forEach((n, i) => {
@@ -479,6 +482,12 @@ export default function ContractorAvailability() {
       return;
     }
 
+    // Navigate to dedicated edit page instead of opening modal
+    if (week.id) {
+      navigate(`/contractor/availability/edit/${week.id}`, { state: { week } });
+      return;
+    }
+    // Fallback: if no id yet, keep the old modal behavior
     setSelectedWeek(week);
     setAvailabilityData(week.availability || {});
     setShowAvailabilityForm(true);
@@ -708,13 +717,7 @@ export default function ContractorAvailability() {
     return options;
   };
 
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  };
+  // formatDate removed (unused)
 
   const handleMonthNavigation = async (direction: 'prev' | 'next') => {
     setMonthNavigationLoading(true);
@@ -736,13 +739,7 @@ export default function ContractorAvailability() {
     }
   };
 
-  const handleWeekNavigation = (direction: 'prev' | 'next') => {
-    if (direction === 'prev' && currentWeekIndex > 0) {
-      setCurrentWeekIndex(currentWeekIndex - 1);
-    } else if (direction === 'next' && currentWeekIndex < weeks.length - 1) {
-      setCurrentWeekIndex(currentWeekIndex + 1);
-    }
-  };
+  // handleWeekNavigation removed (unused)
 
   if (loading) {
     return (
@@ -892,7 +889,9 @@ export default function ContractorAvailability() {
                       let template: any = {};
                       try {
                         if (raw) template = JSON.parse(raw) || {};
-                      } catch { }
+                      } catch (e) {
+                        console.warn('Failed to parse template from localStorage', e);
+                      }
                       if (!template || Object.keys(template).length === 0) {
                         const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
                         dayNames.forEach((n, i) => { template[n] = { selected: i <= 4, from: '10:00', to: '20:00' }; });
@@ -1049,7 +1048,6 @@ export default function ContractorAvailability() {
 
                       {(week.status === 'set' || week.status === 'submitted') && (
                         <>
-
                           <button
                             onClick={() => handleEditAvailability(week)}
                             className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
