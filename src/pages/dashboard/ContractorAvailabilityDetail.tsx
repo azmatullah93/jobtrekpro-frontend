@@ -343,7 +343,9 @@ export default function ContractorAvailabilityDetail() {
             <h3 className="font-bold text-lg text-gray-900">
               {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
             </h3>
-
+            <p className="text-sm text-gray-600 mt-1">
+              {contractor.user?.email || 'No email available'}
+            </p>
           </div>
         </div>
       </div>

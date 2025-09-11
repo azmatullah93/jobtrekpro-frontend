@@ -46,6 +46,14 @@ export default function ContractorAvailabilityWeek() {
         setLoading(true)
         const res = await api.get(`/availability/admin/${availabilityId}`)
         if (!res.data?.success) throw new Error('Not found')
+        
+        // Debug: Check what data we're receiving
+        console.log('Contractor info:', {
+          name: `${res.data.data?.contractor?.user?.profile?.firstName} ${res.data.data?.contractor?.user?.profile?.lastName}`,
+          email: res.data.data?.contractor?.user?.email,
+          avatarUrl: res.data.data?.contractor?.user?.profile?.avatarUrl
+        })
+        
         setData(res.data.data as AvailabilityData)
       } catch (e) {
         toast({ title: 'Not found', description: 'Availability not found', variant: 'destructive' })
@@ -114,6 +122,12 @@ export default function ContractorAvailabilityWeek() {
                 alt={`${data.contractor.user.profile.firstName} ${data.contractor.user.profile.lastName}`}
                 className="w-full h-full object-cover"
               />
+            ) : data.contractor?.user?.profile?.logoUrl ? (
+              <img
+                src={data.contractor.user.profile.logoUrl}
+                alt={`${data.contractor.user.profile.firstName} ${data.contractor.user.profile.lastName}`}
+                className="w-full h-full object-cover"
+              />
             ) : (
               <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
                 {data.contractor?.user?.profile?.firstName?.[0]}{data.contractor?.user?.profile?.lastName?.[0]}
@@ -125,7 +139,9 @@ export default function ContractorAvailabilityWeek() {
             <h3 className="font-bold text-lg text-gray-900">
               {data.contractor?.user?.profile?.firstName} {data.contractor?.user?.profile?.lastName}
             </h3>
-           
+            <p className="text-sm text-gray-600 mt-1">
+              {data.contractor?.user?.email || 'No email available'}
+            </p>
           </div>
         </div>
       </div>
@@ -159,7 +175,7 @@ export default function ContractorAvailabilityWeek() {
                   return (
                     <tr key={k}>
                       <td className="py-3">
-                        <input type="checkbox" checked={!!row?.selected} readOnly />
+                        <input type="checkbox" checked={!!row?.selected} readOnly disabled />
                       </td>
                       <td className="py-3">{dayDisplay[k]}</td>
                       <td className="py-3">
