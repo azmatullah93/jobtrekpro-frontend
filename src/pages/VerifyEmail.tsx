@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import axios from '@/lib/axios';
-import { CheckCircle, Loader2, Mail, XCircle } from 'lucide-react';
+import { CheckCircle, Loader2, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -127,6 +127,7 @@ const VerifyEmail = () => {
     }, 100);
   };
 
+
   // If user is not logged in but has a token, show verification UI
   if (!user && token) {
     if (verifying) {
@@ -241,7 +242,6 @@ const VerifyEmail = () => {
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center justify-center gap-2">
-            <Mail className="h-6 w-6" />
             Verify Your Email
           </CardTitle>
           <CardDescription className='text-center'>
@@ -258,11 +258,15 @@ const VerifyEmail = () => {
             <p className="text-sm text-muted-foreground">
               Click the link in the email to verify your account. If you don't see the email, check your spam folder.
             </p>
-            <Button
-
-              onClick={() => navigate('/auth')} variant="default">
-              Back to Login
-            </Button>
+            <div className="space-y-3">
+              <Button
+                onClick={() => navigate('/auth')} 
+                variant="default"
+                className="w-full"
+              >
+                Back to Login
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

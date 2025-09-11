@@ -18,6 +18,38 @@ const ContractorSignup: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkingInvite, setCheckingInvite] = useState(true);
+  const [inviteValid, setInviteValid] = useState(false);
+  const [contractorInfo, setContractorInfo] = useState<{email: string, firstName: string, lastName: string} | null>(null);
+  
+  const passwordValidation = validatePassword(password);
+
+  // Check invite validity when component mounts
+  React.useEffect(() => {
+    const checkInviteValidity = async () => {
+      if (!token) {
+        setError('Invalid or missing invitation token.');
+        setCheckingInvite(false);
+        return;
+      }
+
+      try {
+        const response = await api.get(`/contractors/check-invite/${token}`);
+        if (response.data.success) {
+          setInviteValid(true);
+          setContractorInfo(response.data.data);
+        }
+      } catch (error: any) {
+        console.error('Check invite error:', error);
+        const errorMessage = error.response?.data?.message || 'Invalid or expired invitation token';
+        setError(errorMessage);
+      } finally {
+        setCheckingInvite(false);
+      }
+    };
+
+    checkInviteValidity();
+  }, [token]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,10 +58,13 @@ const ContractorSignup: React.FC = () => {
       setError('Invalid or missing invitation token.');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+    
+    // Validate password strength
+    if (!passwordValidation.isValid) {
+      setError(`Password too weak. Please ensure your password has: ${passwordValidation.errors.join(', ')}`);
       return;
     }
+    
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -60,11 +95,14 @@ const ContractorSignup: React.FC = () => {
         };
         localStorage.setItem('user', JSON.stringify(userWithProfile));
         toast({
-          title: 'Welcome!',
-          description: 'Your account is ready. Redirecting to your dashboard...',
+          title: 'Success',
+          description: 'Contractor account created successfully! Redirecting to login...',
+          variant: 'default'
         });
-        const isContractor = (profile?.role === 'contractor');
-        window.location.href = isContractor ? '/contractor' : '/dashboard';
+        // Auto redirect to login after 2 seconds
+        setTimeout(() => {
+          navigate('/auth');
+        }, 2000);
         return;
       }
       navigate('/auth');
@@ -85,6 +123,43 @@ const ContractorSignup: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Show loading state while checking invite validity
+  if (checkingInvite) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="text-center py-8">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
+            <p className="text-muted-foreground">Verifying invitation...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show error state if invite is invalid
+  if (!inviteValid || error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle className="text-destructive">Invalid Invitation</CardTitle>
+            <CardDescription>
+              {error || 'This invitation link is invalid or has expired.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Button onClick={() => navigate('/auth')} className="w-full">
+              Back to Login
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // Show password setup form if invite is valid
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
@@ -93,13 +168,32 @@ const ContractorSignup: React.FC = () => {
             <Lock className="h-6 w-6" />
           </div>
           <CardTitle>Set Your Password</CardTitle>
-          <CardDescription>Accept your contractor invite to activate your account</CardDescription>
+          <CardDescription>
+            Welcome {contractorInfo?.firstName}! Accept your contractor invite to activate your account
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter a strong password" />
+              <Input 
+                id="password" 
+                type="password" 
+                value={password} 
+                onChange={(e) => setPassword(e.target.value)} 
+                placeholder="Enter a strong password"
+                className={error && !passwordValidation.isValid ? 'border-red-500' : ''}
+              />
+              
+              {/* Password strength indicator */}
+              {password && (
+                <div className="flex items-center justify-between text-sm mt-2 mb-4">
+                  <span className="text-gray-600">Password strength:</span>
+                  <span className={`font-medium ${getPasswordStrengthColor(passwordValidation.strength)}`}>
+                    {getPasswordStrengthText(passwordValidation.strength)}
+                  </span>
+                </div>
+              )}
             </div>
             <div>
               <Label htmlFor="confirmPassword">Confirm Password</Label>
