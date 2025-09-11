@@ -206,21 +206,15 @@ export default function ContractorAvailabilityEdit() {
       </div>
 
       <div className="bg-white rounded-lg shadow-sm">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="flex items-center p-6 gap-2 border-b border-gray-200">
           <div className="flex items-center space-x-2">
-            <div className="w-2 h-4 bg-blue-500 rounded-sm"></div>
+              <img src="/assets/images/More.svg" alt="JobTrek Logo" className='mr-2' />
             <h2 className="text-lg font-medium text-gray-900">Week of</h2>
             
           </div>
           <div className="flex items-center gap-4">
-            <div className="text-sm text-gray-600">{formatDateRange(week.startDate, week.endDate)}</div>
-            <div className="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-medium">
-              {stats.workingDays} days
-            </div>
-            <div className="text-xs px-3 py-1 rounded-full bg-green-50 text-green-700 font-medium">
-              {stats.totalHours} hours
-            </div>
-          </div>
+            <div className="text-lg text-gray-600">{formatDateRange(week.startDate, week.endDate)}</div>
+                     </div>
         </div>
 
         <div className="p-6">

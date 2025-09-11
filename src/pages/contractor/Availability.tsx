@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
 import { ChevronLeft, ChevronRight, Edit, Loader2, Search, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 
 export default function ContractorAvailability() {
   const navigate = useNavigate();
@@ -63,6 +63,33 @@ export default function ContractorAvailability() {
   const [availabilityDataLoading, setAvailabilityDataLoading] = useState(false);
   const [isTemplateMode, setIsTemplateMode] = useState(false);
   const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Filter weeks based on search query
+  const filteredWeeks = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return weeks;
+    }
+
+    const query = searchQuery.toLowerCase();
+    return weeks.filter((week) => {
+      const weekRange = `${week.startDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      })} - ${week.endDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      })}`;
+      
+      const status = week.status || 'Not Set';
+      
+      return (
+        weekRange.toLowerCase().includes(query) ||
+        status.toLowerCase().includes(query)
+      );
+    });
+  }, [weeks, searchQuery]);
 
   // Helper functions for loading states
   const setLoadingState = (key: string, isLoading: boolean) => {
@@ -794,62 +821,12 @@ export default function ContractorAvailability() {
     <div className="mx-auto p-6 bg-gray-50 min-h-screen">
       {/* Header */}
       <div className="mb-8">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-gray-900 mb-2">Contractor Availability</h1>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => handleMonthNavigation('prev')}
-              disabled={monthNavigationLoading}
-              className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {monthNavigationLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ChevronLeft className="w-4 h-4" />
-              )}
-              <span>{monthNavigationLoading ? 'Loading...' : 'Previous'}</span>
-            </button>
-
-            <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
-              <span className="text-blue-700 font-semibold">
-                {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-              </span>
-            </div>
-            <button
-              onClick={() => handleMonthNavigation('next')}
-              disabled={monthNavigationLoading}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span>{monthNavigationLoading ? 'Loading...' : 'Next'}</span>
-              {monthNavigationLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ChevronRight className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Loading Overlay for Availability Data */}
-      {availabilityDataLoading && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
-          <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-lg">
-            <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-            <span className="text-gray-700 font-medium">Loading availability data...</span>
-          </div>
-        </div>
-      )}
-
-      {/* List Header with Search */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div className="flex items-center space-x-2">
-            <div className="w-2 h-4 bg-blue-500 rounded-sm"></div>
-            <h2 className="text-lg font-medium text-gray-900">List of Weeks - {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</h2>
-          </div>
+          
+          {/* Update Default Availability Button */}
           <div className="flex items-center space-x-3">
             {(() => {
               try {
@@ -917,18 +894,91 @@ export default function ContractorAvailability() {
                 );
               }
             })()}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-              <input
-                type="text"
-                placeholder="Search by week or date"
-                className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64"
-              />
+          </div>
+        </div>
+        
+      </div>
+
+      {/* Loading Overlay for Availability Data */}
+      {availabilityDataLoading && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
+          <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-lg">
+            <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+            <span className="text-gray-700 font-medium">Loading availability data...</span>
+          </div>
+        </div>
+      )}
+
+      {/* List Header with Search and Month Navigation */}
+      <div className="bg-white rounded-lg shadow-sm">
+        <div className="p-6 border-b border-gray-200">
+          {/* First row: List title and search */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center space-x-2">
+              <img src="/assets/images/More.svg" alt="JobTrek Logo" className='mr-2' />
+              <span className="text-gray-700 font-medium">List of Weeks</span>
+              {searchQuery && (
+                <span className="text-sm text-gray-500 ml-2">
+                  ({filteredWeeks.length} of {weeks.length} results)
+                </span>
+              )}
+                 <div className="flex items-center gap-3">
+            <button
+              onClick={() => handleMonthNavigation('prev')}
+              disabled={monthNavigationLoading}
+              className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {monthNavigationLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ChevronLeft className="w-4 h-4" />
+              )}
+              <span>{monthNavigationLoading ? 'Loading...' : 'Previous'}</span>
+            </button>
+
+            <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+              <span className="text-blue-700 font-semibold">
+                {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              </span>
             </div>
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-              Search
+            <button
+              onClick={() => handleMonthNavigation('next')}
+              disabled={monthNavigationLoading}
+             className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span>{monthNavigationLoading ? 'Loading...' : 'Next'}</span>
+              {monthNavigationLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
             </button>
           </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder="Search by week or date"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none w-64"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          {/* Second row: Month Navigation */}
+       
         </div>
 
         {/* Weeks List */}
@@ -941,8 +991,8 @@ export default function ContractorAvailability() {
                   <span className="text-gray-600">Loading weeks data...</span>
                 </div>
               </div>
-            ) : (
-              weeks.map((week) => (
+            ) : filteredWeeks.length > 0 ? (
+              filteredWeeks.map((week) => (
                 <div key={week.id} className="flex w-full p-6 hover:bg-gray-50 transition-colors">
                   <div className="flex items-center min-w-fit">
                     {/* Avatar */}
@@ -1073,36 +1123,22 @@ export default function ContractorAvailability() {
                   </div>
                 </div>
               ))
+            ) : (
+              <div className="p-12 text-center">
+                <div className="flex flex-col items-center justify-center space-y-3">
+                  <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                    <Search className="w-8 h-8 text-gray-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-medium text-gray-900 mb-1">No Results Found</h3>
+                    <p className="text-sm text-gray-500">
+                      {searchQuery ? `No weeks found matching "${searchQuery}"` : 'No weeks available'}
+                    </p>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex items-center justify-center space-x-2 p-6 border-t border-gray-200">
-          <button
-            onClick={() => handleMonthNavigation('prev')}
-            disabled={monthNavigationLoading}
-            className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronLeft className="w-4 h-4" />
-            )}
-            <span>{monthNavigationLoading ? 'Loading...' : 'Back'}</span>
-          </button>
-          <button
-            onClick={() => handleMonthNavigation('next')}
-            disabled={monthNavigationLoading}
-            className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <span>{monthNavigationLoading ? 'Loading...' : 'Next'}</span>
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-          </button>
         </div>
 
       </div>
