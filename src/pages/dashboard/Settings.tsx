@@ -51,6 +51,7 @@ const Settings = () => {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [hasValidConsent, setHasValidConsent] = useState(false)
   const [uploadingPersonalAvatar, setUploadingPersonalAvatar] = useState(false)
+  const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
 
   const [formData, setFormData] = useState({
     // Personal Information
@@ -65,7 +66,7 @@ const Settings = () => {
     business_address: '',
     business_email: '',
     business_description: '',
-    industry: '',
+    industry: [] as string[],
     company_size: '',
     tax_id: '',
     license_number: '',
@@ -98,6 +99,11 @@ const Settings = () => {
       setLoading(false)
     }
   }, [user, authLoading /* eslint-disable-line react-hooks/exhaustive-deps */])
+
+  // Sync selectedIndustries with formData.industry
+  useEffect(() => {
+    setSelectedIndustries(formData.industry)
+  }, [formData.industry])
 
   const checkConsent = useCallback(async () => {
     if (!user) return
@@ -172,7 +178,7 @@ const Settings = () => {
             business_address: data.business_address || '',
             business_email: data.business_email || '',
             business_description: data.business_description || '',
-            industry: data.industry || '',
+            industry: data.industry ? (typeof data.industry === 'string' ? data.industry.split(', ') : data.industry) : [],
             company_size: data.company_size || '',
             tax_id: data.tax_id || '',
             license_number: data.license_number || '',
@@ -454,7 +460,8 @@ const Settings = () => {
             ...formData,
             first_name: formData.first_name,
             last_name: formData.last_name,
-            full_name: `${formData.first_name} ${formData.last_name}`.trim()
+            full_name: `${formData.first_name} ${formData.last_name}`.trim(),
+            industry: formData.industry.join(', ')
           }
       const response = await (isVA ? api.put('/va/me', payload) : api.put('/profile', payload))
       console.log('Profile update response:', response.data)
@@ -526,6 +533,20 @@ const Settings = () => {
   ]
 
   const companySizes = ['Owner Operator', '2 - 5 employees', '6 - 10 employees', '11+ employees']
+
+  const handleAddIndustry = (industry: string) => {
+    if (!selectedIndustries.includes(industry)) {
+      const newIndustries = [...selectedIndustries, industry]
+      setSelectedIndustries(newIndustries)
+      setFormData(prev => ({ ...prev, industry: newIndustries }))
+    }
+  }
+
+  const handleRemoveIndustry = (industry: string) => {
+    const newIndustries = selectedIndustries.filter(i => i !== industry)
+    setSelectedIndustries(newIndustries)
+    setFormData(prev => ({ ...prev, industry: newIndustries }))
+  }
 
   return (
     <div className="min-h-screen bg-[#F5F8FF]">
@@ -706,15 +727,35 @@ const Settings = () => {
                       <Label htmlFor="industry" className="block font-semibold text-[14px] text-[#000000] mb-1">
                         Business Type
                       </Label>
-                      <Select
-                        value={formData.industry}
-                        onValueChange={(value) => setFormData({ ...formData, industry: value })}
-                      >
+                      
+                      {/* Selected Industries Display */}
+                      {selectedIndustries.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {selectedIndustries.map((industry) => (
+                            <div
+                              key={industry}
+                              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                            >
+                              <span>{industry}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveIndustry(industry)}
+                                className="ml-1 text-blue-600 hover:text-blue-800"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Industry Selection Dropdown */}
+                      <Select onValueChange={handleAddIndustry}>
                         <SelectTrigger className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black placeholder:text-[#6B7280] font-regular text-[14px] [&>svg]:text-[#0051FE] [&>svg]:w-[18px] [&>svg]:h-[18px]">
-                          <SelectValue placeholder="Your business type" />
+                          <SelectValue placeholder="Select business type" />
                         </SelectTrigger>
                         <SelectContent>
-                          {industryTypes.map((type) => (
+                          {industryTypes.filter(type => !selectedIndustries.includes(type)).map((type) => (
                             <SelectItem key={type} value={type}>
                               {type}
                             </SelectItem>

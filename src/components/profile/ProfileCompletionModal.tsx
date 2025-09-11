@@ -20,7 +20,7 @@ interface ProfileCompletionData {
   businessEmail?: string
   businessPhone?: string
   businessDescription?: string
-  industry: string
+  industry: string[]
   licenseNumber?: string
   taxId?: string
   logoUrl?: string
@@ -95,6 +95,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   const [currentStep, setCurrentStep] = useState(0)
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null)
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null)
+  const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
   const steps = ['Business Information', 'Personal Information', 'Payment Information']
 
   const {
@@ -102,6 +103,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     handleSubmit,
     control,
     trigger,
+    setValue,
     formState: { errors }
   } = useForm<ProfileCompletionData>({
     mode: 'onChange',
@@ -113,7 +115,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       companySize: (currentProfile?.company_size as string) || undefined,
       website: (currentProfile?.website as string) || '',
       phone: (currentProfile?.phone as string) || '',
-      industry: (currentProfile?.industry as string) || undefined,
+      industry: (currentProfile?.industry as string) ? [(currentProfile?.industry as string)] : [],
       country: ''
     }
   })
@@ -126,12 +128,31 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     }
   }, [open, user, avatarPreview])
 
+  // Sync selectedIndustries with form data
+  useEffect(() => {
+    const currentIndustry = (currentProfile?.industry as string)
+    if (currentIndustry) {
+      setSelectedIndustries([currentIndustry])
+    }
+  }, [currentProfile?.industry])
+
   const onSubmit = async (data: ProfileCompletionData) => {
     setIsSubmitting(true)
     try {
       const token = localStorage.getItem('token')
       if (!token) {
         throw new Error('No authentication token found')
+      }
+
+      // Validate that at least one industry is selected
+      if (selectedIndustries.length === 0) {
+        toast({
+          title: 'Validation Error',
+          description: 'Please select at least one industry',
+          variant: 'destructive'
+        })
+        setIsSubmitting(false)
+        return
       }
 
       const emptyToNull = (value: string | undefined) => {
@@ -174,7 +195,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
           business_email: emptyToNull(data.businessEmail),
           business_phone: emptyToNull(data.businessPhone),
           business_description: emptyToNull(data.businessDescription),
-          industry: data.industry,
+          industry: selectedIndustries.join(', '),
           license_number: emptyToNull(data.licenseNumber),
           tax_id: emptyToNull(data.taxId)
         },
@@ -211,7 +232,11 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     let fieldsToValidate: (keyof ProfileCompletionData)[] = []
 
     if (currentStep === 0) {
-      fieldsToValidate = ['businessName', 'businessEmail', 'businessPhone', 'companySize', 'industry']
+      fieldsToValidate = ['businessName', 'businessEmail', 'businessPhone', 'companySize']
+      // Validate industry separately since it's now an array
+      if (selectedIndustries.length === 0) {
+        return
+      }
     } else if (currentStep === 1) {
       fieldsToValidate = ['firstName', 'lastName']
     }
@@ -262,6 +287,20 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     setPendingAvatarFile(null)
     const fileInput = document.getElementById('avatar-upload') as HTMLInputElement
     if (fileInput) fileInput.value = ''
+  }
+
+  const handleAddIndustry = (industry: string) => {
+    if (!selectedIndustries.includes(industry)) {
+      const newIndustries = [...selectedIndustries, industry]
+      setSelectedIndustries(newIndustries)
+      setValue('industry', newIndustries)
+    }
+  }
+
+  const handleRemoveIndustry = (industry: string) => {
+    const newIndustries = selectedIndustries.filter(i => i !== industry)
+    setSelectedIndustries(newIndustries)
+    setValue('industry', newIndustries)
   }
 
   const isFieldMissing = (fieldName: string) => {
@@ -417,26 +456,48 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     />
                     {errors.businessPhone && <p className="text-sm text-red-500">{errors.businessPhone.message}</p>}
 
-                    <Controller
-                      name="industry"
-                      control={control}
-                      rules={{ required: 'Industry is required' }}
-                      render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
-                            <SelectValue placeholder="Industry / Service Type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {INDUSTRIES.map((industry) => (
-                              <SelectItem key={industry.value} value={industry.value}>
-                                {industry.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-semibold text-black">Industry / Service Type</Label>
+                      
+                      {/* Selected Industries Display */}
+                      {selectedIndustries.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-2">
+                          {selectedIndustries.map((industry) => (
+                            <div
+                              key={industry}
+                              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                            >
+                              <span>{industry}</span>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveIndustry(industry)}
+                                className="ml-1 text-blue-600 hover:text-blue-800"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
-                    />
-                    {errors.industry && <p className="text-sm text-red-500">{errors.industry.message}</p>}
+
+                      {/* Industry Selection Dropdown */}
+                      <Select onValueChange={handleAddIndustry}>
+                        <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px text-black text-base font-regular">
+                          <SelectValue placeholder="Select Industry / Service Type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {INDUSTRIES.filter(industry => !selectedIndustries.includes(industry.value)).map((industry) => (
+                            <SelectItem key={industry.value} value={industry.value}>
+                              {industry.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      
+                      {selectedIndustries.length === 0 && (
+                        <p className="text-sm text-red-500">Please select at least one industry</p>
+                      )}
+                    </div>
 
                     <Controller
                       name="companySize"
