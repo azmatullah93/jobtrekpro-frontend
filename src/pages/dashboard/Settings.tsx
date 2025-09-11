@@ -339,7 +339,7 @@ const Settings = () => {
     return isValid
   }
 
-  // Personal avatar upload (moved to Personal tab)
+  // Personal avatar upload (show overlay loader, no interim toast)
   const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file || !user) return
@@ -366,13 +366,8 @@ const Settings = () => {
       return
     }
 
-    // Show loading toast
-    toast({
-      title: 'Uploading Avatar',
-      description: 'Please wait while we upload your avatar...'
-    })
-
     try {
+      setUploadingPersonalAvatar(true)
       const form = new FormData()
       form.append('avatar', file)
 
@@ -435,6 +430,8 @@ const Settings = () => {
 
       // Clear the file input on error
       event.target.value = ''
+    } finally {
+      setUploadingPersonalAvatar(false)
     }
   }
 

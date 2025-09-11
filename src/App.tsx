@@ -2,7 +2,6 @@ import { Toaster as Sonner } from '@/components/ui/sonner'
 import { Toaster } from '@/components/ui/toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { GoogleOAuthProvider } from '@react-oauth/google' // ✅ import
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
@@ -46,16 +45,13 @@ import VerifyEmail from './pages/VerifyEmail'
 import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailabilityWeek'
 
 const App = () => (
-  <GoogleOAuthProvider clientId="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com">
-    {' '}
-    {/* ✅ wrap here */}
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <Routes>
+  <QueryClientProvider client={queryClient}>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
               <Route path="/" element={<Auth />} />
               <Route path="/features" element={<Features />} />
               <Route path="/pricing" element={<Pricing />} />
@@ -126,7 +122,6 @@ const App = () => (
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
-  </GoogleOAuthProvider>
 )
 
 export default App
