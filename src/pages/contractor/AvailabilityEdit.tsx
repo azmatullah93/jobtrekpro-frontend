@@ -24,6 +24,7 @@ export default function ContractorAvailabilityEdit() {
   const { id } = useParams<{ id: string }>()
   const location = useLocation()
   const initialWeek = (location.state as any)?.week as WeekModel | undefined
+  const isReadOnly = Boolean((location.state as any)?.readOnly)
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -120,6 +121,7 @@ export default function ContractorAvailabilityEdit() {
   }, [id, navigate, toast])
 
   const handleDayToggle = (day: string) => {
+    if (isReadOnly) return
     setAvailabilityData((prev) => ({
       ...prev,
       [day]: { ...prev[day], selected: !prev[day].selected }
@@ -127,6 +129,7 @@ export default function ContractorAvailabilityEdit() {
   }
 
   const handleTimeChange = (day: string, field: 'from' | 'to', value: string) => {
+    if (isReadOnly) return
     setAvailabilityData((prev) => ({
       ...prev,
       [day]: { ...prev[day], [field]: value }
@@ -199,7 +202,7 @@ export default function ContractorAvailabilityEdit() {
     <div className="mx-auto p-6 bg-gray-50 min-h-screen">
       <div className="mb-6">
         <h1 className="text-2xl font-semibold text-gray-900">Contractor Availability</h1>
-        <p className="text-gray-500">Submit your weekly availability</p>
+        <p className="text-gray-500">{isReadOnly ? 'View weekly availability' : 'Submit your weekly availability'}</p>
       </div>
 
       <div className="bg-white rounded-lg shadow-sm">
@@ -207,6 +210,7 @@ export default function ContractorAvailabilityEdit() {
           <div className="flex items-center space-x-2">
             <div className="w-2 h-4 bg-blue-500 rounded-sm"></div>
             <h2 className="text-lg font-medium text-gray-900">Week of</h2>
+            
           </div>
           <div className="flex items-center gap-4">
             <div className="text-sm text-gray-600">{formatDateRange(week.startDate, week.endDate)}</div>
@@ -237,18 +241,15 @@ export default function ContractorAvailabilityEdit() {
                   return (
                     <tr key={k}>
                       <td className="py-3">
-                        <input
-                          type="checkbox"
-                          checked={!!row.selected}
-                          onChange={() => handleDayToggle(k)}
-                        />
+                        <input type="checkbox" checked={!!row.selected} onChange={() => handleDayToggle(k)} disabled={isReadOnly} />
                       </td>
                       <td className="py-3">{dayDisplay[k]}</td>
                       <td className="py-3">
                         <select
-                          className="border border-gray-300 rounded px-3 py-2"
+                          className={`border border-gray-300 rounded px-3 py-2 ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
                           value={row.from}
                           onChange={(e) => handleTimeChange(k, 'from', e.target.value)}
+                          disabled={isReadOnly}
                         >
                           {timeOptions.map((t) => (
                             <option key={t} value={t}>{t}</option>
@@ -257,9 +258,10 @@ export default function ContractorAvailabilityEdit() {
                       </td>
                       <td className="py-3">
                         <select
-                          className="border border-gray-300 rounded px-3 py-2"
+                          className={`border border-gray-300 rounded px-3 py-2 ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
                           value={row.to}
                           onChange={(e) => handleTimeChange(k, 'to', e.target.value)}
+                          disabled={isReadOnly}
                         >
                           {timeOptions.map((t) => (
                             <option key={t} value={t}>{t}</option>
@@ -279,15 +281,17 @@ export default function ContractorAvailabilityEdit() {
               className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
               disabled={submitting}
             >
-              Cancel
+              {isReadOnly ? 'Back' : 'Cancel'}
             </button>
-            <button
-              onClick={handleSubmit}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-              disabled={submitting}
-            >
-              {submitting ? 'Saving...' : `Submit`}
-            </button>
+            {!isReadOnly && (
+              <button
+                onClick={handleSubmit}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                disabled={submitting}
+              >
+                {submitting ? 'Saving...' : 'Submit'}
+              </button>
+            )}
           </div>
         </div>
       </div>

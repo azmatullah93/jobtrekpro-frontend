@@ -1048,7 +1048,6 @@ export default function ContractorAvailability() {
 
                       {(week.status === 'set' || week.status === 'submitted') && (
                         <>
-
                           <button
                             onClick={() => handleEditAvailability(week)}
                             className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"

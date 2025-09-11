@@ -1,6 +1,6 @@
 import { useToast } from '@/hooks/use-toast';
 import api from '@/lib/axios';
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -18,12 +18,14 @@ interface AvailabilityData {
 
 interface ContractorData {
   id: string;
+  phone?: string; // Add phone number field
   user: {
     email: string;
     profile: {
       firstName: string;
       lastName: string;
       logoUrl?: string;
+      avatarUrl?: string;
     };
   };
 }
@@ -36,6 +38,7 @@ export default function ContractorAvailabilityDetail() {
   const [contractor, setContractor] = useState<ContractorData | null>(null);
   const [availabilityData, setAvailabilityData] = useState<AvailabilityData[]>([]);
   const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
+  const [detailIndex, setDetailIndex] = useState<number | null>(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
 
@@ -94,7 +97,7 @@ export default function ContractorAvailabilityDetail() {
       });
 
       // Sort by week start date (chronological order)
-      const sortedData = filteredData.sort((a: AvailabilityData, b: AvailabilityData) => 
+      const sortedData = filteredData.sort((a: AvailabilityData, b: AvailabilityData) =>
         new Date(a.weekStart).getTime() - new Date(b.weekStart).getTime()
       );
 
@@ -104,16 +107,16 @@ export default function ContractorAvailabilityDetail() {
       // Find current week or first week of current month
       const today = new Date();
       let newWeekIndex = 0;
-      
+
       // Only auto-select current week if we're viewing the current month
       const isCurrentMonth = today.getMonth() === month - 1 && today.getFullYear() === year;
-      
+
       if (isCurrentMonth) {
         // Find the week that contains today's date
         for (let i = 0; i < allWeeksForMonth.length; i++) {
           const weekStart = new Date(allWeeksForMonth[i].weekStart);
           const weekEnd = new Date(allWeeksForMonth[i].weekEnd);
-          
+
           if (today >= weekStart && today <= weekEnd) {
             newWeekIndex = i;
             break;
@@ -158,31 +161,40 @@ export default function ContractorAvailabilityDetail() {
     return `${displayHour}:${minutes} ${ampm}`;
   };
 
+  // Helper function to determine if status should be considered "Set"
+  const getStatusDisplay = (status: string, workingDays: number) => {
+    // If there are working days or status indicates it's set (approved, submitted, etc.)
+    if (workingDays > 0 || (status && status.toLowerCase() !== 'not set' && !status.toLowerCase().includes('placeholder'))) {
+      return 'Set';
+    }
+    return 'Not Set';
+  };
+
   // Generate all weeks for a month (including placeholder weeks with no data)
   const generateAllWeeksForMonth = (year: number, month: number, existingData: AvailabilityData[]) => {
     const firstDayOfMonth = new Date(year, month - 1, 1);
     const lastDayOfMonth = new Date(year, month, 0);
-    
+
     // Find the Monday of the first week that contains the first day of the month
     const firstMonday = new Date(firstDayOfMonth);
     const dayOfWeek = firstDayOfMonth.getDay();
     const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Sunday = 0, Monday = 1
     firstMonday.setDate(firstDayOfMonth.getDate() + daysToMonday);
-    
+
     const weeks = [];
     let currentWeekStart = new Date(firstMonday);
-    
+
     // Generate weeks until we've covered the entire month
     while (currentWeekStart <= lastDayOfMonth) {
       const currentWeekEnd = new Date(currentWeekStart);
       currentWeekEnd.setDate(currentWeekStart.getDate() + 6);
-      
+
       // Check if we have data for this week
       const existingWeek = existingData.find(week => {
         const weekStart = new Date(week.weekStart);
         return weekStart.getTime() === currentWeekStart.getTime();
       });
-      
+
       if (existingWeek) {
         weeks.push(existingWeek);
       } else {
@@ -208,11 +220,11 @@ export default function ContractorAvailabilityDetail() {
         };
         weeks.push(placeholderWeek);
       }
-      
+
       // Move to next week
       currentWeekStart.setDate(currentWeekStart.getDate() + 7);
     }
-    
+
     return weeks;
   };
 
@@ -244,7 +256,7 @@ export default function ContractorAvailabilityDetail() {
 
   const handleMonthNavigation = async (direction: 'prev' | 'next') => {
     setMonthNavigationLoading(true);
-    
+
     try {
       if (direction === 'prev') {
         setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
@@ -291,97 +303,32 @@ export default function ContractorAvailabilityDetail() {
   }
 
   return (
-    <div className="mx-auto p-6 bg-gray-50 min-h-screen">
-      {/* Header */}
+    <div className="mx-auto p-3 min-h-screen">
+
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-4">
-          <button
-            onClick={() => navigate('/dashboard/contractor-availability')}
-            className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Contractors</span>
-          </button>
+
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Contractor Availability Details</h1>
             <p className="text-gray-600">View all availability records for this contractor</p>
           </div>
         </div>
 
-        {/* Month Navigation */}
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => handleMonthNavigation('prev')}
-            disabled={monthNavigationLoading}
-            className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronLeft className="w-4 h-4" />
-            )}
-            <span>Previous</span>
-          </button>
-
-          <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
-            <span className="text-blue-700 font-semibold">
-              {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-          <button
-            onClick={() => handleMonthNavigation('next')}
-            disabled={monthNavigationLoading}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <span>Next</span>
-            {monthNavigationLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <ChevronRight className="w-4 h-4" />
-            )}
-          </button>
-        </div>
 
         {/* Week Navigation */}
-        {availabilityData.length > 0 && (
-          <div className="flex items-center justify-center gap-4 mt-4">
-            <button
-              onClick={() => handleWeekNavigation('prev')}
-              className="flex items-center gap-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              <span>Previous Week</span>
-            </button>
-
-            <div className="px-4 py-2 bg-green-50 border border-green-200 rounded-lg">
-              <span className="text-green-700 font-semibold">
-                Week {currentWeekIndex + 1} of {availabilityData.length}
-              </span>
-              {availabilityData.length > 0 && (
-                <div className="text-xs text-green-600 mt-1">
-                  {formatDate(availabilityData[currentWeekIndex]?.weekStart)} - {formatDate(availabilityData[currentWeekIndex]?.weekEnd)}
-                </div>
-              )}
-            </div>
-            
-            <button
-              onClick={() => handleWeekNavigation('next')}
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-            >
-              <span>Next Week</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
+        {/* Week navigation removed */}
       </div>
 
       {/* Contractor Info */}
       <div className="mb-6 p-4 bg-white rounded-lg shadow-sm">
-        <div className="flex items-center gap-3">
+        <span>Contractor</span>
+
+        <div className="flex items-center gap-3 mt-5">
+
           <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
-            {contractor.user?.profile?.logoUrl ? (
+            {contractor.user?.profile?.avatarUrl ? (
               <img
-                src={contractor.user.profile.logoUrl}
+                src={contractor.user.profile.avatarUrl}
                 alt={`${contractor.user.profile.firstName} ${contractor.user.profile.lastName}`}
                 className="w-full h-full object-cover"
               />
@@ -391,142 +338,143 @@ export default function ContractorAvailabilityDetail() {
               </span>
             )}
           </div>
+
           <div>
-            <h3 className="font-medium text-gray-900">
+            <h3 className="font-bold text-lg text-gray-900">
               {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
             </h3>
-            <p className="text-sm text-gray-600">{contractor.user?.email}</p>
+
           </div>
         </div>
       </div>
 
-      {/* Availability Records */}
-      <div className="bg-white rounded-lg shadow-sm">
-        <div className="p-6 border-b border-gray-200">
-          <h2 className="text-lg font-medium text-gray-900">
-            Availability Records - {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </h2>
-        </div>
+      {/* Weeks in Selected Month */}
+      <div className="mb-6 bg-white rounded-lg shadow-sm">
+        <div className="p-3 border-b border-gray-200">
 
-        {availabilityData.length === 0 ? (
-          <div className="p-12 text-center">
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No Availability Records</h3>
-            <p className="text-gray-600">This contractor has no availability records for this month.</p>
-          </div>
-        ) : (() => {
-          const currentWeek = getCurrentWeek();
-          if (!currentWeek) {
-            return (
-              <div className="p-12 text-center">
-                <h3 className="text-lg font-medium text-gray-900 mb-2">No Week Selected</h3>
-                <p className="text-gray-600">Please select a week to view details.</p>
-              </div>
-            );
-          }
-
-          return (
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Week of {formatDate(currentWeek.weekStart)}
-                  </h3>
-                  <p className="text-sm text-gray-600">
-                    {formatDate(currentWeek.weekStart)} - {formatDate(currentWeek.weekEnd)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <p className="text-sm text-gray-600">Total Hours <span className="font-semibold text-gray-900">{currentWeek.totalHours} hours</span></p>
-                    <p className="text-sm text-gray-600">Working Days <span className="font-semibold text-gray-900">{currentWeek.workingDays} days</span></p>
+          <div className="flex items-center space-x-2 p-3 bg-white">
+            <div className="flex items-center space-x-4">
+              <div className="bg-white rounded-lg">
+                <div className="flex items-center space-x-3">
+                  <div className="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
+                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                    </svg>
                   </div>
-                
+                  <div>
+                    <div className="text-sm font-semibold text-gray-900">Week of</div>
+                    <div className="text-xs text-gray-500">
+                      {availabilityData.length > 0 && getCurrentWeek() ?
+                        `${formatDate(getCurrentWeek()!.weekStart)} - ${formatDate(getCurrentWeek()!.weekEnd)}` :
+                        'No week selected'
+                      }
+                    </div>
+                  </div>
+                  <div className="flex flex-col space-y-1">
+                    <button
+                      onClick={() => handleWeekNavigation('prev')}
+                      disabled={currentWeekIndex === 0}
+                      className="w-6 h-6 flex items-center rotate-90 justify-center text-blue-500 hover:bg-blue-50 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => handleWeekNavigation('next')}
+                      disabled={currentWeekIndex === availabilityData.length - 1}
+                      className="w-6 h-6 flex items-center rotate-90 justify-center text-blue-500 hover:bg-blue-50 rounded disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              {/* Daily Availability Grid - Starting from Monday */}
-              <div className="grid grid-cols-2 gap-4">
-                {/* Left Column */}
-                <div className="space-y-3">
-                  {['monday', 'wednesday', 'friday', 'sunday'].map((day) => {
-                    const dayData = currentWeek.availability[day];
-                    const isAvailable = dayData?.selected;
-                    return (
-                      <div key={day} className={`p-4 rounded-lg border ${
-                        isAvailable 
-                          ? 'bg-green-50 border-green-200' 
-                          : 'bg-gray-50 border-gray-200'
-                      }`}>
-                        <div className="flex items-center justify-between">
-                          <h4 className="font-medium text-gray-900 capitalize">{day}</h4>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            isAvailable 
-                              ? 'text-green-700 bg-green-100' 
-                              : 'text-gray-500 bg-gray-100'
-                          }`}>
-                            {isAvailable ? 'Available' : 'Not Available'}
-                          </span>
-                        </div>
-                        {isAvailable && dayData.from && dayData.to && (
-                          <div className="mt-2 text-sm text-gray-600">
-                            <p>{formatTime(dayData.from)} - {formatTime(dayData.to)}</p>
-                            <p className="font-medium text-gray-900">
-                              {(() => {
-                                const startTime = new Date(`2000-01-01T${dayData.from}`);
-                                const endTime = new Date(`2000-01-01T${dayData.to}`);
-                                const hours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
-                                return `${hours} hours`;
-                              })()}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Right Column */}
-                <div className="space-y-3">
-                  {['tuesday', 'thursday', 'saturday'].map((day) => {
-                    const dayData = currentWeek.availability[day];
-                    const isAvailable = dayData?.selected;
-                    return (
-                      <div key={day} className={`p-4 rounded-lg border ${
-                        isAvailable 
-                          ? 'bg-green-50 border-green-200' 
-                          : 'bg-gray-50 border-gray-200'
-                      }`}>
-                        <div className="flex items-center justify-between">
-                          <h4 className="font-medium text-gray-900 capitalize">{day}</h4>
-                          <span className={`text-xs px-2 py-1 rounded ${
-                            isAvailable 
-                              ? 'text-green-700 bg-green-100' 
-                              : 'text-gray-500 bg-gray-100'
-                          }`}>
-                            {isAvailable ? 'Available' : 'Not Available'}
-                          </span>
-                        </div>
-                        {isAvailable && dayData.from && dayData.to && (
-                          <div className="mt-2 text-sm text-gray-600">
-                            <p>{formatTime(dayData.from)} - {formatTime(dayData.to)}</p>
-                            <p className="font-medium text-gray-900">
-                              {(() => {
-                                const startTime = new Date(`2000-01-01T${dayData.from}`);
-                                const endTime = new Date(`2000-01-01T${dayData.to}`);
-                                const hours = (endTime.getTime() - startTime.getTime()) / (1000 * 60 * 60);
-                                return `${hours} hours`;
-                              })()}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+              <button
+                onClick={() => handleMonthNavigation('prev')}
+                disabled={monthNavigationLoading}
+                className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {monthNavigationLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ChevronLeft className="w-4 h-4" />
+                )}
+                <span>Previous</span>
+              </button>
+              {/* Month Display */}
+              <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg inline-block">
+                <span className="text-blue-700 font-semibold">
+                  {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                </span>
               </div>
             </div>
-          );
-        })()}
+            <button
+              onClick={() => handleMonthNavigation('next')}
+              disabled={monthNavigationLoading}
+              className="flex items-center space-x-2 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span>Next</span>
+              {monthNavigationLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+
+          {availabilityData.length === 0 ? (
+            <div className="p-12 text-center text-gray-600">No weeks for this month.</div>
+          ) : (
+            <div className="p-2 overflow-x-auto">
+              <table className="min-w-full">
+                <thead>
+                  <tr className="text-left text-xs text-gray-500 uppercase tracking-wide">
+                    <th className="py-3 px-3">Week Range</th>
+                    <th className="py-3 px-3">Working Days</th>
+                    <th className="py-3 px-3">Total Hours</th>
+                    <th className="py-3 px-3">Status</th>
+                    <th className="py-3 px-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {availabilityData.map((w, idx) => {
+                    const isPlaceholder = (w.id || '').toString().startsWith('placeholder-');
+                    const statusDisplay = getStatusDisplay(w.status, w.workingDays);
+
+                    return (
+                      <tr key={w.id} className={idx === currentWeekIndex ? 'bg-blue-50/50' : ''}>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          {formatDate(w.weekStart)} - {formatDate(w.weekEnd)}
+                        </td>
+                        <td className="py-3 px-3">{w.workingDays ?? 0}</td>
+                        <td className="py-3 px-3">{w.totalHours ?? 0}</td>
+                        <td className="py-3 px-3">
+                          <span className={`text-xs px-2 py-1 rounded ${statusDisplay === 'Set' ? 'text-green-700 bg-green-100' : 'text-gray-600 bg-gray-100'}`}>
+                            {statusDisplay}
+                          </span>
+                        </td>
+                        <td className="py-3 px-3">
+                          <button
+                            onClick={() => {
+                              const id = (w.id || '').toString()
+                              if (!id.startsWith('placeholder-')) navigate(`/dashboard/contractor-availability-week/${id}`)
+                            }}
+                            className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700"
+                            disabled={isPlaceholder}
+                          >
+                            Open details
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Pagination */}
+
       </div>
     </div>
   );
