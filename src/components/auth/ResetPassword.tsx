@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import axios from '@/lib/axios'
+import { validatePassword, getPasswordStrengthColor, getPasswordStrengthText } from '@/lib/passwordValidation'
 import { ArrowLeft, ChevronLeft, Loader2 } from 'lucide-react'
 import React, { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -34,6 +35,7 @@ const ResetPassword: React.FC = () => {
   })
 
   const newPassword = watch('newPassword')
+  const passwordValidation = validatePassword(newPassword)
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
@@ -45,8 +47,19 @@ const ResetPassword: React.FC = () => {
       return
     }
 
-    setIsLoading(true)
+    // Validate password strength
     const { newPassword } = data
+    const validation = validatePassword(newPassword)
+    if (!validation.isValid) {
+      toast({
+        title: 'Password too weak',
+        description: `Please ensure your password has: ${validation.errors.join(', ')}`,
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setIsLoading(true)
 
     try {
       // First, reset the password
@@ -61,11 +74,14 @@ const ResetPassword: React.FC = () => {
 
       if (!userEmail) {
         toast({
-          title: '',
-          description: 'Password reset successful, Please login',
-          variant: 'destructive'
+          title: 'Success',
+          description: 'Password reset successful, redirecting to login...',
+          variant: 'default'
         })
-        setPasswordReset(true)
+        // Auto redirect to login after 2 seconds
+        setTimeout(() => {
+          navigate('/auth')
+        }, 2000)
         return
       }
 
@@ -79,11 +95,14 @@ const ResetPassword: React.FC = () => {
 
       if (error) {
         toast({
-          title: '',
-          description: 'Password reset successful, Please login',
+          title: 'Success',
+          description: 'Password reset successful, redirecting to login...',
           variant: 'default'
         })
-        setPasswordReset(true)
+        // Auto redirect to login after 2 seconds
+        setTimeout(() => {
+          navigate('/auth')
+        }, 2000)
       } else {
         toast({
           title: 'Welcome back!',
@@ -225,18 +244,33 @@ const ResetPassword: React.FC = () => {
                 id="newPassword"
                 {...register('newPassword', {
                   required: 'New password is required',
-                  minLength: {
-                    value: 8,
-                    message: 'Password must be at least 8 characters'
+                  validate: (value) => {
+                    const validation = validatePassword(value)
+                    if (!validation.isValid) {
+                      return validation.errors.join(', ')
+                    }
+                    return true
                   }
                 })}
                 type="password"
-                placeholder="Password"
-                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[20px]"
+                placeholder="Create a strong password"
+                className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] mb-[20px] ${
+                  errors.newPassword ? 'border-red-500' : 'border-[#686D76]'
+                }`}
                 aria-invalid={!!errors.newPassword}
               />
               {errors.newPassword && (
-                <p className="text-xs text-destructive mt-1 mb-[26px]">{errors.newPassword.message}</p>
+                <p className="text-xs text-red-500 mt-1 mb-2">{errors.newPassword.message}</p>
+              )}
+
+              {/* Password strength indicator */}
+              {newPassword && (
+                <div className="flex items-center justify-between text-sm mb-6">
+                  <span className="text-gray-600">Password strength:</span>
+                  <span className={`font-medium ${getPasswordStrengthColor(passwordValidation.strength)}`}>
+                    {getPasswordStrengthText(passwordValidation.strength)}
+                  </span>
+                </div>
               )}
 
               <Input
@@ -247,14 +281,14 @@ const ResetPassword: React.FC = () => {
                 })}
                 type="password"
                 placeholder="Confirm Password"
-                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[46px]"
+                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[20px]"
                 aria-invalid={!!errors.confirmPassword}
               />
               {errors.confirmPassword && (
                 <p className="text-xs text-destructive mt-1 mb-[26px]">{errors.confirmPassword.message}</p>
               )}
 
-              <div className="flex flex-col items-center">
+              <div className="flex flex-col items-center mt-6">
                 <Button
                   type="submit"
                   className="w-[167px] h-[50px] bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
