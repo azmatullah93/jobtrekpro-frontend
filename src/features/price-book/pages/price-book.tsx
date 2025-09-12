@@ -6,7 +6,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEvent } from '@/hooks'
-import { ChevronRight, Download, Plus, Search } from 'lucide-react'
+import { useCounter } from '@mantine/hooks'
+import { ArrowLeft, ArrowRight, ChevronRight, Download, Plus, Search } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PriceBookEmptyState, UploadPriceBook } from '../components'
 import { PriceBookModals } from '../components/modals'
@@ -23,7 +25,11 @@ import { usePriceBooks } from '../hooks/price-book.hooks'
 import { PriceBookModel } from '../schemas'
 
 export default function PriceBook() {
-  const { data: priceBooks, isLoading, error } = usePriceBooks({ perPage: 12, page: 1 })
+  const [search, setSearch] = useState('')
+  const [updatedSearch, setUpdatedSearch] = useState('')
+  const [page, pageHandlers] = useCounter(1, { min: 1, max: 100 })
+  const perPage = 12
+  const { data: priceBooks, isLoading, error } = usePriceBooks({ perPage, page, search: updatedSearch })
   const { emit } = useEvent()
 
   const handleEditBook = (id: PriceBookModel['id']) => {
@@ -67,7 +73,7 @@ export default function PriceBook() {
           )}
           <Button size="lg" className="px-3.5 gap-x-2 font-bold" onClick={() => emit(OPEN_CREATE_PRICE_BOOK_MODAL)}>
             <Plus className="size-5" />
-            <span>Add Service</span>
+            <span>Add Category</span>
           </Button>
         </div>
       </div>
@@ -79,7 +85,7 @@ export default function PriceBook() {
           <div className="flex items-center gap-x-2">
             <TinyClock className="size-6 text-primary" />
             <h2 className="text-xl font-bold">
-              {priceBooks.data.length > 0 ? 'Your Price Book Services' : 'Your Price Book (0 services)'}
+              {priceBooks.data.length > 0 ? 'Your Price Book Categories' : 'Your Price Book (0 categories)'}
             </h2>
           </div>
 
@@ -87,10 +93,16 @@ export default function PriceBook() {
             <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md max-w-xs w-full h-11">
               <Search className="absolute top-1/2 left-2 -translate-y-1/2 size-[1.125rem] text-muted-foreground shrink-0" />
               <Input
-                placeholder="Search services..."
+                placeholder="Search categories..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 className="bg-transparent border-none grow focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none pl-6"
               />
-              <Button className="shrink-0 py-0 px-2 w-20 h-7 rounded-full" size="icon">
+              <Button
+                className="shrink-0 py-0 px-2 w-20 h-7 rounded-full"
+                size="icon"
+                onClick={() => setUpdatedSearch(search)}
+              >
                 Search
               </Button>
             </div>
@@ -131,7 +143,7 @@ export default function PriceBook() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Edit Price Book Item</p>
+                        <p>Edit Price Book Category</p>
                       </TooltipContent>
                     </Tooltip>
 
@@ -147,7 +159,7 @@ export default function PriceBook() {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>Delete Price Book Item</p>
+                        <p>Delete Price Book Category</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>
@@ -165,6 +177,28 @@ export default function PriceBook() {
                 </div>
               </div>
             ))}
+
+            <div className="flex items-center justify-end gap-x-4 col-span-full">
+              <Button
+                disabled={page === 1}
+                onClick={() => pageHandlers.decrement()}
+                size="lg"
+                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+              >
+                <ArrowLeft className="size-5" />
+                <span>Back</span>
+              </Button>
+
+              <Button
+                onClick={() => pageHandlers.increment()}
+                size="lg"
+                disabled={priceBooks.data.length < perPage}
+                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+              >
+                <span>Next</span>
+                <ArrowRight className="size-5" />
+              </Button>
+            </div>
           </CardContent>
         ) : (
           <PriceBookEmptyState />
