@@ -3,10 +3,21 @@ import TinyClock from '@/components/icons/tiny-clock'
 import TrashCan from '@/components/icons/trash-can'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEvent } from '@/hooks'
-import { ChartLine, CircleDollarSignIcon, Clock, FileUp, Plus, Text } from 'lucide-react'
-import { useParams } from 'react-router-dom'
+import { useCounter } from '@mantine/hooks'
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChartLine,
+  ChevronLeft,
+  CircleDollarSignIcon,
+  Clock,
+  FileUp,
+  Plus,
+  Text
+} from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
 import { PriceBookItemsEmptyState } from '../components'
 import { PriceBookItemModals } from '../components/modals'
 import {
@@ -34,7 +45,9 @@ interface PriceBookItem {
 
 export default function PriceBookItem() {
   const { id: priceBookId } = useParams()
-  const { data: priceBookItems, isLoading, error } = usePriceBookItems(priceBookId)
+  const [page, pageHandlers] = useCounter(1, { min: 1, max: 100 })
+  const perPage = 12
+  const { data: priceBookItems, isLoading, error } = usePriceBookItems(priceBookId, { perPage, page })
   const { emit } = useEvent()
 
   if (isLoading) {
@@ -64,7 +77,23 @@ export default function PriceBookItem() {
 
       <div className="flex justify-between">
         <div className="flex flex-col gap-y-2.5">
-          <h1 className="text-3xl font-bold">Price Book Manager</h1>
+          <div className="flex items-center gap-x-2">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button asChild variant="outline" size="icon" className="hover:bg-muted-foreground/5">
+                    <Link to={`/dashboard/price-book`}>
+                      <ChevronLeft className="!size-7 text-primary" />
+                    </Link>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Back to price book categories</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <h1 className="text-3xl font-bold">Price Book Services Manager</h1>
+          </div>
           <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
         </div>
         <div className="flex gap-x-4">
@@ -224,6 +253,28 @@ export default function PriceBookItem() {
                 </div>
               </div>
             ))}
+
+            <div className="flex items-center justify-end gap-x-4 col-span-full">
+              <Button
+                disabled={page === 1}
+                onClick={() => pageHandlers.decrement()}
+                size="lg"
+                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+              >
+                <ArrowLeft className="size-5" />
+                <span>Back</span>
+              </Button>
+
+              <Button
+                onClick={() => pageHandlers.increment()}
+                size="lg"
+                disabled={priceBookItems.data.length < perPage}
+                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+              >
+                <span>Next</span>
+                <ArrowRight className="size-5" />
+              </Button>
+            </div>
           </CardContent>
         ) : (
           <PriceBookItemsEmptyState />

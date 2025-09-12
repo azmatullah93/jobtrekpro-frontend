@@ -4,12 +4,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { PriceBookItem, PriceBookItemModel } from '../schemas/price-book-item.schema'
 import { PriceBookModel } from '../schemas/price-book.schema'
 
-export function usePriceBookItems(priceBookId: PriceBookModel['id']) {
+export function usePriceBookItems(priceBookId: PriceBookModel['id'], params: Record<string, string | number> = {}) {
   return useQuery<ApiResponse<PriceBookItemModel[]>>({
     enabled: !!priceBookId,
     queryKey: ['price-book-items', priceBookId],
     queryFn: async () => {
-      const { data } = await axios.get(`/price-book/${priceBookId}/items`)
+      const { data } = await axios.get(`/price-book/${priceBookId}/items`, { params })
       return data
     }
   })
