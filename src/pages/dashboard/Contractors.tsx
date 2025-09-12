@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils'
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   DollarSign,
   FileText,
@@ -220,6 +222,35 @@ const Contractors = () => {
   const pendingContractors = contractors.filter((c) => c.status === 'pending')
   const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
   const displayedContractors = contractors.filter((c) => ['approved', 'rejected'].includes(c.status))
+
+  // Carousel state for Contractor Directory
+  const [cardsPerPage, setCardsPerPage] = useState(4)
+  const [currentPage, setCurrentPage] = useState(0)
+
+  // Update cardsPerPage responsively and keep page in bounds
+  useEffect(() => {
+    const handleResize = () => {
+      const width = window.innerWidth
+      // Align with Tailwind breakpoints used in the grid:
+      // base: 1 col, md (>=768): 2 cols, lg (>=1024): 3 cols, 2xl (>=1536): 4 cols
+      const perPage = width >= 1536 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : 1
+      setCardsPerPage(perPage)
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  const totalPages = Math.max(1, Math.ceil(displayedContractors.length / cardsPerPage))
+
+  useEffect(() => {
+    if (currentPage > totalPages - 1) {
+      setCurrentPage(totalPages - 1)
+    }
+  }, [totalPages])
+
+  const goPrev = () => setCurrentPage((p) => Math.max(0, p - 1))
+  const goNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
 
   const nextStep = () => {
     // Validate step 1 fields before proceeding
@@ -624,12 +655,13 @@ const Contractors = () => {
                                 <div key={index} className="flex flex-col items-center" style={{ width: '169px' }}>
                                   {/* Step indicator line */}
                                   <div
-                                    className={`w-full h-[8px] rounded-full ${index + 1 < onboardingStep
-                                      ? 'bg-[#0051FE]'
-                                      : index + 1 === onboardingStep
+                                    className={`w-full h-[8px] rounded-full ${
+                                      index + 1 < onboardingStep
                                         ? 'bg-[#0051FE]'
-                                        : 'bg-[#E0EAFE]'
-                                      }`}
+                                        : index + 1 === onboardingStep
+                                          ? 'bg-[#0051FE]'
+                                          : 'bg-[#E0EAFE]'
+                                    }`}
                                   ></div>
                                   {/* Step label */}
                                   <span className="text-sm mt-2 text-center font-medium text-black">
@@ -1155,6 +1187,27 @@ const Contractors = () => {
             <CardDescription className="text-[14px] text-[#6B7280] font-regular">
               View and manage all contractors in your network
             </CardDescription>
+            {/* Carousel Controls */}
+            <div className="flex items-center justify-end gap-2 mt-2">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-[28px] w-[28px] rounded-lg text-[#0051FE]"
+                onClick={goPrev}
+                disabled={currentPage === 0}
+              >
+                <ChevronLeft className="h-[20px] w-[20px]" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-[28px] w-[28px] rounded-lg text-[#0051FE]"
+                onClick={goNext}
+                disabled={currentPage >= totalPages - 1}
+              >
+                <ChevronRight className="h-[20px] w-[20px]" />
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {loading ? (
@@ -1170,95 +1223,111 @@ const Contractors = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[13px]">
-                {displayedContractors.map((contractor) => (
-                  <div
-                    key={contractor.id}
-                    className="border-[#D1D5DB] bg-[#F6F7F9] h-[212.38px] rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
-                  >
-                    <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
-                      <Badge
-                        variant={
-                          contractor.status === 'approved'
-                            ? 'default'
-                            : contractor.status === 'pending'
-                              ? 'secondary'
-                              : 'destructive'
-                        }
-                        className={cn(
-                          'contractor-badge',
-                          contractor.status === 'approved' && 'bg-[#D0EEDB] text-[#0B9E59] hover:bg-[#D0EEDB]',
-                          contractor.status === 'pending' && 'bg-yellow-200 text-yellow-800 hover:bg-yellow-300',
-                          contractor.status === 'rejected' && 'bg-red-200 text-red-800 hover:bg-red-300',
-                          'capitalize font-medium'
-                        )}
-                      >
-                        {contractor.status === 'pending'
-                          ? 'Pending Approval'
-                          : contractor.status === 'approved'
-                            ? 'Active'
-                            : 'Rejected'}
-                      </Badge>
-                      {contractor.specializations.map((s, i) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-[13px]">
+                {displayedContractors
+                  .slice(currentPage * cardsPerPage, currentPage * cardsPerPage + cardsPerPage)
+                  .map((contractor) => (
+                    <div
+                      key={contractor.id}
+                      className="border-[#D1D5DB] bg-[#F6F7F9]  rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
+                    >
+                      <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
                         <Badge
-                          key={i}
-                          variant="outline"
-                          className="contractor-skill-badge bg-[#E0EAFE] text-[#0051FE] font-medium text-xs hover:bg-[#D0DAF0] hover:text-[#0041D0] transition-colors"
+                          variant={
+                            contractor.status === 'approved'
+                              ? 'default'
+                              : contractor.status === 'pending'
+                                ? 'secondary'
+                                : 'destructive'
+                          }
+                          className={cn(
+                            'contractor-badge',
+                            contractor.status === 'approved' && 'bg-[#D0EEDB] text-[#0B9E59] hover:bg-[#D0EEDB]',
+                            contractor.status === 'pending' && 'bg-yellow-200 text-yellow-800 hover:bg-yellow-300',
+                            contractor.status === 'rejected' && 'bg-red-200 text-red-800 hover:bg-red-300',
+                            'capitalize font-medium'
+                          )}
                         >
-                          {s}
+                          {contractor.status === 'pending'
+                            ? 'Pending Approval'
+                            : contractor.status === 'approved'
+                              ? 'Active'
+                              : 'Rejected'}
                         </Badge>
-                      ))}
-                    </div>
-                    <div className="flex items-center gap-3 mb-2">
-                      {contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== '' ? (
-                        <img
-                          src={contractor.avatarUrl}
-                          alt="avatar"
-                          className="h-9 w-9 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                          {contractor.firstName.charAt(0)}
-                          {contractor.lastName.charAt(0)}
-                        </div>
-                      )}
-                      <div>
-                        <div className="font-semibold text-[16px] text-[#000000]">
-                          {contractor.firstName} {contractor.lastName}
-                        </div>
+                        {contractor.specializations.map((s, i) => (
+                          <Badge
+                            key={i}
+                            variant="outline"
+                            className="contractor-skill-badge bg-[#E0EAFE] text-[#0051FE] font-medium text-xs hover:bg-[#D0DAF0] hover:text-[#0041D0] transition-colors"
+                          >
+                            {s}
+                          </Badge>
+                        ))}
                       </div>
-                      <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
-                        {contractor.email}
-                      </div>
-                    </div>
-                    <div className="flex flex-col text-sm text-muted-foreground mb-2">
-                      <div className="flex items-center">
-                        <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
-                        <span className="font-semibold text-foreground">${contractor.hourlyRate}</span>
-                      </div>
-                      <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
-                    </div>
 
-                    <div className="flex mt-[15.24px] gap-3">
-                      <Button
-                        variant="outline"
-                        className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
-                        size="sm"
-                        onClick={() => openContractorDetails(contractor)}
-                      >
-                        View Details
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        className="w-[90px] h-[37px] rounded-[8px] bg-[#DA2323] text-[#FFFFFF] font-bold text-[14px] p-[16px] gap-[8px] "
-                        size="sm"
-                        onClick={() => handleDeleteContractor(contractor.id)}
-                      >
-                        Delete
-                      </Button>
+                      <div className="flex items-center gap-3 mb-2">
+                        {contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== '' ? (
+                          <img src={contractor.avatarUrl} alt="avatar" className="h-9 w-9 rounded-full object-cover" />
+                        ) : (
+                          <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                            {contractor.firstName.charAt(0)}
+                            {contractor.lastName.charAt(0)}
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-semibold text-[16px] text-[#000000]">
+                            {contractor.firstName} {contractor.lastName}
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
+                          {contractor.email}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-row text-sm text-muted-foreground mb-2 gap-[10px]">
+                        <div className="pr-4">
+                          <div className="flex items-center">
+                            <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                            <span className="font-bold text-[16px] text-[#000000]">${contractor.hourlyRate}</span>
+                          </div>
+                          <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
+                        </div>
+                        <div className="pr-1">
+                          <div className="flex items-center">
+                            <img src="/assets/images/Tag.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                            <span className="font-regular text-[12px] text-[#6B7280]">Tags</span>
+                          </div>
+                          <Badge
+                            variant="outline"
+                            className="contractor-skill-badge ml-[26px] bg-[#FA7E16] rounded-[3.81px] text-[#ffffff] font-medium text-xs"
+                          >
+                            {contractor.specializations[0]}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="flex mt-[15.24px] gap-3">
+                        <Button
+                          variant="outline"
+                          className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
+                          size="sm"
+                          onClick={() => openContractorDetails(contractor)}
+                        >
+                          View Details
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          className="w-[90px] h-[37px] rounded-[8px] bg-[#DA2323] text-[#FFFFFF] font-bold text-[14px] p-[16px] gap-[8px] "
+                          size="sm"
+                          onClick={() => handleDeleteContractor(contractor.id)}
+                        >
+                          Delete
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             )}
           </CardContent>
@@ -1284,7 +1353,9 @@ const Contractors = () => {
           {selectedContractor && !isEditOnboarding && (
             <div className="space-y-6">
               <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl mt-14">
-                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
+                {selectedContractor.avatarUrl &&
+                selectedContractor.avatarUrl !== 'null' &&
+                selectedContractor.avatarUrl !== '' ? (
                   <img
                     src={selectedContractor.avatarUrl}
                     alt="avatar"
@@ -1292,7 +1363,8 @@ const Contractors = () => {
                   />
                 ) : (
                   <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                    {selectedContractor.firstName.charAt(0)}
+                    {selectedContractor.lastName.charAt(0)}
                   </div>
                 )}
                 <div className="flex-1 ml-3">
@@ -1304,7 +1376,7 @@ const Contractors = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className='mt-8'
+                  className="mt-8"
                   onClick={() => {
                     setIsEditOnboarding(true)
                     setOnboardingStep(1)
@@ -1480,7 +1552,9 @@ const Contractors = () => {
           {selectedContractor && isEditOnboarding && (
             <div className="space-y-6">
               <div className="flex items-center gap-4 mb-6">
-                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
+                {selectedContractor.avatarUrl &&
+                selectedContractor.avatarUrl !== 'null' &&
+                selectedContractor.avatarUrl !== '' ? (
                   <img
                     src={selectedContractor.avatarUrl}
                     alt="avatar"
@@ -1488,7 +1562,8 @@ const Contractors = () => {
                   />
                 ) : (
                   <div className="h-16 w-16 rounded-full bg-primary text-white flex items-center justify-center text-lg font-bold">
-                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                    {selectedContractor.firstName.charAt(0)}
+                    {selectedContractor.lastName.charAt(0)}
                   </div>
                 )}
                 <div>
@@ -1885,7 +1960,9 @@ const Contractors = () => {
               </DialogHeader>
               <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
-                  {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
+                  {selectedContractor.avatarUrl &&
+                  selectedContractor.avatarUrl !== 'null' &&
+                  selectedContractor.avatarUrl !== '' ? (
                     <img
                       src={selectedContractor.avatarUrl}
                       alt="avatar"
@@ -1893,10 +1970,12 @@ const Contractors = () => {
                     />
                   ) : (
                     <div
-                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
-                        }`}
+                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                        selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
+                      }`}
                     >
-                      {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
+                      {selectedContractor.firstName.charAt(0)}
+                      {selectedContractor.lastName.charAt(0)}
                     </div>
                   )}
                 </div>
