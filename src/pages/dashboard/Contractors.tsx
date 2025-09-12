@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils'
 import {
   ArrowLeft,
   ArrowRight,
-  ChevronLeft,
   Clock,
   DollarSign,
   FileText,
@@ -68,9 +67,6 @@ const Contractors = () => {
   const [isEditOnboarding, setIsEditOnboarding] = useState(false)
   const [isPendingOpen, setIsPendingOpen] = useState(false)
   const [isPendingDetailsOpen, setIsPendingDetailsOpen] = useState(false)
-  // Add a new state to track the selected contractor for detailed view
-  const [selectedContractorForDetails, setSelectedContractorForDetails] = 
-    useState<ContractorProfile | null>(null);
 
   // Helper function to normalize avatar URL
   const normalizeAvatarUrl = (url: string | null | undefined): string | null => {
@@ -395,14 +391,9 @@ const Contractors = () => {
   }
 
   const openContractorDetails = (contractor: ContractorProfile) => {
-    // setSelectedContractor(contractor)
-    // setIsDetailsOpen(true)
-    setSelectedContractorForDetails(contractor);
+    setSelectedContractor(contractor)
+    setIsDetailsOpen(true)
   }
-
-  const goBackToList = () => {
-    setSelectedContractorForDetails(null);
-  };
 
   const handleCompleteOnboarding = async () => {
     console.log('🚀 Submit button clicked!')
@@ -633,13 +624,12 @@ const Contractors = () => {
                                 <div key={index} className="flex flex-col items-center" style={{ width: '169px' }}>
                                   {/* Step indicator line */}
                                   <div
-                                    className={`w-full h-[8px] rounded-full ${
-                                      index + 1 < onboardingStep
+                                    className={`w-full h-[8px] rounded-full ${index + 1 < onboardingStep
+                                      ? 'bg-[#0051FE]'
+                                      : index + 1 === onboardingStep
                                         ? 'bg-[#0051FE]'
-                                        : index + 1 === onboardingStep
-                                          ? 'bg-[#0051FE]'
-                                          : 'bg-[#E0EAFE]'
-                                    }`}
+                                        : 'bg-[#E0EAFE]'
+                                      }`}
                                   ></div>
                                   {/* Step label */}
                                   <span className="text-sm mt-2 text-center font-medium text-black">
@@ -1157,15 +1147,15 @@ const Contractors = () => {
         </div>
 
         <Card className="border-0">
-          <div className="p-6 pb-4">
-            <div className="flex items-center gap-2 mb-1">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-[24px] text-[#000000] font-semibold flex items-center gap-2">
               <img src="../assets/images/Work.svg" className="w-[18px] h-[18px]" />
-              <h1 className="text-[24px] text-[#000000] font-semibold">Contractor Directory</h1>
-            </div>
-            <p className="text-[14px] text-[#6B7280] font-regular ml-7">
+              <span>Contractor Directory</span>
+            </CardTitle>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
               View and manage all contractors in your network
-            </p>
-          </div>
+            </CardDescription>
+          </CardHeader>
           <CardContent>
             {loading ? (
               <div className="text-center py-8">Loading contractors...</div>
@@ -1180,11 +1170,11 @@ const Contractors = () => {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 gap-[13px]">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[13px]">
                 {displayedContractors.map((contractor) => (
                   <div
                     key={contractor.id}
-                    className="border-[#D1D5DB] bg-[#F6F7F9]  rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
+                    className="border-[#D1D5DB] bg-[#F6F7F9] h-[212.38px] rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
                   >
                     <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
                       <Badge
@@ -1219,10 +1209,13 @@ const Contractors = () => {
                         </Badge>
                       ))}
                     </div>
-
                     <div className="flex items-center gap-3 mb-2">
                       {contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== '' ? (
-                        <img src={contractor.avatarUrl} alt="avatar" className="h-9 w-9 rounded-full object-cover" />
+                        <img
+                          src={contractor.avatarUrl}
+                          alt="avatar"
+                          className="h-9 w-9 rounded-full object-cover"
+                        />
                       ) : (
                         <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                           {contractor.firstName.charAt(0)}
@@ -1234,33 +1227,16 @@ const Contractors = () => {
                           {contractor.firstName} {contractor.lastName}
                         </div>
                       </div>
-                    </div>
-                    <div>
                       <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
                         {contractor.email}
                       </div>
                     </div>
-
-                    <div className="flex flex-row text-sm text-muted-foreground mb-2 gap-[10px]">
-                      <div className="pr-4">
-                        <div className="flex items-center">
-                          <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
-                          <span className="font-bold text-[16px] text-[#000000]">${contractor.hourlyRate}</span>
-                        </div>
-                        <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
+                    <div className="flex flex-col text-sm text-muted-foreground mb-2">
+                      <div className="flex items-center">
+                        <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                        <span className="font-semibold text-foreground">${contractor.hourlyRate}</span>
                       </div>
-                      <div className="pr-1">
-                        <div className="flex items-center">
-                          <img src="/assets/images/Tag.svg" className="w-[18px] h-[18px] mr-[8px]" />
-                          <span className="font-regular text-[12px] text-[#6B7280]">Tags</span>
-                        </div>
-                        <Badge
-                          variant="outline"
-                          className="contractor-skill-badge ml-[26px] bg-[#FA7E16] rounded-[3.81px] text-[#ffffff] font-medium text-xs"
-                        >
-                          {contractor.specializations[0]}
-                        </Badge>
-                      </div>
+                      <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
                     </div>
 
                     <div className="flex mt-[15.24px] gap-3">
@@ -1307,10 +1283,8 @@ const Contractors = () => {
         <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
           {selectedContractor && !isEditOnboarding && (
             <div className="space-y-6">
-              <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl mt-16">
-                {selectedContractor.avatarUrl &&
-                selectedContractor.avatarUrl !== 'null' &&
-                selectedContractor.avatarUrl !== '' ? (
+              <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl mt-14">
+                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
                   <img
                     src={selectedContractor.avatarUrl}
                     alt="avatar"
@@ -1318,8 +1292,7 @@ const Contractors = () => {
                   />
                 ) : (
                   <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                    {selectedContractor.firstName.charAt(0)}
-                    {selectedContractor.lastName.charAt(0)}
+                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                   </div>
                 )}
                 <div className="flex-1 ml-3">
@@ -1331,7 +1304,7 @@ const Contractors = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="mt-8 hover:bg-gray-400 "
+                  className='mt-8'
                   onClick={() => {
                     setIsEditOnboarding(true)
                     setOnboardingStep(1)
@@ -1507,9 +1480,7 @@ const Contractors = () => {
           {selectedContractor && isEditOnboarding && (
             <div className="space-y-6">
               <div className="flex items-center gap-4 mb-6">
-                {selectedContractor.avatarUrl &&
-                selectedContractor.avatarUrl !== 'null' &&
-                selectedContractor.avatarUrl !== '' ? (
+                {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
                   <img
                     src={selectedContractor.avatarUrl}
                     alt="avatar"
@@ -1517,8 +1488,7 @@ const Contractors = () => {
                   />
                 ) : (
                   <div className="h-16 w-16 rounded-full bg-primary text-white flex items-center justify-center text-lg font-bold">
-                    {selectedContractor.firstName.charAt(0)}
-                    {selectedContractor.lastName.charAt(0)}
+                    {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                   </div>
                 )}
                 <div>
@@ -1865,9 +1835,7 @@ const Contractors = () => {
                       </div>
                       <div>
                         <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">Service Type</div>
-                        <div className="font-medium text-[12px] capitalize text-[#000000]">
-                          {c.specializations?.[0] || '—'}
-                        </div>
+                        <div className="font-medium text-[12px] text-[#000000]">{c.specializations?.[0] || '—'}</div>
                       </div>
                       <div>
                         <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">Application Date</div>
@@ -1905,30 +1873,19 @@ const Contractors = () => {
 
       {/* Pending Details Modal */}
       <Dialog open={isPendingDetailsOpen} onOpenChange={setIsPendingDetailsOpen}>
-        <DialogContent className="max-w-7xl p-9">
+        <DialogContent className="max-w-5xl">
           {selectedContractor && (
             <>
               <DialogHeader>
-                <DialogTitle className="font-bold text-[30px] text-[#000000] flex items-center gap-2 ">
-                  <ChevronLeft
-                    className="h-[24px] w-[24px] text-[#0051FE] flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
-                    onClick={() => {
-                      setIsPendingDetailsOpen(false)
-                      setIsPendingOpen(true)
-                    }}
-                  />
-                  <span>
-                    {selectedContractor.status === 'rejected'
-                      ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
-                      : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
-                  </span>
+                <DialogTitle className="font-bold text-[30px] text-[#000000]">
+                  {selectedContractor.status === 'rejected'
+                    ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
+                    : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
                 </DialogTitle>
               </DialogHeader>
-              <div className="rounded-xl border p-6 mt-2">
+              <div className="rounded-xl border p-6">
                 <div className="flex items-center gap-4 mb-6">
-                  {selectedContractor.avatarUrl &&
-                  selectedContractor.avatarUrl !== 'null' &&
-                  selectedContractor.avatarUrl !== '' ? (
+                  {selectedContractor.avatarUrl && selectedContractor.avatarUrl !== 'null' && selectedContractor.avatarUrl !== '' ? (
                     <img
                       src={selectedContractor.avatarUrl}
                       alt="avatar"
@@ -1936,12 +1893,10 @@ const Contractors = () => {
                     />
                   ) : (
                     <div
-                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
-                        selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
-                      }`}
+                      className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
+                        }`}
                     >
-                      {selectedContractor.firstName.charAt(0)}
-                      {selectedContractor.lastName.charAt(0)}
+                      {selectedContractor.firstName.charAt(0)}{selectedContractor.lastName.charAt(0)}
                     </div>
                   )}
                 </div>
