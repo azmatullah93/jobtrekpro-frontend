@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { GoogleOAuthProvider } from '@react-oauth/google'
 
 // Your pages
 import { PriceBook, PriceBookItem } from '@/features/price-book/pages'
@@ -44,8 +45,15 @@ import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
 import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailabilityWeek'
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
+const App = () => {
+  // Use environment variable or fallback to hardcoded value
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com"
+  
+  console.log('🔑 App.tsx - Using Google Client ID:', googleClientId)
+  
+  return (
+  <GoogleOAuthProvider clientId={googleClientId}>
+    <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
         <Toaster />
@@ -122,6 +130,8 @@ const App = () => (
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
-)
+  </GoogleOAuthProvider>
+  )
+}
 
 export default App
