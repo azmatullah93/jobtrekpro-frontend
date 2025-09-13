@@ -19,6 +19,19 @@ git reset --hard origin/main
 echo "📦 Installing dependencies..."
 npm ci --production
 
+# Set environment variables for production build
+echo "🔧 Setting production environment variables..."
+export NODE_ENV="production"
+export VITE_APP_NAME="FieldTrek Pro"
+export VITE_API_BASE_URL="https://api.jobtrekpro.com"
+export VITE_GOOGLE_CLIENT_ID="27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com"
+
+# Verify environment variables are set
+echo "🔍 Verifying environment variables:"
+echo "VITE_GOOGLE_CLIENT_ID: $VITE_GOOGLE_CLIENT_ID"
+echo "VITE_API_BASE_URL: $VITE_API_BASE_URL"
+echo "VITE_APP_NAME: $VITE_APP_NAME"
+
 # Build the project
 echo "🔨 Building the project..."
 npm run build
