@@ -311,7 +311,17 @@ const ContractorSettings: React.FC = () => {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input 
+                type="tel"
+                value={form.phone} 
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Allow only numbers, +, (, ), and spaces
+                  const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                  setForm({ ...form, phone: filteredValue });
+                }}
+                placeholder="+1 (555) 123-4567"
+              />
             </div>
             <div>
               <Label>Date of Birth</Label>
@@ -347,7 +357,17 @@ const ContractorSettings: React.FC = () => {
             </div>
             <div>
               <Label>Emergency Contact Phone</Label>
-              <Input value={form.emergencyContactPhone} onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })} />
+              <Input 
+                type="tel"
+                value={form.emergencyContactPhone} 
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Allow only numbers, +, (, ), and spaces
+                  const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                  setForm({ ...form, emergencyContactPhone: filteredValue });
+                }}
+                placeholder="+1 (555) 123-4567"
+              />
             </div>
             <div>
               <Label>Specialization</Label>

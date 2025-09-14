@@ -305,11 +305,14 @@ const Contractors = () => {
       if (!newContractor.skillLevel?.trim()) {
         errors.skillLevel = 'Skill level is required'
       }
-      if (!newContractor.yearsExperience || newContractor.yearsExperience <= 0) {
-        errors.yearsExperience = 'Years of experience is required'
+      if (!newContractor.yearsExperience || newContractor.yearsExperience < 1 || newContractor.yearsExperience > 100) {
+        errors.yearsExperience = 'Years of experience must be between 1 and 100'
       }
       if (!newContractor.hourlyRate || newContractor.hourlyRate <= 0) {
         errors.hourlyRate = 'Hourly rate is required'
+      }
+      if (!newContractor.phone || newContractor.phone.trim() === '') {
+        errors.phone = 'Phone number is required'
       }
 
       // If there are validation errors, show them and don't proceed
@@ -733,9 +736,15 @@ const Contractors = () => {
                             </Label>
                             <Input
                               id="phone"
+                              type="tel"
                               value={newContractor.phone}
-                              onChange={(e) => setNewContractor({ ...newContractor, phone: e.target.value })}
-                              placeholder="(555) 123-4567"
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                // Allow only numbers, +, (, ), and spaces
+                                const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                                setNewContractor({ ...newContractor, phone: filteredValue });
+                              }}
+                              placeholder="+1 (555) 123-4567"
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                             />
                             {fieldErrors.phone && <p className="text-sm text-destructive mt-1">{fieldErrors.phone}</p>}
@@ -751,7 +760,27 @@ const Contractors = () => {
                               id="dateOfBirth"
                               type="date"
                               value={newContractor.dateOfBirth}
-                              onChange={(e) => setNewContractor({ ...newContractor, dateOfBirth: e.target.value })}
+                              onChange={(e) => {
+                                const selectedDate = e.target.value;
+                                if (selectedDate) {
+                                  const today = new Date();
+                                  const birthDate = new Date(selectedDate);
+                                  const age = today.getFullYear() - birthDate.getFullYear();
+                                  const monthDiff = today.getMonth() - birthDate.getMonth();
+                                  
+                                  // Check if birthday hasn't occurred this year
+                                  const actualAge = monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate()) 
+                                    ? age - 1 
+                                    : age;
+                                  
+                                  if (actualAge < 18) {
+                                    // Don't update the date if under 18, but show error
+                                    return;
+                                  }
+                                }
+                                setNewContractor({ ...newContractor, dateOfBirth: e.target.value });
+                              }}
+                              max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                             />
                             {fieldErrors.dateOfBirth && (
@@ -860,11 +889,14 @@ const Contractors = () => {
                               id="yearsExperience"
                               type="number"
                               value={newContractor.yearsExperience}
-                              onChange={(e) =>
-                                setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value) || 0 })
-                              }
-                              placeholder="0"
-                              min="0"
+                              onChange={(e) => {
+                                const value = parseInt(e.target.value) || 1;
+                                const clampedValue = Math.min(Math.max(value, 1), 100);
+                                setNewContractor({ ...newContractor, yearsExperience: clampedValue });
+                              }}
+                              placeholder="1"
+                              min="1"
+                              max="100"
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                             />
                             {fieldErrors.yearsExperience && (
@@ -1081,11 +1113,15 @@ const Contractors = () => {
                             </Label>
                             <Input
                               id="emergencyContactPhone"
+                              type="tel"
                               value={newContractor.emergencyContactPhone}
-                              onChange={(e) =>
-                                setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })
-                              }
-                              placeholder="(555) 123-4567 (if available)"
+                              onChange={(e) => {
+                                const value = e.target.value;
+                                // Allow only numbers, +, (, ), and spaces
+                                const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                                setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue });
+                              }}
+                              placeholder="+1 (555) 123-4567 (if available)"
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                             />
                           </div>
@@ -2000,14 +2036,17 @@ const Contractors = () => {
                       type="number"
                       inputMode="numeric"
                       step="1"
-                      min="0"
+                      min="1"
+                      max="100"
                       value={newContractor.yearsExperience}
                       onKeyDown={(e) => {
                         if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault()
                       }}
-                      onChange={(e) =>
-                        setNewContractor({ ...newContractor, yearsExperience: parseInt(e.target.value, 10) || 0 })
-                      }
+                      onChange={(e) => {
+                        const value = parseInt(e.target.value, 10) || 1;
+                        const clampedValue = Math.min(Math.max(value, 1), 100);
+                        setNewContractor({ ...newContractor, yearsExperience: clampedValue });
+                      }}
                     />
                   </div>
                   <div>
@@ -2123,8 +2162,15 @@ const Contractors = () => {
                     <Label htmlFor="emergencyContactPhone">Emergency Contact Phone (Optional)</Label>
                     <Input
                       id="emergencyContactPhone"
+                      type="tel"
                       value={newContractor.emergencyContactPhone}
-                      onChange={(e) => setNewContractor({ ...newContractor, emergencyContactPhone: e.target.value })}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        // Allow only numbers, +, (, ), and spaces
+                        const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                        setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue });
+                      }}
+                      placeholder="+1 (555) 123-4567"
                     />
                   </div>
                 </div>
