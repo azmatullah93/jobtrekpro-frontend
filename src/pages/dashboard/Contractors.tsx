@@ -638,7 +638,7 @@ const Contractors = () => {
                       + Add Contractor
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                  <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-y-auto p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                     <DialogHeader className="mb-6">
                       <DialogTitle className="text-[45px] font-bold leading-[49.95px] text-center mb-8">
                         Contractor Onboarding
@@ -653,26 +653,29 @@ const Contractors = () => {
 
                             {/* Step indicator lines and labels */}
                             <div className="flex items-start space-x-1">
-                              {['Personal Information', 'Skills & Experience', 'Location', 'Vehicle & Insurance'].map(
-                                (step, index) => (
-                                  <div key={index} className="flex flex-col items-center" style={{ width: '169px' }}>
-                                    {/* Step indicator line */}
-                                    <div
-                                      className={`w-full h-[8px] rounded-full ${
-                                        index + 1 < onboardingStep
+                              {[
+                                'Personal Information',
+                                'Skills & Experience',
+                                'Location & Equipment',
+                                'Vehicle & Insurance'
+                              ].map((step, index) => (
+                                <div key={index} className="flex flex-col items-center" style={{ width: '169px' }}>
+                                  {/* Step indicator line */}
+                                  <div
+                                    className={`w-full h-[8px] rounded-full ${
+                                      index + 1 < onboardingStep
+                                        ? 'bg-[#0051FE]'
+                                        : index + 1 === onboardingStep
                                           ? 'bg-[#0051FE]'
-                                          : index + 1 === onboardingStep
-                                            ? 'bg-[#0051FE]'
-                                            : 'bg-[#E0EAFE]'
-                                      }`}
-                                    ></div>
-                                    {/* Step label */}
-                                    <span className="text-sm mt-2 text-center font-medium text-black">
-                                      Step {index + 1} - {step}
-                                    </span>
-                                  </div>
-                                )
-                              )}
+                                          : 'bg-[#E0EAFE]'
+                                    }`}
+                                  ></div>
+                                  {/* Step label */}
+                                  <span className="text-sm mt-2 text-center font-medium text-black">
+                                    Step {index + 1} - {step}
+                                  </span>
+                                </div>
+                              ))}
                             </div>
                           </div>
                         </div>
@@ -1005,7 +1008,7 @@ const Contractors = () => {
 
                     {onboardingStep === 4 && (
                       <div className="space-y-6">
-                        <h3 className="text-lg font-semibold">Legal & Emergency Information</h3>
+                        <h3 className="text-lg font-semibold">Vehicle & Insurance</h3>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
@@ -1124,7 +1127,9 @@ const Contractors = () => {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-[13px] mb-8">
             <Card className="h-[150px] w-full bg-[#ffffff] border-none">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                <CardTitle className="text-[14px] text-[#000000] font-semibold">Total Contractors</CardTitle>
+                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                  Total Contractors
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex gap-4 item-center">
                 <img src="../assets/images/total.svg" className="w-[36px] h-[36px]" />
@@ -1139,11 +1144,13 @@ const Contractors = () => {
             <Card className="border-none h-[150px] w-full bg-[#ffffff]">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
                 <div className="flex flex-row items-center w-full justify-between">
-                  <CardTitle className="text-[14px] text-[#000000] font-semibold">Pending Approval</CardTitle>
+                  <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                    Pending Approval
+                  </CardTitle>
                   <button
                     type="button"
                     onClick={() => setIsPendingOpen(true)}
-                    className="text-[14px] font-bold text-[#0051FE] hover:underline"
+                    className="2xl:text-[14px] text-[11px] font-bold text-[#0051FE] hover:underline"
                   >
                     View Now
                   </button>
@@ -1163,7 +1170,9 @@ const Contractors = () => {
 
             <Card className="border-0">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                <CardTitle className="text-sm font-bold">Average Rating</CardTitle>
+                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                  Average Rating
+                </CardTitle>
               </CardHeader>
               <CardContent className="flex gap-4 item-center">
                 <img src="../assets/images/average.svg" className="w-[36px] h-[36px]" />
@@ -1178,7 +1187,9 @@ const Contractors = () => {
 
             <Card className="border-0">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                <CardTitle className="text-sm font-bold">Monthly Growth</CardTitle>
+                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                  Monthly Growth
+                </CardTitle>
               </CardHeader>
 
               <CardContent className="flex gap-4 item-center">
