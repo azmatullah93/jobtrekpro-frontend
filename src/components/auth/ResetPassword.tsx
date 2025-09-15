@@ -16,7 +16,7 @@ type ResetPasswordForm = {
 
 const ResetPassword: React.FC = () => {
   const { toast } = useToast()
-  const { signIn } = useAuth()
+  const { signIn, fetchUserProfile } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [isLoading, setIsLoading] = useState(false)
@@ -104,16 +104,21 @@ const ResetPassword: React.FC = () => {
           navigate('/auth')
         }, 2000)
       } else {
+        // Refresh user/profile from backend to ensure first/last name are present
+        try {
+          await fetchUserProfile()
+        } catch (_) {}
+
         toast({
           title: 'Welcome back!',
           description: 'You have been successfully logged in with your new password.'
         })
-        // Redirect based on role
-        const stored = localStorage.getItem("user");
-        const u = stored ? JSON.parse(stored) : null;
-        const isContractor = u?.role === "contractor";
-        const isVA = u?.role === "va_admin";
-        navigate(isContractor ? "/contractor" : isVA ? "/dashboard/va" : "/dashboard");
+
+        const stored = localStorage.getItem('user')
+        const u = stored ? JSON.parse(stored) : null
+        const redirectPath = u?.role === 'contractor' ? '/contractor' : u?.role === 'va_admin' ? '/dashboard/va' : '/dashboard'
+        // Force page reload to ensure fresh state
+        window.location.href = redirectPath
       }
     } catch (error: unknown) {
       const errorMessage =

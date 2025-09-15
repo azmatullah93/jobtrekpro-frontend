@@ -205,14 +205,40 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       )
 
       if (response.data.success) {
-        toast({
-          title: 'Profile Updated',
-          description: 'Your profile has been completed successfully!',
-          variant: 'default'
-        })
-        setPendingLogoFile(null)
-        setPendingAvatarFile(null)
-        onComplete()
+        // Update local storage with new user data
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          const userData = JSON.parse(storedUser);
+          const updatedUser = {
+            ...userData,
+            firstName: data.firstName,
+            lastName: data.lastName,
+            businessName: data.businessName,
+            phone: data.phone,
+            companySize: data.companySize,
+            industry: selectedIndustries.join(', '),
+            website: data.website || null
+          };
+          localStorage.setItem('user', JSON.stringify(updatedUser));
+
+          // Redirect to appropriate dashboard based on role
+          const redirectPath = userData.role === 'contractor' ? '/contractor' : '/dashboard';
+          
+          toast({
+            title: 'Profile Updated',
+            description: 'Your profile has been completed successfully! Redirecting to dashboard...',
+            variant: 'default'
+          });
+
+          // Clean up and redirect
+          setPendingLogoFile(null);
+          setPendingAvatarFile(null);
+          
+          // Use window.location to force a full page reload with the new state
+          setTimeout(() => {
+            window.location.href = redirectPath;
+          }, 1500);
+        }
       }
     } catch (error: unknown) {
       console.error('Profile update error:', error)

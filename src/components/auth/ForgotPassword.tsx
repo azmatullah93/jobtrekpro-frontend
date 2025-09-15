@@ -16,6 +16,8 @@ const ForgotPassword: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submittedEmail, setSubmittedEmail] = useState('')
+  const [resending, setResending] = useState(false)
+  const [resendSuccess, setResendSuccess] = useState(false)
   const {
     register,
     handleSubmit,
@@ -34,12 +36,49 @@ const ForgotPassword: React.FC = () => {
       setSubmittedEmail(email)
       setIsSuccess(true)
       setError(null)
+      setResendSuccess(false)
       reset()
     } catch (error: any) {
       setError(error.response?.data?.message || 'Failed to send reset link. Please try again.')
       setIsSuccess(false)
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const resendResetEmail = async () => {
+    if (!submittedEmail) {
+      toast({
+        title: 'Error',
+        description: 'No email address found',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setResending(true)
+    try {
+      const response = await axios.post('/auth/reset-password', {
+        email: submittedEmail
+      })
+
+      if (response.data.success) {
+        setResendSuccess(true)
+        toast({
+          title: 'Reset email sent',
+          description: 'Password reset email sent successfully. Please check your inbox.'
+        })
+      }
+    } catch (error: any) {
+      console.error('Resend reset email error:', error)
+      const errorMessage = error.response?.data?.message || 'Failed to resend reset email'
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive'
+      })
+    } finally {
+      setResending(false)
     }
   }
   return (
@@ -111,12 +150,40 @@ const ForgotPassword: React.FC = () => {
               </a>
 
               {isSuccess ? (
-                <div className="p-3 bg-[#02B25F] border rounded-lg mt-4 flex items-start gap-3 w-[90%] ml-5">
-                  <img src="/assets/images/Check.svg" alt="Success" className="w-10 h-10 mt-0.5 bg-white rounded-md" />
-                  <p className="text-white text-sm">
-                    We sent you an email to <span className="font-semibold">{submittedEmail}</span> with instructions to
-                    reset your password.
-                  </p>
+                <div className="space-y-4 mt-4">
+                  <div className="p-3 bg-[#02B25F] border rounded-lg flex items-start gap-3 w-[90%] ml-5">
+                    <img src="/assets/images/Check.svg" alt="Success" className="w-10 h-10 mt-0.5 bg-white rounded-md" />
+                    <p className="text-white text-sm">
+                      We sent you an email to <span className="font-semibold">{submittedEmail}</span> with instructions to
+                      reset your password.
+                    </p>
+                  </div>
+                  
+                  {resendSuccess && (
+                    <div className="p-3 bg-green-50 border border-green-200 rounded-lg w-[90%] ml-5">
+                      <p className="text-sm text-green-800">
+                        ✅ Password reset email sent successfully! Please check your email.
+                      </p>
+                    </div>
+                  )}
+                  
+                  <div className="flex flex-col items-center space-y-3">
+                    <Button
+                      onClick={resendResetEmail}
+                      disabled={resending}
+                      variant="outline"
+                      className="w-[200px] h-[40px] border-[#0051FE] text-[#0051FE] hover:bg-[#0051FE] hover:text-white"
+                    >
+                      {resending ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        'Resend Reset Email'
+                      )}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 error && (

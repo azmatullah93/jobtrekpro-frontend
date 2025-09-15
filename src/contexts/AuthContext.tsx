@@ -102,12 +102,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: 'Please verify your email address before logging in.' }
       }
 
-      // User is verified, store both user and token (include role if available)
+      // User is verified, check profile completion
+      const profileStatus = res.data.data.profileStatus;
       const userWithRole = {
         ...userData,
         role: profile?.role,
+        firstName: profile?.firstName,
+        lastName: profile?.lastName,
+        businessName: profile?.businessName,
+        phone: profile?.phone,
+        companySize: profile?.companySize,
+        industry: profile?.industry,
+        website: profile?.website,
         picture: (profile as any)?.avatar_url || (profile as any)?.picture || null
       } as User
+
       const storage = remember ? localStorage : sessionStorage
       storage.setItem('user', JSON.stringify(userWithRole))
       storage.setItem('token', accessToken)
@@ -119,12 +128,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Set user state AFTER storing to ensure consistency
       setUser(userWithRole)
 
+      // If profile is not complete, return special error
+      if (profileStatus && !profileStatus.isComplete) {
+        return { error: 'profile_incomplete' }
+      }
+
       return { error: null }
     } catch (error: unknown) {
       console.error('Sign in error:', error)
       const axiosErr = error as {
         response?: { data?: { message?: string } | string; status?: number }
       }
+
+      // Debug: Log the actual error response
+      console.log('Axios error response:', axiosErr?.response?.data)
+      console.log('Axios error status:', axiosErr?.response?.status)
 
       // Handle contractor rejection specifically
       if (
@@ -133,6 +151,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         axiosErr.response.data.includes('rejected')
       ) {
         return { error: 'Your contractor application has been rejected. You cannot access the system.' }
+      }
+
+      // Handle unverified email specifically
+      if (
+        axiosErr?.response?.status === 401 &&
+        axiosErr.response.data &&
+        typeof axiosErr.response.data === 'object' &&
+        axiosErr.response.data.message &&
+        (axiosErr.response.data.message.includes('verify your email') ||
+          axiosErr.response.data.message.includes('Please verify your email before logging in'))
+      ) {
+        // Store email for verification page
+        localStorage.setItem('pendingVerificationEmail', email)
+        return { error: 'Please verify your email address before logging in.' }
       }
 
       const errorMessage =
@@ -216,6 +248,33 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       }
     } catch (error: unknown) {
       console.error('Error fetching user profile:', error)
+      // Fallback: try /profile endpoint to avoid blocking UI if /auth/me fails
+      try {
+        const fallback = await axios.get('/profile')
+        const p: any = (fallback.data && fallback.data.data) ? fallback.data.data : fallback.data
+
+        const mappedUser: User = {
+          id: (p.user && p.user.id) || (p.user_id) || (JSON.parse(localStorage.getItem('user') || '{}').id) || '',
+          email: p.email || (p.user && p.user.email) || JSON.parse(localStorage.getItem('user') || '{}').email || '',
+          emailVerified: true,
+          firstName: p.firstName || p.first_name || (p.full_name ? String(p.full_name).split(' ')[0] : ''),
+          lastName: p.lastName || p.last_name || (p.full_name ? String(p.full_name).split(' ').slice(1).join(' ') : ''),
+          phone: p.phone || '',
+          companySize: p.companySize || p.company_size || '',
+          industry: p.industry || '',
+          businessName: p.businessName || p.business_name || '',
+          website: p.website || '',
+          role: p.role || JSON.parse(localStorage.getItem('user') || '{}').role,
+          picture: p.avatar_url || p.logo_url || null
+        }
+
+        setUser(mappedUser)
+        setProfileStatus({ isComplete: true, missingFields: [], completionPercentage: 100, requiresCompletion: false })
+        localStorage.setItem('user', JSON.stringify(mappedUser))
+        return
+      } catch (fallbackErr) {
+        console.warn('Fallback /profile also failed:', fallbackErr)
+      }
       // If token is invalid or user not found, clear auth state and redirect to login
       const axiosErr = error as { response?: { status?: number; data?: { message?: string } } }
 
