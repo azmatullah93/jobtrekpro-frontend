@@ -58,6 +58,24 @@ const Auth: React.FC = () => {
       const { error } = await signIn(email, password, remember ?? true)
       if (error) {
         const message = typeof error === 'string' ? error : 'Sign in failed'
+        
+        // Debug: Log the error message
+        console.log('Login error message:', message)
+        
+        // Check if email needs verification
+        if (typeof error === 'string' && 
+            (error.toLowerCase().includes('verify your email') || 
+             error.includes('Please verify your email address before logging in'))) {
+          // Store email for verification page and redirect
+          localStorage.setItem('pendingVerificationEmail', email)
+          toast({
+            title: 'Email verification required',
+            description: 'Please verify your email address to continue. Redirecting to verification page...'
+          })
+          navigate('/verify-email', { replace: true })
+          return
+        }
+        
         // Map specific errors to inline field messages for clarity
         if (typeof error === 'string' && error.toLowerCase().includes('email not registered')) {
           setSignInError('email', {
@@ -75,6 +93,13 @@ const Auth: React.FC = () => {
           description: message,
           variant: 'destructive'
         })
+      } else if (error === 'profile_incomplete') {
+        toast({
+          title: 'Profile Incomplete',
+          description: 'Please complete your profile to continue.',
+          variant: 'default'
+        })
+        navigate('/verify-email', { replace: true })
       } else {
         toast({ title: 'Sign in successful', description: 'Welcome back!' })
         resetSignIn()
@@ -162,9 +187,13 @@ const Auth: React.FC = () => {
           variant: 'destructive'
         })
       } else {
+        // Store the email for verification page
+        localStorage.setItem('pendingVerificationEmail', email)
+        // Store the initial signup timestamp for cooldown
+        localStorage.setItem('signupTimestamp', Date.now().toString())
         toast({
           title: 'Account created successfully',
-          description: 'Please verify your email to continue.'
+          description: 'Verification email sent to your email address. Please check your inbox and verify your account.'
         })
         navigate('/verify-email', { replace: true })
       }
