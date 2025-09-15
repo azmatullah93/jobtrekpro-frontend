@@ -118,7 +118,12 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                   <Input
                     id="name"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      // Allow only alphabetic characters and spaces
+                      const filteredValue = value.replace(/[^a-zA-Z ]/g, '');
+                      setFormData({ ...formData, name: filteredValue });
+                    }}
                     placeholder="Enter name"
                     required
                     className="mt-[16px] h-[40px] border-[1px] border-[#d1d5db] rounded-[8px] pt-[3.81px] pr-[15px] pl-[15px] pb-[3.81px] font-regular text-[14px] text-black placeholder:text-[#6b7280]"
@@ -145,9 +150,15 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                     </Label>
                     <Input
                       id="phone"
+                      type="tel"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+34"
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        // Allow only numbers, +, -, (, ), and spaces
+                        const filteredValue = value.replace(/[^0-9+()\- ]/g, '');
+                        setFormData({ ...formData, phone: filteredValue });
+                      }}
+                      placeholder="+1 (555) 123-4567"
                       className="mt-[16px] h-[40px] border-[1px] border-[#d1d5db] rounded-[8px] pt-[3.81px] pr-[15px] pl-[15px] pb-[3.81px] font-regular text-[14px] text-black placeholder:text-[#6b7280]"
                     />
                   </div>

@@ -31,14 +31,42 @@ const DashboardLayout = () => {
     let isMounted = true
 
     const fetchProfile = async () => {
-      if (!user?.id || !user?.role) return
+      // Proceed even if user.id is missing (e.g., after password reset flow)
+      if (!user?.role) return
 
       try {
         setProfileLoading(true)
-        // Use the same endpoint as the settings page
+        // Try to get core user data, but don't fail the view if /auth/me errors
+        let coreFirstName: string | undefined
+        let coreLastName: string | undefined
+        let coreEmail: string | undefined
+        try {
+          const userResponse = await api.get('/auth/me')
+          const userData = userResponse.data.data
+          coreFirstName = userData?.user?.firstName
+          coreLastName = userData?.user?.lastName
+          coreEmail = userData?.user?.email
+        } catch (e) {
+          console.warn('Failed to fetch /auth/me; continuing with /profile only')
+        }
+
+        // Fetch detailed profile
         const endpoint = user.role === 'va_admin' ? '/va/me' : '/profile'
-        const response = await api.get(endpoint)
-        const profileData = response.data.data || response.data
+        const profileResponse = await api.get(endpoint)
+        const raw = (profileResponse.data && profileResponse.data.data) ? profileResponse.data.data : profileResponse.data
+
+        // Normalize name fields from various API shapes
+        const normalizedFirst = raw.firstName || raw.first_name || (raw.full_name ? String(raw.full_name).split(' ')[0] : undefined) || coreFirstName
+        const normalizedLast = raw.lastName || raw.last_name || (raw.full_name ? String(raw.full_name).split(' ').slice(1).join(' ') : undefined) || coreLastName
+        const normalizedFull = raw.full_name || raw.fullName || [normalizedFirst, normalizedLast].filter(Boolean).join(' ')
+
+        const profileData = {
+          ...raw,
+          firstName: normalizedFirst,
+          lastName: normalizedLast,
+          full_name: normalizedFull,
+          email: raw.email || coreEmail
+        }
 
         console.log('Profile data:', profileData) // Debug log
 
@@ -165,7 +193,9 @@ const DashboardLayout = () => {
                       </Avatar>
                       <div className="flex flex-col items-start text-sm">
                         <div>
-                          <span className="text-[#1F2937] text-sm  font-semibold">{user?.firstName || 'no name'}</span> <span className="text-[#1F2937] text-sm  font-semibold">{user?.lastName || 'no name'}</span>
+                          <span className="text-[#1F2937] text-sm font-semibold">
+                            {profile?.firstName || user?.firstName || 'no name'} {profile?.lastName || user?.lastName || 'no name'}
+                          </span>
                         </div>
                         <span className="text-[#6B7280] text-[12px] font-regular">
                           {user?.email ?? 'demo@fieldtrek.com'}

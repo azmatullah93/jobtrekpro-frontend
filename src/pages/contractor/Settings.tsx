@@ -24,7 +24,6 @@ const ContractorSettings: React.FC = () => {
     licenseNumber: '',
     licenseState: '',
     insuranceProvider: '',
-    emergencyContactName: '',
     emergencyContactPhone: '',
     specializations: '' as string, // single value to match onboarding
     skillLevel: '' as 'beginner' | 'intermediate' | 'advanced' | 'expert' | '',
@@ -37,6 +36,7 @@ const ContractorSettings: React.FC = () => {
     ownsTools: false,
   });
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [errors, setErrors] = useState({
@@ -48,6 +48,7 @@ const ContractorSettings: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
+      setLoading(true);
       try {
         const res = await api.get('/contractors/me');
         const c = res.data?.data;
@@ -62,7 +63,6 @@ const ContractorSettings: React.FC = () => {
           licenseNumber: c?.licenseNumber || '',
           licenseState: c?.licenseState || '',
           insuranceProvider: c?.insuranceProvider || '',
-          emergencyContactName: c?.emergencyContactName || '',
           emergencyContactPhone: c?.emergencyContactPhone || '',
           specializations: (c?.specializations || [])[0] || '',
           skillLevel: c?.skillLevel || '',
@@ -88,6 +88,8 @@ const ContractorSettings: React.FC = () => {
       } catch (error: any) {
         const message = error?.response?.data?.message || 'Failed to load contractor settings';
         toast({ title: 'Error', description: message, variant: 'destructive' });
+      } finally {
+        setLoading(false);
       }
     };
     load();
@@ -220,7 +222,6 @@ const ContractorSettings: React.FC = () => {
         licenseNumber: form.licenseNumber || undefined,
         licenseState: form.licenseState || undefined,
         insuranceProvider: form.insuranceProvider || undefined,
-        emergencyContactName: form.emergencyContactName || undefined,
         emergencyContactPhone: form.emergencyContactPhone || undefined,
         specializations: form.specializations ? [form.specializations] : undefined,
         skillLevel: form.skillLevel || undefined,
@@ -242,6 +243,24 @@ const ContractorSettings: React.FC = () => {
       setSaving(false);
     }
   };
+
+  if (loading) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Settings</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center justify-center py-12">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+              <p className="text-sm text-muted-foreground">Loading settings...</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -311,15 +330,44 @@ const ContractorSettings: React.FC = () => {
             </div>
             <div>
               <Label>Phone</Label>
-              <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input 
+                type="tel"
+                value={form.phone} 
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Allow only numbers, +, (, ), and spaces
+                  const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                  setForm({ ...form, phone: filteredValue });
+                }}
+                placeholder="+1 (555) 123-4567"
+              />
             </div>
             <div>
               <Label>Date of Birth</Label>
               <Input
                 type="date"
                 value={form.dateOfBirth}
-                onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
-                max={new Date().toISOString().split('T')[0]}
+                onChange={(e) => {
+                  const selectedDate = e.target.value;
+                  if (selectedDate) {
+                    const today = new Date();
+                    const birthDate = new Date(selectedDate);
+                    const age = today.getFullYear() - birthDate.getFullYear();
+                    const monthDiff = today.getMonth() - birthDate.getMonth();
+                    
+                    // Check if birthday hasn't occurred this year
+                    const actualAge = monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate()) 
+                      ? age - 1 
+                      : age;
+                    
+                    if (actualAge < 18) {
+                      // Don't update the date if under 18
+                      return;
+                    }
+                  }
+                  setForm({ ...form, dateOfBirth: e.target.value });
+                }}
+                max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
               />
             </div>
             <div className="md:col-span-2">
@@ -342,12 +390,18 @@ const ContractorSettings: React.FC = () => {
               <Input value={form.insuranceProvider} onChange={(e) => setForm({ ...form, insuranceProvider: e.target.value })} />
             </div>
             <div>
-              <Label>Emergency Contact Name</Label>
-              <Input value={form.emergencyContactName} onChange={(e) => setForm({ ...form, emergencyContactName: e.target.value })} />
-            </div>
-            <div>
               <Label>Emergency Contact Phone</Label>
-              <Input value={form.emergencyContactPhone} onChange={(e) => setForm({ ...form, emergencyContactPhone: e.target.value })} />
+              <Input 
+                type="tel"
+                value={form.emergencyContactPhone} 
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // Allow only numbers, +, (, ), and spaces
+                  const filteredValue = value.replace(/[^0-9+() ]/g, '');
+                  setForm({ ...form, emergencyContactPhone: filteredValue });
+                }}
+                placeholder="+1 (555) 123-4567"
+              />
             </div>
             <div>
               <Label>Specialization</Label>
@@ -383,11 +437,30 @@ const ContractorSettings: React.FC = () => {
             </div>
             <div>
               <Label>Years Experience</Label>
-              <Input type="number" value={form.yearsExperience} onChange={(e) => setForm({ ...form, yearsExperience: e.target.value })} />
+              <Input 
+                type="number" 
+                min="1" 
+                max="100" 
+                value={form.yearsExperience} 
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 1;
+                  const clampedValue = Math.min(Math.max(value, 1), 100);
+                  setForm({ ...form, yearsExperience: clampedValue });
+                }} 
+              />
             </div>
             <div>
               <Label>Hourly Rate</Label>
-              <Input type="number" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} />
+              <Input 
+                type="number" 
+                min="0" 
+                value={form.hourlyRate} 
+                onChange={(e) => {
+                  const value = parseInt(e.target.value) || 0;
+                  const clampedValue = Math.max(value, 0);
+                  setForm({ ...form, hourlyRate: clampedValue });
+                }} 
+              />
             </div>
             <div className="md:col-span-2">
               <Label>Service Areas (comma separated)</Label>

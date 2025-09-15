@@ -19,6 +19,11 @@ const VerifyEmail = () => {
   const [showProfileCompletion, setShowProfileCompletion] = useState(false);
   const [profileData, setProfileData] = useState<any>(null);
   const [verificationProfileStatus, setVerificationProfileStatus] = useState<any>(null);
+  const [resending, setResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [canResend, setCanResend] = useState(true);
 
   const token = searchParams.get('token');
 
@@ -27,6 +32,49 @@ const VerifyEmail = () => {
       verifyEmail(token);
     }
   }, [token]);
+
+  useEffect(() => {
+    // Get pending email from localStorage
+    const storedEmail = localStorage.getItem('pendingVerificationEmail');
+    if (storedEmail) {
+      setPendingEmail(storedEmail);
+    }
+
+    // Check for initial signup cooldown
+    const signupTimestamp = localStorage.getItem('signupTimestamp');
+    if (signupTimestamp) {
+      const timeSinceSignup = Date.now() - parseInt(signupTimestamp);
+      const remainingCooldown = Math.max(0, 60000 - timeSinceSignup); // 60 seconds = 1 minute
+      
+      if (remainingCooldown > 0) {
+        setCanResend(false);
+        setResendCooldown(Math.ceil(remainingCooldown / 1000));
+      }
+    }
+  }, []);
+
+  // Cooldown timer effect
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (resendCooldown > 0) {
+      interval = setInterval(() => {
+        setResendCooldown((prev) => {
+          if (prev <= 1) {
+            setCanResend(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [resendCooldown]);
 
   const verifyEmail = async (verificationToken: string) => {
     console.log('🔄 Starting email verification with token:', verificationToken);
@@ -42,6 +90,10 @@ const VerifyEmail = () => {
       if (response.data.success) {
         console.log("Verification successful");
         setVerificationStatus('success');
+
+        // Clean up pending email and signup timestamp from localStorage
+        localStorage.removeItem('pendingVerificationEmail');
+        localStorage.removeItem('signupTimestamp');
 
         // Update user data from verification response
         if (response.data.data && response.data.data.user) {
@@ -120,11 +172,46 @@ const VerifyEmail = () => {
     // Refresh user data after profile completion
     await fetchUserProfile();
     setShowProfileCompletion(false);
+  };
 
-    // Navigate to dashboard
-    setTimeout(() => {
-      navigate('/dashboard', { replace: true });
-    }, 100);
+  const resendVerificationEmail = async () => {
+    const emailToUse = user?.email || pendingEmail;
+    
+    if (!emailToUse) {
+      toast({
+        title: 'Error',
+        description: 'No email address found',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setResending(true);
+    try {
+      const response = await axios.post('/auth/resend-verification', {
+        email: emailToUse
+      });
+
+      if (response.data.success) {
+        setResendSuccess(true);
+        setCanResend(false);
+        setResendCooldown(60); // 60 seconds = 1 minute
+        toast({
+          title: 'Verification email sent',
+          description: 'Please check your email for the verification link.'
+        });
+      }
+    } catch (error: any) {
+      console.error('Resend verification error:', error);
+      const errorMessage = error.response?.data?.message || 'Failed to resend verification email';
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive'
+      });
+    } finally {
+      setResending(false);
+    }
   };
 
 
@@ -214,9 +301,70 @@ const VerifyEmail = () => {
     );
   }
 
-  // If user is not logged in and no token, redirect to auth page
+  // If user is not logged in and no token, show verification waiting page with email input
   if (!user && !token) {
-    return <Navigate to="/auth" replace />;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center justify-center gap-2">
+              Verify Your Email
+            </CardTitle>
+            <CardDescription className='text-center'>
+              Please verify your email address to access the dashboard
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="text-center space-y-4">
+              <p className="text-muted-foreground">
+                We've sent a verification link to:
+                <br />
+                <span className="font-medium text-foreground">{pendingEmail || 'your email address'}</span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Click the link in the email to verify your account. If you don't see the email, check your spam folder.
+              </p>
+              
+              {resendSuccess && (
+                <div className="p-3 bg-green-50 border border-green-200 rounded-md">
+                  <p className="text-sm text-green-800">
+                    ✅ Verification email sent successfully! Please check your email.
+                  </p>
+                </div>
+              )}
+              
+              <div className="space-y-3">
+                <Button
+                  onClick={resendVerificationEmail}
+                  disabled={resending || !canResend}
+                  variant="outline"
+                  className="w-full"
+                >
+                  {resending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Sending...
+                    </>
+                  ) : !canResend ? (
+                    `Resend in ${resendCooldown}s`
+                  ) : (
+                    'Resend Verification Email'
+                  )}
+                </Button>
+                
+                <Button
+                  onClick={() => navigate('/auth')} 
+                  variant="default"
+                  className="w-full"
+                >
+                  Back to Login
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   // If user is already verified and no token, redirect to dashboard
@@ -258,7 +406,34 @@ const VerifyEmail = () => {
             <p className="text-sm text-muted-foreground">
               Click the link in the email to verify your account. If you don't see the email, check your spam folder.
             </p>
+            
+            {resendSuccess && (
+              <div className="p-3 bg-green-50 border border-green-200 rounded-md">
+                <p className="text-sm text-green-800">
+                  ✅ Verification email sent successfully! Please check your email.
+                </p>
+              </div>
+            )}
+            
             <div className="space-y-3">
+              <Button
+                onClick={resendVerificationEmail}
+                disabled={resending || !canResend}
+                variant="outline"
+                className="w-full"
+              >
+                {resending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Sending...
+                  </>
+                ) : !canResend ? (
+                  `Resend in ${resendCooldown}s`
+                ) : (
+                  'Resend Verification Email'
+                )}
+              </Button>
+              
               <Button
                 onClick={() => navigate('/auth')} 
                 variant="default"
