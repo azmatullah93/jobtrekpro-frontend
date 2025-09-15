@@ -10,19 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
 import { cn } from '@/lib/utils'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  DollarSign,
-  FileText,
-  Mail,
-  MapPin,
-  Phone as PhoneIcon,
-  Users
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 interface ContractorProfile {
@@ -1409,10 +1397,10 @@ const Contractors = () => {
                           {selectedContractor.firstName} {selectedContractor.lastName}
                         </div>
                       </div>
-                      <Button
+                      {/* <Button
                         variant="ghost"
                         size="sm"
-                        className="text-[#0051FE] font-bold text-[16px]"
+                        className="text-[#0051FE] font-bold text-[16px] hover:bg-[#F5F8FF] hover:text-[#0051FE] "
                         onClick={() => {
                           // Open the existing modal in edit mode with prefilled data
                           setIsDetailsOpen(true)
@@ -1445,7 +1433,7 @@ const Contractors = () => {
                       >
                         Edit Profile
                         <img src="/assets/images/Edit-Profile.svg" className="w-[18px] h-[18px] -ml-1" />
-                      </Button>
+                      </Button> */}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] mt-5">
@@ -1458,7 +1446,9 @@ const Contractors = () => {
                           />
                           <div className="flex flex-col">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Email</div>
-                            <p className="text-[18px] text-[#000000] font-semibold">{selectedContractor.email}</p>
+                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
+                              {selectedContractor.email}
+                            </p>
                           </div>
                         </div>
                       </div>
@@ -1468,7 +1458,7 @@ const Contractors = () => {
                           <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
                           <div className="flex flex-col">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Phone Number</div>
-                            <p className="text-[18px] text-[#000000] font-semibold">
+                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
                               {' '}
                               {selectedContractor.phone || 'Not provided'}
                             </p>
@@ -1481,7 +1471,7 @@ const Contractors = () => {
                           <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
                           <div className="flex flex-col">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Address</div>
-                            <p className="text-[18px] text-[#000000] font-semibold">
+                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
                               {selectedContractor.homeBaseAddress || 'Not provided'}
                             </p>
                           </div>
@@ -1509,7 +1499,7 @@ const Contractors = () => {
                           <img src="/assets/images/status.png" className="w-[36px] h-[36px]" />
                           <div className="flex flex-col">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Status</div>
-                            <p className="text-[18px] text-[#000000] font-semibold">
+                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
                               {selectedContractor.status || 'Not provided'}
                             </p>
                           </div>
@@ -1521,7 +1511,7 @@ const Contractors = () => {
                           <img src="/assets/images/tag.png" className="w-[36px] h-[36px]" />
                           <div className="flex flex-col">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Tag</div>
-                            <p className="text-[18px] text-[#000000] font-semibold">
+                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
                               {selectedContractor.homeBaseAddress || 'Not provided'}
                             </p>
                           </div>
@@ -1623,10 +1613,28 @@ const Contractors = () => {
                                 ))}
                               </tbody>
                             </table>
+                            <div className="flex justify-end gap-2 mt-8 mb-1">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="bg-[#DFE9FF] text-[14px] font-bold text-[#000000] w-[93px] h-[36px] rounded-[8px] border-[1px] border-[#0051FE]"
+                              >
+                                <ArrowLeft className="h-[20px] w-[20px] mr-1" /> Back
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="bg-[#DFE9FF] text-[14px] font-bold text-[#000000] w-[93px] h-[36px] rounded-[8px] border-[1px] border-[#0051FE]"
+                              >
+                                Next <ArrowRight className="h-[20px] w-[20px] ml-1" />
+                              </Button>
+                            </div>
                           </div>
                         </TabsContent>
                         <TabsContent value="documents">
-                          <div className="text-sm text-muted-foreground">No documents uploaded yet.</div>
+                          <div className="text-md text-black justify-center items-center flex">
+                            No documents uploaded yet.
+                          </div>
                         </TabsContent>
                       </Tabs>
                     </div>
@@ -1670,229 +1678,17 @@ const Contractors = () => {
       <Dialog
         open={isDetailsOpen}
         onOpenChange={(open) => {
-          if (open) return setIsDetailsOpen(true)
-          // If closing while in edit mode, just exit edit and keep details open
-          if (isEditOnboarding) {
-            setIsEditOnboarding(false)
+          if (open) {
             setIsDetailsOpen(true)
-          } else {
-            setIsDetailsOpen(false)
-            setSelectedContractor(null)
+            return
           }
+          // Always close the dialog and reset edit state to avoid empty modal
+          setIsEditOnboarding(false)
+          setIsDetailsOpen(false)
+          setSelectedContractor(null)
         }}
       >
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
-          {selectedContractor && !isEditOnboarding && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between bg-muted/40 p-4 rounded-xl mt-14">
-                {selectedContractor.avatarUrl &&
-                selectedContractor.avatarUrl !== 'null' &&
-                selectedContractor.avatarUrl !== '' ? (
-                  <img
-                    src={selectedContractor.avatarUrl}
-                    alt="avatar"
-                    className="h-10 w-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="h-10 w-10 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                    {selectedContractor.firstName.charAt(0)}
-                    {selectedContractor.lastName.charAt(0)}
-                  </div>
-                )}
-                <div className="flex-1 ml-3">
-                  <div className="font-semibold text-lg">
-                    {selectedContractor.firstName} {selectedContractor.lastName}
-                  </div>
-                  <div className="text-xs text-muted-foreground">Contractor Profile</div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="mt-8"
-                  onClick={() => {
-                    setIsEditOnboarding(true)
-                    setOnboardingStep(1)
-                    setNewContractor({
-                      firstName: selectedContractor.firstName,
-                      lastName: selectedContractor.lastName,
-                      email: selectedContractor.email,
-                      phone: selectedContractor.phone || '',
-                      dateOfBirth: selectedContractor.dateOfBirth || '',
-                      specializations: selectedContractor.specializations || [],
-                      skillLevel: selectedContractor.skillLevel || '',
-                      yearsExperience: selectedContractor.yearsExperience || 0,
-                      hourlyRate: selectedContractor.hourlyRate || 0,
-                      homeBaseAddress: selectedContractor.homeBaseAddress || '',
-                      serviceRadius: selectedContractor.serviceRadius || 25,
-                      serviceAreas: selectedContractor.serviceAreas || [],
-                      hasVehicle: !!selectedContractor.hasVehicle,
-                      vehicleType: selectedContractor.vehicleType || '',
-                      ownsTools: !!selectedContractor.ownsTools,
-                      licenseNumber: selectedContractor.licenseNumber || '',
-                      licenseState: selectedContractor.licenseState || '',
-                      insuranceProvider: selectedContractor.insuranceProvider || '',
-                      emergencyContactName: selectedContractor.emergencyContactName || '',
-                      emergencyContactPhone: selectedContractor.emergencyContactPhone || ''
-                    })
-                  }}
-                >
-                  Edit Profile
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Email</div>
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" /> {selectedContractor.email}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Phone Number</div>
-                  <div className="flex items-center gap-2">
-                    <PhoneIcon className="h-4 w-4" /> {selectedContractor.phone || 'Not provided'}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Address</div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4" /> {selectedContractor.homeBaseAddress || 'Not provided'}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Added By</div>
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4" /> {selectedContractor.creatorName}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Creator Email</div>
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4" /> {selectedContractor.creatorEmail || 'Not available'}
-                  </div>
-                </div>
-                <div className="p-4 rounded-xl border">
-                  <div className="text-xs text-muted-foreground mb-1">Date Added</div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4" /> {selectedContractor.createdAt}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <Card className="border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Total Jobs</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex items-center gap-3">
-                    <Users className="h-5 w-5" />
-                    <div className="text-2xl font-bold">60</div>
-                  </CardContent>
-                </Card>
-                <Card className="border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Jobs Completed</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex items-center gap-3">
-                    <FileText className="h-5 w-5" />
-                    <div className="text-2xl font-bold">52</div>
-                  </CardContent>
-                </Card>
-                <Card className="border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">On-Time Rate</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex items-center gap-3">
-                    <Clock className="h-5 w-5" />
-                    <div className="text-2xl font-bold">97%</div>
-                  </CardContent>
-                </Card>
-                <Card className="border">
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Pay Rate</CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex items-center gap-3">
-                    <DollarSign className="h-5 w-5" />
-                    <div className="text-2xl font-bold">${selectedContractor.hourlyRate}/hr</div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="rounded-xl border p-4">
-                <Tabs defaultValue="history">
-                  <TabsList className="grid h-[64px] rounded-[99px] w-full grid-cols-2 p-[4px] bg-[#DFE9FF] border border-border/50">
-                    <TabsTrigger
-                      value="history"
-                      className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
-                    >
-                      <FileText className="h-6 w-6 text-[#000000] group-data-[state=active]:text-[#FA7E16] transition-colors" />
-                      Job History
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="documents"
-                      className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
-                    >
-                      <FileText className="h-6 w-6 text-[#000000] group-data-[state=active]:text-[#FA7E16] transition-colors" />
-                      Documents & Media
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="history">
-                    <div className="w-full overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead className="text-muted-foreground">
-                          <tr className="text-left">
-                            <th className="py-2 px-3">Date</th>
-                            <th className="py-2 px-3">Client Name</th>
-                            <th className="py-2 px-3">Service</th>
-                            <th className="py-2 px-3">Job Status</th>
-                            <th className="py-2 px-3">Amount</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <tr key={i} className="border-t">
-                              <td className="py-2 px-3">Aug 11, 2025</td>
-                              <td className="py-2 px-3">Client {i}</td>
-                              <td className="py-2 px-3 text-blue-600">Carpet Cleaning</td>
-                              <td className="py-2 px-3">
-                                <Badge
-                                  variant={i % 3 === 0 ? 'secondary' : 'default'}
-                                  className={cn(
-                                    'status-badge',
-                                    i % 3 === 0
-                                      ? 'bg-blue-100 text-blue-800 hover:bg-blue-100'
-                                      : 'bg-green-100 text-green-800 hover:bg-green-100',
-                                    'font-medium'
-                                  )}
-                                >
-                                  {i % 3 === 0 ? 'Pending' : 'Completed'}
-                                </Badge>
-                              </td>
-                              <td className="py-2 px-3">${i * 60}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    <div className="flex justify-end gap-2 mt-3">
-                      <Button variant="outline" size="sm">
-                        <ArrowLeft className="h-4 w-4 mr-1" /> Back
-                      </Button>
-                      <Button variant="outline" size="sm">
-                        Next <ArrowRight className="h-4 w-4 ml-1" />
-                      </Button>
-                    </div>
-                  </TabsContent>
-                  <TabsContent value="documents">
-                    <div className="text-sm text-muted-foreground">No documents uploaded yet.</div>
-                  </TabsContent>
-                </Tabs>
-              </div>
-            </div>
-          )}
+        <DialogContent className="w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ">
           {selectedContractor && isEditOnboarding && (
             <div className="space-y-6">
               <div className="flex items-center gap-4 mb-6">
@@ -1911,7 +1707,7 @@ const Contractors = () => {
                   </div>
                 )}
                 <div>
-                  <div className="text-lg font-semibold">Edit Contractor</div>
+                  <div className="text-[30px] text-[#000000] font-bold">Edit Profile</div>
                   <div className="text-sm text-muted-foreground">Update contractor information</div>
                 </div>
               </div>
@@ -2292,7 +2088,7 @@ const Contractors = () => {
 
       {/* Pending Details Modal */}
       <Dialog open={isPendingDetailsOpen} onOpenChange={setIsPendingDetailsOpen}>
-        <DialogContent className="max-w-5xl">
+        <DialogContent className="w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ">
           {selectedContractor && (
             <>
               <DialogHeader>
