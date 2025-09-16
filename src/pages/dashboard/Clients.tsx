@@ -564,7 +564,7 @@ const Clients = () => {
 
       {/* Client Profile Modal */}
       <Dialog open={!!selectedClientId} onOpenChange={() => setSelectedClientId(null)}>
-        <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-0 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+        <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-y-auto p-0 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
           <div className="p-20">
             {selectedClientId && (
               <ClientProfile clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />

@@ -308,17 +308,13 @@ export default function ContractorAvailability() {
     setSearchQuery('')
   }
 
-  const handlePageChange = (page: number) => {
-    setCurrentPage(page)
-  }
-
-  const handlePrevPage = () => {
+  const goPrev = () => {
     if (currentPage > 1) {
       setCurrentPage(currentPage - 1)
     }
   }
 
-  const handleNextPage = () => {
+  const goNext = () => {
     if (currentPage < totalPages) {
       setCurrentPage(currentPage + 1)
     }
@@ -573,42 +569,48 @@ export default function ContractorAvailability() {
         {filteredContractorsData.length > 5 && (
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
             <div className="flex items-center text-sm text-[#6B7280]">
-              <span>
+              {/* <span>
                 Showing {startIndex + 1} to {Math.min(endIndex, filteredContractorsData.length)} of{' '}
                 {filteredContractorsData.length} results
-              </span>
+              </span> */}
             </div>
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center gap-1">
+              {/* First page button shows number instead of icon */}
               <button
-                onClick={handlePrevPage}
+                className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                onClick={() => setCurrentPage(1)}
                 disabled={currentPage === 1}
-                className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-[#6B7280] bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <ChevronLeft className="w-4 h-4" />
-                <span>Back</span>
+                1
               </button>
-              <div className="flex items-center space-x-1">
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page)}
-                    className={`px-3 py-2 text-sm font-medium rounded-md ${
-                      currentPage === page
-                        ? 'bg-blue-600 text-white'
-                        : 'text-[#6B7280] bg-white border border-gray-300 hover:bg-gray-50'
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
-              </div>
               <button
-                onClick={handleNextPage}
-                disabled={currentPage === totalPages}
-                className="flex items-center space-x-1 px-3 py-2 text-sm font-medium text-[#6B7280] bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                onClick={goPrev}
+                disabled={currentPage === 1}
               >
-                <span>Next</span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              {/* Current page number only */}
+              <button
+                className="h-[28px] min-w-[32px] px-2 rounded-lg bg-blue-600 text-white text-sm font-medium"
+                disabled
+              >
+                {currentPage}
+              </button>
+              <button
+                className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                onClick={goNext}
+                disabled={currentPage >= totalPages}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              {/* Last page button shows number instead of icon */}
+              <button
+                className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                onClick={() => setCurrentPage(totalPages)}
+                disabled={currentPage >= totalPages}
+              >
+                {totalPages}
               </button>
             </div>
           </div>

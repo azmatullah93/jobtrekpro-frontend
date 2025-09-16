@@ -46,14 +46,14 @@ export default function ContractorAvailabilityWeek() {
         setLoading(true)
         const res = await api.get(`/availability/admin/${availabilityId}`)
         if (!res.data?.success) throw new Error('Not found')
-        
+
         // Debug: Check what data we're receiving
         console.log('Contractor info:', {
           name: `${res.data.data?.contractor?.user?.profile?.firstName} ${res.data.data?.contractor?.user?.profile?.lastName}`,
           email: res.data.data?.contractor?.user?.email,
           avatarUrl: res.data.data?.contractor?.user?.profile?.avatarUrl
         })
-        
+
         setData(res.data.data as AvailabilityData)
       } catch (e) {
         toast({ title: 'Not found', description: 'Availability not found', variant: 'destructive' })
@@ -65,15 +65,18 @@ export default function ContractorAvailabilityWeek() {
     load()
   }, [availabilityId, navigate, toast])
 
-  const dayDisplay: Record<string, string> = useMemo(() => ({
-    monday: 'Monday',
-    tuesday: 'Tuesday',
-    wednesday: 'Wednesday',
-    thursday: 'Thursday',
-    friday: 'Friday',
-    saturday: 'Saturday',
-    sunday: 'Sunday'
-  }), [])
+  const dayDisplay: Record<string, string> = useMemo(
+    () => ({
+      monday: 'Monday',
+      tuesday: 'Tuesday',
+      wednesday: 'Wednesday',
+      thursday: 'Thursday',
+      friday: 'Friday',
+      saturday: 'Saturday',
+      sunday: 'Sunday'
+    }),
+    []
+  )
 
   const stats = useMemo(() => {
     if (!data) return { workingDays: 0 }
@@ -100,22 +103,21 @@ export default function ContractorAvailabilityWeek() {
 
   const start = new Date(data.weekStart)
   const end = new Date(data.weekEnd)
-  const formatRange = `${start.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}`
+  const formatRange = `${start.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} - ${end.getDate()}, ${end.getFullYear()}`
 
   return (
     <div className="mx-auto p-3 min-h-screen">
       {/* Contractor Info */}
-    
 
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900">Contractor Availability</h1>
-        <p className="text-gray-500">View weekly availability</p>
+        <h1 className="text-[30px] font-bold text-[#000000]">Contractor Availability</h1>
+        <p className="text-[#6B7280] font-regular text-[14px]">View weekly availability</p>
       </div>
       <div className="mb-6 p-4 bg-white rounded-lg shadow-sm">
-        <span>Contractor</span>
+        <span className="text-[14px] font-semibold text-[#000000]">Contractor</span>
 
         <div className="flex items-center gap-3 mt-5">
-          <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
+          <div className="w-[36px] h-[36px] bg-gray-200 rounded-sm flex items-center justify-center overflow-hidden">
             {data.contractor?.user?.profile?.avatarUrl ? (
               <img
                 src={data.contractor.user.profile.avatarUrl}
@@ -129,60 +131,91 @@ export default function ContractorAvailabilityWeek() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
-                {data.contractor?.user?.profile?.firstName?.[0]}{data.contractor?.user?.profile?.lastName?.[0]}
+              <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-sm flex items-center justify-center">
+                {data.contractor?.user?.profile?.firstName?.[0]}
+                {data.contractor?.user?.profile?.lastName?.[0]}
               </span>
             )}
           </div>
-          
+
           <div>
-            <h3 className="font-bold text-lg text-gray-900">
+            <h3 className="font-bold text-[32px] text-[#000000]">
               {data.contractor?.user?.profile?.firstName} {data.contractor?.user?.profile?.lastName}
             </h3>
-            <p className="text-sm text-gray-600 mt-1">
-              {data.contractor?.user?.email || 'No email available'}
-            </p>
           </div>
         </div>
       </div>
       <div className="bg-white rounded-lg shadow-sm">
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <div className="flex text-lg items-center space-x-2">
-             <img src="/assets/images/More.svg" alt="JobTrek Logo" className='mr-2' />
-            <h2 className=" font-medium text-gray-900">Week of</h2>
-             <div className="flex items-center gap-4">
-            <div className="text-gray-600">{formatRange}</div>
+          <div>
+            <div className="flex text-lg items-center space-x-2">
+              <div className="border-[1px] border-[#D1D5DB] rounded-[4px] p-0.5">
+                <img src="/assets/images/business-info.svg" alt="JobTrek Logo" className=" h-[18px] w-[18px]" />
+              </div>
+              <h2 className=" font-semibold text-[24px] text-[#000000]">Week of</h2>
+            </div>
+            <div className="flex items-center gap-4 mt-[9px] ml-8">
+              <div className="text-[#6B7280] text-[14px] font-regular">{formatRange}</div>
+            </div>
           </div>
-          </div>
-         
         </div>
 
         <div className="p-6">
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead>
-                <tr className="text-left text-xs text-gray-500 uppercase tracking-wide">
-                  <th className="py-3">Day Selector</th>
-                  <th className="py-3">Day</th>
-                  <th className="py-3">Availability Time From</th>
-                  <th className="py-3">Availability Time To</th>
+                <tr className="text-left text-[10px] font-bold text-[#6B7280] bg-[#F6F7F9] uppercase tracking-wide rounded-[8px] h-[48px]">
+                  <th className="py-3 first:rounded-l-[8px] p-5">Day Selector</th>
+                  <th className="py-3 p-5">Day</th>
+                  <th className="py-3 p-5">Availability Time (From)</th>
+                  <th className="py-3 p-5 last:rounded-r-[8px]">Availability Time (To)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#DCDDDF]">
                 {Object.keys(dayDisplay).map((key) => {
                   const k = key as keyof typeof dayDisplay
                   const row = data.availability[k]
                   return (
                     <tr key={k}>
                       <td className="py-3">
-                        <input type="checkbox" checked={!!row?.selected} readOnly disabled />
+                        <div
+                          className={`w-[21px] h-[21px] border-2 rounded-[4px] flex items-center justify-center ${
+                            row?.selected ? 'bg-[#0051FE] border-[#0051FE]' : 'bg-[#E0EAFE] border-gray-300'
+                          }`}
+                        >
+                          {row?.selected && (
+                            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path
+                                fillRule="evenodd"
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          )}
+                        </div>
                       </td>
-                      <td className="py-3">{dayDisplay[k]}</td>
+                      <td className="py-3 text-[12px] font-medium text-[#000000]">{dayDisplay[k]}</td>
                       <td className="py-3">
-                        <input type="text" className="border border-gray-300 rounded px-3 py-2 bg-gray-50 text-gray-600" value={row?.from || ''} readOnly disabled />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] text-center text-[#6B7280] font-bold text-[12px] "
+                            value={row?.from ? `${row.from} AM` : ''}
+                            readOnly
+                            disabled
+                          />
+                        </div>
                       </td>
                       <td className="py-3">
-                        <input type="text" className="border border-gray-300 rounded px-3 py-2 bg-gray-50 text-gray-600" value={row?.to || ''} readOnly disabled />
+                        <div className="relative">
+                          <input
+                            type="text"
+                            className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] text-center text-[#6B7280] font-bold text-[12px] "
+                            value={row?.to ? `${row.to} PM ` : ''}
+                            readOnly
+                            disabled
+                          />
+                        </div>
                       </td>
                     </tr>
                   )
@@ -190,12 +223,8 @@ export default function ContractorAvailabilityWeek() {
               </tbody>
             </table>
           </div>
-
-         
         </div>
       </div>
     </div>
   )
 }
-
-
