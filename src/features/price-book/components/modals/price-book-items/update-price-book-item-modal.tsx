@@ -2,15 +2,12 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { TagInput } from '@/components/ui/tag-input'
 import { Textarea } from '@/components/ui/textarea'
 import { OPEN_UPDATE_PRICE_BOOK_ITEM_MODAL, UpdatePriceBookItemModelPayload } from '@/features/price-book/events'
 import { usePriceBook, usePriceBookItem, useUpdatePriceBookItem } from '@/features/price-book/hooks'
 import { PriceBookItem, PriceBookItemSchema, PriceBookModel } from '@/features/price-book/schemas'
 import { UploadModel, useCreateUpload } from '@/features/upload'
 import { useEvent } from '@/hooks'
-import { useRecentTags } from '@/hooks/use-recent-tags'
-
 import { zodResolver } from '@/lib/utils'
 import { useDisclosure } from '@mantine/hooks'
 import { Loader2, X } from 'lucide-react'
@@ -29,11 +26,9 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
   const { data: priceBookItem, isLoading, isFetched } = usePriceBookItem(priceBookId, priceBookItemId)
   const { mutate: uploadFile, isPending: isUploading } = useCreateUpload()
   const { data: priceBook } = usePriceBook(priceBookId)
-  const { recentTags, addRecentTags } = useRecentTags()
 
   const input = useRef<HTMLInputElement | null>(null)
   const [upload, setUpload] = useState<UploadModel | null>(null)
-  const [keywordsArray, setKeywordsArray] = useState<string[]>([])
 
   const form = useForm<PriceBookItem>({
     resolver: zodResolver(PriceBookItemSchema),
@@ -65,9 +60,6 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
       form.setValue('markup', priceBookItem.data.markup)
       form.setValue('keywords', priceBookItem.data.keywords.join(', '))
       form.setValue('description', priceBookItem.data.description)
-
-      // Set the keywords array for the TagInput
-      setKeywordsArray(priceBookItem.data.keywords)
 
       if (priceBookItem.data.image) {
         setUpload(priceBookItem.data.image)
@@ -210,33 +202,11 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="keywords"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Keywords</FormLabel>
+                    <FormLabel>Keyword</FormLabel>
                     <FormControl>
-                      <TagInput
-                        value={keywordsArray}
-                        onChange={setKeywordsArray}
-                        placeholder="Add keywords..."
-                        maxTags={10}
-                        suggestions={[
-                          'plumbing', 'electrical', 'hvac', 'carpentry', 'painting',
-                          'flooring', 'roofing', 'landscaping', 'cleaning', 'repair',
-                          'installation', 'maintenance', 'renovation', 'emergency'
-                        ]}
-                        recentTags={recentTags}
-                        onEditTag={(oldTag, newTag) => {
-                          // Update recent tags when editing
-                          const updatedRecentTags = recentTags.map(tag => 
-                            tag === oldTag ? newTag : tag
-                          )
-                          addRecentTags(updatedRecentTags)
-                        }}
-                        onDeleteTag={(tag) => {
-                          // Remove from recent tags when deleting
-                          const updatedRecentTags = recentTags.filter(t => t !== tag)
-                          addRecentTags(updatedRecentTags)
-                        }}
-                      />
+                      <Input placeholder="Keyword" {...field} type="text" />
                     </FormControl>
+                    {/* <FormDescription>Separate keywords with commas</FormDescription> */}
                     <FormMessage />
                   </FormItem>
                 )}

@@ -9,7 +9,7 @@ import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
 import api from '@/lib/axios'
 import AddClientModal from '@/components/clients/AddClientModal'
 import { Badge } from '@/components/ui/badge'
-import { X, Plus, Edit3, Edit2, Trash2 } from 'lucide-react'
+import { X, Plus, Edit3 } from 'lucide-react'
 
 const steps = [
   'Select Client',
@@ -38,10 +38,19 @@ export default function CreateJobModal() {
   const [newTagColor, setNewTagColor] = useState('#0051FE')
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [showTagSuggestions, setShowTagSuggestions] = useState(false)
-  const [editingTag, setEditingTag] = useState<{name: string, color: string} | null>(null)
-  const [editTagName, setEditTagName] = useState('')
-  const [editTagColor, setEditTagColor] = useState('#0051FE')
   const [tagToDelete, setTagToDelete] = useState<{name: string, color: string} | null>(null)
+
+  // Price book state
+  const [categories, setCategories] = useState<any[]>([])
+  const [subcategories, setSubcategories] = useState<any[]>([])
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [selectedSubcategory, setSelectedSubcategory] = useState('')
+  const [isLoadingCategories, setIsLoadingCategories] = useState(false)
+  const [isLoadingSubcategories, setIsLoadingSubcategories] = useState(false)
+  
+  // Job details state
+  const [jobTitle, setJobTitle] = useState('')
+  const [jobPrice, setJobPrice] = useState<number | null>(null)
   
   // Advanced color picker state
   const [hue, setHue] = useState(220)
@@ -84,6 +93,35 @@ export default function CreateJobModal() {
     }
   }
 
+  const loadCategories = async () => {
+    setIsLoadingCategories(true)
+    try {
+      const res = await api.get('/price-book')
+      setCategories(res.data?.data || [])
+    } catch (e) {
+      console.error('Failed to load categories', e)
+    } finally {
+      setIsLoadingCategories(false)
+    }
+  }
+
+  const loadSubcategories = async (categoryId: string) => {
+    if (!categoryId) return
+    
+    setIsLoadingSubcategories(true)
+    try {
+      const res = await api.get(`/price-book/${categoryId}/items`)
+      const items = res?.data?.data
+      setSubcategories(Array.isArray(items) ? items : [])
+    } catch (e) {
+      console.error('Failed to load subcategories', e)
+      setSubcategories([])
+    } finally {
+      setIsLoadingSubcategories(false)
+    }
+  }
+
+
   useEffect(() => {
     return on(OPEN_CREATE_JOB_MODAL, () => {
       setStep(0)
@@ -92,12 +130,44 @@ export default function CreateJobModal() {
     })
   }, [on])
 
+  // Load categories when step 2 (Service Details) is reached
+  useEffect(() => {
+    if (step === 2) {
+      loadCategories()
+    }
+  }, [step])
+
   const handleClientAdded = async () => {
     await loadClients()
   }
 
   const handleClientSelect = (client: any) => {
     setSelectedClient(client)
+  }
+
+  const handleCategorySelect = (categoryId: string) => {
+    setSelectedCategory(categoryId)
+    setSelectedSubcategory('') // Reset subcategory when category changes
+    setJobPrice(null) // Reset price when category changes
+    loadSubcategories(categoryId)
+    
+    // Auto-fill job title with category name
+    const category = categories.find(cat => cat.id === categoryId)
+    if (category) {
+      setJobTitle(category.name)
+    }
+  }
+
+  const handleSubcategorySelect = (subcategoryId: string) => {
+    setSelectedSubcategory(subcategoryId)
+    
+    // Get price from selected subcategory
+    const subcategory = subcategories.find(sub => sub.id === subcategoryId)
+    if (subcategory && subcategory.price) {
+      setJobPrice(subcategory.price)
+    } else {
+      setJobPrice(null)
+    }
   }
 
   // Convert HSL to Hex
@@ -167,38 +237,6 @@ export default function CreateJobModal() {
 
   const isTagSelected = (tagName: string) => {
     return selectedTags.some(tag => tag.name === tagName)
-  }
-
-  const startEditingTag = (tag: {name: string, color: string}) => {
-    setEditingTag(tag)
-    setEditTagName(tag.name)
-    setEditTagColor(tag.color)
-  }
-
-  const saveEditedTag = () => {
-    if (!editingTag || !editTagName.trim()) return
-    
-    // Update custom tags
-    const updatedCustomTags = customTags.map(tag => 
-      tag.name === editingTag.name ? { name: editTagName.trim(), color: editTagColor } : tag
-    )
-    setCustomTags(updatedCustomTags)
-    
-    // Update selected tags if this tag is selected
-    const updatedSelectedTags = selectedTags.map(tag => 
-      tag.name === editingTag.name ? { name: editTagName.trim(), color: editTagColor } : tag
-    )
-    setSelectedTags(updatedSelectedTags)
-    
-    setEditingTag(null)
-    setEditTagName('')
-    setEditTagColor('#0051FE')
-  }
-
-  const cancelEditingTag = () => {
-    setEditingTag(null)
-    setEditTagName('')
-    setEditTagColor('#0051FE')
   }
 
   const confirmDeleteTag = (tag: {name: string, color: string}) => {
@@ -375,19 +413,9 @@ export default function CreateJobModal() {
                           {tag.name}
                         </button>
                         
-                        {/* Show edit/delete buttons for custom tags only */}
+                        {/* Show delete button for custom tags only */}
                         {customTags.includes(tag) && (
                           <div className="absolute -top-5 -right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button
-                              type="button"
-                              className="w-5 h-5 bg-blue-500 text-white rounded-full flex items-center justify-center hover:bg-blue-600 transition-colors"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                startEditingTag(tag)
-                              }}
-                            >
-                              <Edit2 size={10} />
-                            </button>
                             <button
                               type="button"
                               className="w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
@@ -396,7 +424,7 @@ export default function CreateJobModal() {
                                 confirmDeleteTag(tag)
                               }}
                             >
-                              <Trash2 size={10} />
+                              <X size={10} />
                             </button>
                           </div>
                         )}
@@ -579,77 +607,6 @@ export default function CreateJobModal() {
                   )}
                 </div>
 
-                {/* Edit Tag Modal */}
-                {editingTag && (
-                  <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-                    <div className="bg-white rounded-lg p-6 w-96 max-w-[90vw]">
-                      <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-lg font-semibold">Edit Tag</h3>
-                        <button
-                          type="button"
-                          onClick={cancelEditingTag}
-                          className="text-gray-400 hover:text-gray-600"
-                        >
-                          <X size={20} />
-                        </button>
-                      </div>
-                      
-                      <div className="space-y-4">
-                        <div>
-                          <label className="text-sm font-medium mb-2 block">Tag Name</label>
-                          <Input
-                            value={editTagName}
-                            onChange={(e) => setEditTagName(e.target.value)}
-                            placeholder="Enter tag name"
-                            className="w-full"
-                          />
-                        </div>
-                        
-                        <div>
-                          <label className="text-sm font-medium mb-2 block">Color</label>
-                          <div className="flex items-center gap-2">
-                            <div
-                              className="w-8 h-8 rounded border border-gray-300 cursor-pointer"
-                              style={{ backgroundColor: editTagColor }}
-                              onClick={() => setShowColorPicker(!showColorPicker)}
-                            />
-                            <input
-                              type="text"
-                              value={editTagColor.toUpperCase()}
-                              onChange={(e) => {
-                                const hex = e.target.value
-                                if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
-                                  setEditTagColor(hex)
-                                }
-                              }}
-                              className="flex-1 px-2 py-1 text-sm border border-gray-300 rounded"
-                            />
-                          </div>
-                        </div>
-                        
-                        <div className="flex gap-2 pt-4">
-                          <Button
-                            type="button"
-                            onClick={saveEditedTag}
-                            className="flex-1"
-                            disabled={!editTagName.trim()}
-                          >
-                            Save Changes
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={cancelEditingTag}
-                            className="flex-1"
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {/* Delete Confirmation Modal */}
                 {tagToDelete && (
                   <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -720,25 +677,41 @@ export default function CreateJobModal() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <div className="text-xs mb-2">Category (Price Book)</div>
-                <Select>
+                <Select value={selectedCategory} onValueChange={handleCategorySelect}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Category" />
+                    <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select Category"} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cleaning">Cleaning</SelectItem>
-                    <SelectItem value="repair">Repair</SelectItem>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <div className="text-xs mb-2">Service (Price Book)</div>
-                <Select>
+                <Select 
+                  value={selectedSubcategory} 
+                  onValueChange={handleSubcategorySelect}
+                  disabled={!selectedCategory || isLoadingSubcategories}
+                >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select Service" />
+                    <SelectValue placeholder={
+                      !selectedCategory 
+                        ? "Select category first" 
+                        : isLoadingSubcategories 
+                          ? "Loading services..." 
+                          : "Select Service"
+                    } />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ac">AC Service</SelectItem>
-                    <SelectItem value="duct">Duct Cleaning</SelectItem>
+                    {(Array.isArray(subcategories) ? subcategories : []).map((subcategory) => (
+                      <SelectItem key={subcategory.id} value={subcategory.id}>
+                        {subcategory.name}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
