@@ -43,6 +43,9 @@ import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
 import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailabilityWeek'
+//new
+import TaskListPage from '@/features/task-management/pages/task-management-list';
+
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -99,7 +102,8 @@ const App = () => (
                 <Route path="clients" element={<Clients />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="va" element={<VADashboard />} />
-                <Route path="tasks" element={<TaskManagement />} />
+                {/* <Route path="tasks" element={<TaskManagement />} /> */}
+                <Route path='tasks' element={<TaskListPage/>}/>
                 <Route path="users" element={<UserManagement />} />
                 <Route path="calendar" element={<SmartCalendar />} />
                 <Route path="price-book">
