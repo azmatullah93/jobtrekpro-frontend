@@ -212,25 +212,13 @@ const Contractors = () => {
   const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
   const displayedContractors = contractors.filter((c) => ['approved', 'rejected'].includes(c.status))
 
-  // Carousel state for Contractor Directory
-  const [cardsPerPage, setCardsPerPage] = useState(4)
+  // Pagination for Contractor Directory (fixed 2 rows x 4 cards = 8 per page)
+  const CARDS_PER_ROW = 4
+  const ROWS_PER_PAGE = 2
+  const CARDS_PER_PAGE = CARDS_PER_ROW * ROWS_PER_PAGE
   const [currentPage, setCurrentPage] = useState(0)
 
-  // Update cardsPerPage responsively and keep page in bounds
-  useEffect(() => {
-    const handleResize = () => {
-      const width = window.innerWidth
-      // Align with Tailwind breakpoints used in the grid:
-      // base: 1 col, md (>=768): 2 cols, lg (>=1024): 3 cols, 2xl (>=1536): 4 cols
-      const perPage = width >= 1536 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : 1
-      setCardsPerPage(perPage)
-    }
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
-
-  const totalPages = Math.max(1, Math.ceil(displayedContractors.length / cardsPerPage))
+  const totalPages = Math.max(1, Math.ceil(displayedContractors.length / CARDS_PER_PAGE))
 
   useEffect(() => {
     if (currentPage > totalPages - 1) {
@@ -240,6 +228,24 @@ const Contractors = () => {
 
   const goPrev = () => setCurrentPage((p) => Math.max(0, p - 1))
   const goNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
+
+  // Compute a sliding window of visible page indices (show up to 1 number)
+  const MAX_VISIBLE_PAGES = 1
+  const visiblePageIndices = (() => {
+    const pages: number[] = []
+    if (totalPages <= MAX_VISIBLE_PAGES) {
+      for (let i = 0; i < totalPages; i++) pages.push(i)
+      return pages
+    }
+    let start = Math.max(0, currentPage - Math.floor(MAX_VISIBLE_PAGES / 2))
+    let end = start + MAX_VISIBLE_PAGES - 1
+    if (end > totalPages - 1) {
+      end = totalPages - 1
+      start = end - (MAX_VISIBLE_PAGES - 1)
+    }
+    for (let i = start; i <= end; i++) pages.push(i)
+    return pages
+  })()
 
   const nextStep = () => {
     // Validate step 1 fields before proceeding
@@ -730,10 +736,10 @@ const Contractors = () => {
                               type="tel"
                               value={newContractor.phone}
                               onChange={(e) => {
-                                const value = e.target.value;
+                                const value = e.target.value
                                 // Allow only numbers, +, (, ), and spaces
-                                const filteredValue = value.replace(/[^0-9+() ]/g, '');
-                                setNewContractor({ ...newContractor, phone: filteredValue });
+                                const filteredValue = value.replace(/[^0-9+() ]/g, '')
+                                setNewContractor({ ...newContractor, phone: filteredValue })
                               }}
                               placeholder="+1 (555) 123-4567"
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
@@ -752,26 +758,31 @@ const Contractors = () => {
                               type="date"
                               value={newContractor.dateOfBirth}
                               onChange={(e) => {
-                                const selectedDate = e.target.value;
+                                const selectedDate = e.target.value
                                 if (selectedDate) {
-                                  const today = new Date();
-                                  const birthDate = new Date(selectedDate);
-                                  const age = today.getFullYear() - birthDate.getFullYear();
-                                  const monthDiff = today.getMonth() - birthDate.getMonth();
-                                  
+                                  const today = new Date()
+                                  const birthDate = new Date(selectedDate)
+                                  const age = today.getFullYear() - birthDate.getFullYear()
+                                  const monthDiff = today.getMonth() - birthDate.getMonth()
+
                                   // Check if birthday hasn't occurred this year
-                                  const actualAge = monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate()) 
-                                    ? age - 1 
-                                    : age;
-                                  
+                                  const actualAge =
+                                    monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())
+                                      ? age - 1
+                                      : age
+
                                   if (actualAge < 18) {
                                     // Don't update the date if under 18, but show error
-                                    return;
+                                    return
                                   }
                                 }
-                                setNewContractor({ ...newContractor, dateOfBirth: e.target.value });
+                                setNewContractor({ ...newContractor, dateOfBirth: e.target.value })
                               }}
-                              max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
+                              max={
+                                new Date(new Date().setFullYear(new Date().getFullYear() - 18))
+                                  .toISOString()
+                                  .split('T')[0]
+                              }
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                             />
                             {fieldErrors.dateOfBirth && (
@@ -881,9 +892,9 @@ const Contractors = () => {
                               type="number"
                               value={newContractor.yearsExperience}
                               onChange={(e) => {
-                                const value = parseInt(e.target.value) || 1;
-                                const clampedValue = Math.min(Math.max(value, 1), 100);
-                                setNewContractor({ ...newContractor, yearsExperience: clampedValue });
+                                const value = parseInt(e.target.value) || 1
+                                const clampedValue = Math.min(Math.max(value, 1), 100)
+                                setNewContractor({ ...newContractor, yearsExperience: clampedValue })
                               }}
                               placeholder="1"
                               min="1"
@@ -1107,10 +1118,10 @@ const Contractors = () => {
                               type="tel"
                               value={newContractor.emergencyContactPhone}
                               onChange={(e) => {
-                                const value = e.target.value;
+                                const value = e.target.value
                                 // Allow only numbers, +, (, ), and spaces
-                                const filteredValue = value.replace(/[^0-9+() ]/g, '');
-                                setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue });
+                                const filteredValue = value.replace(/[^0-9+() ]/g, '')
+                                setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue })
                               }}
                               placeholder="+1 (555) 123-4567 (if available)"
                               className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
@@ -1239,7 +1250,7 @@ const Contractors = () => {
                   View and manage all contractors in your network
                 </CardDescription>
                 {/* Carousel Controls */}
-                <div className="flex items-center justify-end gap-2 mt-2">
+                {/* <div className="flex items-center justify-end gap-2 mt-2">
                   <Button
                     variant="outline"
                     size="icon"
@@ -1258,7 +1269,7 @@ const Contractors = () => {
                   >
                     <ChevronRight className="h-[20px] w-[20px]" />
                   </Button>
-                </div>
+                </div> */}
               </CardHeader>
               <CardContent>
                 {loading ? (
@@ -1274,116 +1285,168 @@ const Contractors = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-[13px]">
-                    {displayedContractors
-                      .slice(currentPage * cardsPerPage, currentPage * cardsPerPage + cardsPerPage)
-                      .map((contractor) => (
-                        <div
-                          key={contractor.id}
-                          className="border-[#D1D5DB] bg-[#F6F7F9]  rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
-                        >
-                          <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
-                            <Badge
-                              variant={
-                                contractor.status === 'approved'
-                                  ? 'default'
-                                  : contractor.status === 'pending'
-                                    ? 'secondary'
-                                    : 'destructive'
-                              }
-                              className={cn(
-                                'contractor-badge',
-                                contractor.status === 'approved' && 'bg-[#D0EEDB] text-[#0B9E59] hover:bg-[#D0EEDB]',
-                                contractor.status === 'pending' && 'bg-yellow-200 text-yellow-800 hover:bg-yellow-300',
-                                contractor.status === 'rejected' && 'bg-red-200 text-red-800 hover:bg-red-300',
-                                'capitalize font-medium'
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[13px] min-h-[500px] items-start">
+                      {displayedContractors
+                        .slice(currentPage * CARDS_PER_PAGE, currentPage * CARDS_PER_PAGE + CARDS_PER_PAGE)
+                        .map((contractor) => (
+                          <div
+                            key={contractor.id}
+                            className="border-[#D1D5DB] bg-[#F6F7F9]  rounded-[7.62px] border-[0.95px] pt-[16px] pb-[16px] pl-[12px] pr-[26px]"
+                          >
+                            <div className="flex h-[20px] items-center gap-2 flex-wrap mb-[15.24px]">
+                              <Badge
+                                variant={
+                                  contractor.status === 'approved'
+                                    ? 'default'
+                                    : contractor.status === 'pending'
+                                      ? 'secondary'
+                                      : 'destructive'
+                                }
+                                className={cn(
+                                  'contractor-badge',
+                                  contractor.status === 'approved' && 'bg-[#D0EEDB] text-[#0B9E59] hover:bg-[#D0EEDB]',
+                                  contractor.status === 'pending' &&
+                                    'bg-yellow-200 text-yellow-800 hover:bg-yellow-300',
+                                  contractor.status === 'rejected' && 'bg-red-200 text-red-800 hover:bg-red-300',
+                                  'capitalize font-medium'
+                                )}
+                              >
+                                {contractor.status === 'pending'
+                                  ? 'Pending Approval'
+                                  : contractor.status === 'approved'
+                                    ? 'Active'
+                                    : 'Rejected'}
+                              </Badge>
+                              {contractor.specializations.map((s, i) => (
+                                <Badge
+                                  key={i}
+                                  variant="outline"
+                                  className="contractor-skill-badge bg-[#E0EAFE] text-[#0051FE] font-medium text-xs hover:bg-[#D0DAF0] hover:text-[#0041D0] transition-colors"
+                                >
+                                  {s}
+                                </Badge>
+                              ))}
+                            </div>
+
+                            <div className="flex items-center gap-3 mb-2">
+                              {contractor.avatarUrl &&
+                              contractor.avatarUrl !== 'null' &&
+                              contractor.avatarUrl !== '' ? (
+                                <img
+                                  src={contractor.avatarUrl}
+                                  alt="avatar"
+                                  className="h-9 w-9 rounded-full object-cover"
+                                />
+                              ) : (
+                                <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                                  {contractor.firstName.charAt(0)}
+                                  {contractor.lastName.charAt(0)}
+                                </div>
                               )}
-                            >
-                              {contractor.status === 'pending'
-                                ? 'Pending Approval'
-                                : contractor.status === 'approved'
-                                  ? 'Active'
-                                  : 'Rejected'}
-                            </Badge>
-                            {contractor.specializations.map((s, i) => (
-                              <Badge
-                                key={i}
-                                variant="outline"
-                                className="contractor-skill-badge bg-[#E0EAFE] text-[#0051FE] font-medium text-xs hover:bg-[#D0DAF0] hover:text-[#0041D0] transition-colors"
-                              >
-                                {s}
-                              </Badge>
-                            ))}
-                          </div>
-
-                          <div className="flex items-center gap-3 mb-2">
-                            {contractor.avatarUrl && contractor.avatarUrl !== 'null' && contractor.avatarUrl !== '' ? (
-                              <img
-                                src={contractor.avatarUrl}
-                                alt="avatar"
-                                className="h-9 w-9 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div className="h-9 w-9 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
-                                {contractor.firstName.charAt(0)}
-                                {contractor.lastName.charAt(0)}
+                              <div>
+                                <div className="font-semibold text-[16px] text-[#000000]">
+                                  {contractor.firstName} {contractor.lastName}
+                                </div>
                               </div>
-                            )}
+                            </div>
                             <div>
-                              <div className="font-semibold text-[16px] text-[#000000]">
-                                {contractor.firstName} {contractor.lastName}
+                              <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
+                                {contractor.email}
                               </div>
                             </div>
-                          </div>
-                          <div>
-                            <div className="text-[12px] text-[#6B7280] font-regular mt-[7.62px] mb-[15.24px]">
-                              {contractor.email}
-                            </div>
-                          </div>
 
-                          <div className="flex flex-row text-sm text-muted-foreground mb-2 gap-[10px]">
-                            <div className="pr-4">
-                              <div className="flex items-center">
-                                <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
-                                <span className="font-bold text-[16px] text-[#000000]">${contractor.hourlyRate}</span>
+                            <div className="flex flex-row text-sm text-muted-foreground mb-2 gap-[10px]">
+                              <div className="pr-4">
+                                <div className="flex items-center">
+                                  <img src="/assets/images/dollar.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                                  <span className="font-bold text-[16px] text-[#000000]">${contractor.hourlyRate}</span>
+                                </div>
+                                <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
                               </div>
-                              <span className="ml-[26px] text-[#6B7280] text-[12px] font-regular">Per Hour</span>
+                              <div className="pr-1">
+                                <div className="flex items-center">
+                                  <img src="/assets/images/Tag.svg" className="w-[18px] h-[18px] mr-[8px]" />
+                                  <span className="font-regular text-[12px] text-[#6B7280]">Tags</span>
+                                </div>
+                                <Badge
+                                  variant="outline"
+                                  className="contractor-skill-badge ml-[26px] bg-[#FA7E16] rounded-[3.81px] text-[#ffffff] font-medium text-xs"
+                                >
+                                  {contractor.specializations[0]}
+                                </Badge>
+                              </div>
                             </div>
-                            <div className="pr-1">
-                              <div className="flex items-center">
-                                <img src="/assets/images/Tag.svg" className="w-[18px] h-[18px] mr-[8px]" />
-                                <span className="font-regular text-[12px] text-[#6B7280]">Tags</span>
-                              </div>
-                              <Badge
+
+                            <div className="flex mt-[15.24px] gap-3">
+                              <Button
                                 variant="outline"
-                                className="contractor-skill-badge ml-[26px] bg-[#FA7E16] rounded-[3.81px] text-[#ffffff] font-medium text-xs"
+                                className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
+                                size="sm"
+                                onClick={() => openContractorDetails(contractor)}
                               >
-                                {contractor.specializations[0]}
-                              </Badge>
+                                View Details
+                              </Button>
+                              <Button
+                                variant="destructive"
+                                className="w-[90px] h-[37px] rounded-[8px] bg-[#DA2323] text-[#FFFFFF] font-bold text-[14px] p-[16px] gap-[8px] "
+                                size="sm"
+                                onClick={() => handleDeleteContractor(contractor.id)}
+                              >
+                                Delete
+                              </Button>
                             </div>
                           </div>
-
-                          <div className="flex mt-[15.24px] gap-3">
-                            <Button
-                              variant="outline"
-                              className="w-[118px] h-[37px] rounded-[8px] text-[#141414] font-bold text-[14px] border-[1px] p-[16px] gap-[8px] border-[#0051FE]"
-                              size="sm"
-                              onClick={() => openContractorDetails(contractor)}
-                            >
-                              View Details
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              className="w-[90px] h-[37px] rounded-[8px] bg-[#DA2323] text-[#FFFFFF] font-bold text-[14px] p-[16px] gap-[8px] "
-                              size="sm"
-                              onClick={() => handleDeleteContractor(contractor.id)}
-                            >
-                              Delete
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
+                        ))}
+                    </div>
+                    {/* Pagination info and controls */}
+                    <div className="flex flex-col sm:flex-row items-center justify-end gap-3 mt-4">
+                      <div className="flex items-center gap-1">
+                        {/* First page button shows number instead of icon */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                          onClick={() => setCurrentPage(0)}
+                          disabled={currentPage === 0}
+                        >
+                          1
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-[28px] w-[28px] rounded-lg"
+                          onClick={goPrev}
+                          disabled={currentPage === 0}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </Button>
+                        {/* Current page number only */}
+                        <Button variant="default" size="sm" className="h-[28px] min-w-[32px] px-2 rounded-lg" disabled>
+                          {currentPage + 1}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-[28px] w-[28px] rounded-lg"
+                          onClick={goNext}
+                          disabled={currentPage >= totalPages - 1}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                        {/* Last page button shows number instead of icon */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                          onClick={() => setCurrentPage(totalPages - 1)}
+                          disabled={currentPage >= totalPages - 1}
+                        >
+                          {totalPages}
+                        </Button>
+                      </div>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -1505,9 +1568,12 @@ const Contractors = () => {
                       <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                         <div className="flex items-start gap-[12px]">
                           <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
-                          <div className="flex flex-col">
+                          <div className="flex flex-col flex-1 min-w-0">
                             <div className="text-[14px] font-medium text-[#6B7280] ">Address</div>
-                            <p className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold">
+                            <p
+                              className="2xl:text-[18px] text-[15px] text-[#000000] font-semibold truncate hover:cursor-pointer"
+                              title={selectedContractor.homeBaseAddress || 'Not provided'}
+                            >
                               {selectedContractor.homeBaseAddress || 'Not provided'}
                             </p>
                           </div>
@@ -1850,9 +1916,9 @@ const Contractors = () => {
                         if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault()
                       }}
                       onChange={(e) => {
-                        const value = parseInt(e.target.value, 10) || 1;
-                        const clampedValue = Math.min(Math.max(value, 1), 100);
-                        setNewContractor({ ...newContractor, yearsExperience: clampedValue });
+                        const value = parseInt(e.target.value, 10) || 1
+                        const clampedValue = Math.min(Math.max(value, 1), 100)
+                        setNewContractor({ ...newContractor, yearsExperience: clampedValue })
                       }}
                     />
                   </div>
@@ -1972,10 +2038,10 @@ const Contractors = () => {
                       type="tel"
                       value={newContractor.emergencyContactPhone}
                       onChange={(e) => {
-                        const value = e.target.value;
+                        const value = e.target.value
                         // Allow only numbers, +, (, ), and spaces
-                        const filteredValue = value.replace(/[^0-9+() ]/g, '');
-                        setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue });
+                        const filteredValue = value.replace(/[^0-9+() ]/g, '')
+                        setNewContractor({ ...newContractor, emergencyContactPhone: filteredValue })
                       }}
                       placeholder="+1 (555) 123-4567"
                     />

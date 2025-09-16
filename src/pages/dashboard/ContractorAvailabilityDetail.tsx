@@ -1,82 +1,88 @@
-import { useToast } from '@/hooks/use-toast';
-import api from '@/lib/axios';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useToast } from '@/hooks/use-toast'
+import api from '@/lib/axios'
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 
 interface AvailabilityData {
-  id: string;
-  weekStart: string;
-  weekEnd: string;
-  availability: Record<string, { selected: boolean; from: string; to: string }>;
-  totalHours: number;
-  workingDays: number;
-  status: string;
-  createdAt: string;
-  updatedAt: string;
+  id: string
+  weekStart: string
+  weekEnd: string
+  availability: Record<string, { selected: boolean; from: string; to: string }>
+  totalHours: number
+  workingDays: number
+  status: string
+  createdAt: string
+  updatedAt: string
 }
 
 interface ContractorData {
-  id: string;
-  phone?: string; // Add phone number field
+  id: string
+  phone?: string // Add phone number field
   user: {
-    email: string;
+    email: string
     profile: {
-      firstName: string;
-      lastName: string;
-      logoUrl?: string;
-      avatarUrl?: string;
-    };
-  };
+      firstName: string
+      lastName: string
+      logoUrl?: string
+      avatarUrl?: string
+    }
+  }
 }
 
 export default function ContractorAvailabilityDetail() {
-  const { toast } = useToast();
-  const { contractorId } = useParams<{ contractorId: string }>();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [contractor, setContractor] = useState<ContractorData | null>(null);
-  const [availabilityData, setAvailabilityData] = useState<AvailabilityData[]>([]);
-  const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
-  const [detailIndex, setDetailIndex] = useState<number | null>(null);
-  const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [monthNavigationLoading, setMonthNavigationLoading] = useState(false);
+  const { toast } = useToast()
+  const { contractorId } = useParams<{ contractorId: string }>()
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [contractor, setContractor] = useState<ContractorData | null>(null)
+  const [availabilityData, setAvailabilityData] = useState<AvailabilityData[]>([])
+  const [currentWeekIndex, setCurrentWeekIndex] = useState(0)
+  const [detailIndex, setDetailIndex] = useState<number | null>(null)
+  const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [monthNavigationLoading, setMonthNavigationLoading] = useState(false)
 
   const loadContractorAvailability = useCallback(async () => {
     if (!contractorId) {
-      navigate('/dashboard/contractor-availability');
-      return;
+      navigate('/dashboard/contractor-availability')
+      return
     }
 
     try {
-      setLoading(true);
-      const month = currentMonth.getMonth() + 1;
-      const year = currentMonth.getFullYear();
+      setLoading(true)
+      const month = currentMonth.getMonth() + 1
+      const year = currentMonth.getFullYear()
 
       // Get contractor details
-      const contractorResponse = await api.get('/availability/admin/contractors');
-      const contractors = contractorResponse.data.success ? contractorResponse.data.data : [];
-      const foundContractor = contractors.find((c: ContractorData) => c.id === contractorId);
+      const contractorResponse = await api.get('/availability/admin/contractors')
+      const contractors = contractorResponse.data.success ? contractorResponse.data.data : []
+      const foundContractor = contractors.find((c: ContractorData) => c.id === contractorId)
 
       if (!foundContractor) {
         toast({
           title: 'Not Found',
           description: 'Contractor not found',
           variant: 'destructive'
-        });
-        navigate('/dashboard/contractor-availability');
-        return;
+        })
+        navigate('/dashboard/contractor-availability')
+        return
       }
 
-      setContractor(foundContractor);
+      setContractor(foundContractor)
 
       // Get availability data for the contractor - get more months for better navigation
       const [currentResponse, prevResponse, nextResponse, nextNextResponse] = await Promise.all([
         api.get(`/availability/admin/all?month=${month}&year=${year}&contractorId=${contractorId}`),
-        api.get(`/availability/admin/all?month=${month === 1 ? 12 : month - 1}&year=${month === 1 ? year - 1 : year}&contractorId=${contractorId}`),
-        api.get(`/availability/admin/all?month=${month === 12 ? 1 : month + 1}&year=${month === 12 ? year + 1 : year}&contractorId=${contractorId}`),
-        api.get(`/availability/admin/all?month=${month === 11 ? 1 : month === 12 ? 2 : month + 2}&year=${month === 11 || month === 12 ? year + 1 : year}&contractorId=${contractorId}`)
-      ]);
+        api.get(
+          `/availability/admin/all?month=${month === 1 ? 12 : month - 1}&year=${month === 1 ? year - 1 : year}&contractorId=${contractorId}`
+        ),
+        api.get(
+          `/availability/admin/all?month=${month === 12 ? 1 : month + 1}&year=${month === 12 ? year + 1 : year}&contractorId=${contractorId}`
+        ),
+        api.get(
+          `/availability/admin/all?month=${month === 11 ? 1 : month === 12 ? 2 : month + 2}&year=${month === 11 || month === 12 ? year + 1 : year}&contractorId=${contractorId}`
+        )
+      ])
 
       // Combine all responses
       const allData = [
@@ -84,119 +90,122 @@ export default function ContractorAvailabilityDetail() {
         ...(prevResponse.data.success ? prevResponse.data.data : []),
         ...(nextResponse.data.success ? nextResponse.data.data : []),
         ...(nextNextResponse.data.success ? nextNextResponse.data.data : [])
-      ];
+      ]
 
       // Filter to show weeks that have at least one day in the current month
       const filteredData = allData.filter((availability: AvailabilityData) => {
-        const weekStart = new Date(availability.weekStart);
-        const weekEnd = new Date(availability.weekEnd);
-        const currentMonthStart = new Date(year, month - 1, 1);
-        const currentMonthEnd = new Date(year, month, 0);
+        const weekStart = new Date(availability.weekStart)
+        const weekEnd = new Date(availability.weekEnd)
+        const currentMonthStart = new Date(year, month - 1, 1)
+        const currentMonthEnd = new Date(year, month, 0)
 
-        return weekStart <= currentMonthEnd && weekEnd >= currentMonthStart;
-      });
+        return weekStart <= currentMonthEnd && weekEnd >= currentMonthStart
+      })
 
       // Sort by week start date (chronological order)
-      const sortedData = filteredData.sort((a: AvailabilityData, b: AvailabilityData) =>
-        new Date(a.weekStart).getTime() - new Date(b.weekStart).getTime()
-      );
+      const sortedData = filteredData.sort(
+        (a: AvailabilityData, b: AvailabilityData) => new Date(a.weekStart).getTime() - new Date(b.weekStart).getTime()
+      )
 
       // Generate all weeks for the current month (including weeks with no data)
-      const allWeeksForMonth = generateAllWeeksForMonth(year, month, sortedData);
+      const allWeeksForMonth = generateAllWeeksForMonth(year, month, sortedData)
 
       // Find current week or first week of current month
-      const today = new Date();
-      let newWeekIndex = 0;
+      const today = new Date()
+      let newWeekIndex = 0
 
       // Only auto-select current week if we're viewing the current month
-      const isCurrentMonth = today.getMonth() === month - 1 && today.getFullYear() === year;
+      const isCurrentMonth = today.getMonth() === month - 1 && today.getFullYear() === year
 
       if (isCurrentMonth) {
         // Find the week that contains today's date
         for (let i = 0; i < allWeeksForMonth.length; i++) {
-          const weekStart = new Date(allWeeksForMonth[i].weekStart);
-          const weekEnd = new Date(allWeeksForMonth[i].weekEnd);
+          const weekStart = new Date(allWeeksForMonth[i].weekStart)
+          const weekEnd = new Date(allWeeksForMonth[i].weekEnd)
 
           if (today >= weekStart && today <= weekEnd) {
-            newWeekIndex = i;
-            break;
+            newWeekIndex = i
+            break
           }
         }
       } else {
         // For other months, keep the current week index or set to 0
-        newWeekIndex = currentWeekIndex < allWeeksForMonth.length ? currentWeekIndex : 0;
+        newWeekIndex = currentWeekIndex < allWeeksForMonth.length ? currentWeekIndex : 0
       }
 
-      setAvailabilityData(allWeeksForMonth);
-      setCurrentWeekIndex(newWeekIndex);
+      setAvailabilityData(allWeeksForMonth)
+      setCurrentWeekIndex(newWeekIndex)
     } catch (error) {
-      console.error('Error loading contractor availability:', error);
+      console.error('Error loading contractor availability:', error)
       toast({
         title: 'Error',
         description: 'Failed to load contractor availability data',
         variant: 'destructive'
-      });
+      })
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [contractorId, currentMonth, navigate, toast]);
+  }, [contractorId, currentMonth, navigate, toast])
 
   useEffect(() => {
-    loadContractorAvailability();
-  }, [loadContractorAvailability]);
+    loadContractorAvailability()
+  }, [loadContractorAvailability])
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
-    });
-  };
+    })
+  }
 
   const formatTime = (time24: string) => {
-    const [hours, minutes] = time24.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const displayHour = hour % 12 || 12;
-    return `${displayHour}:${minutes} ${ampm}`;
-  };
+    const [hours, minutes] = time24.split(':')
+    const hour = parseInt(hours)
+    const ampm = hour >= 12 ? 'PM' : 'AM'
+    const displayHour = hour % 12 || 12
+    return `${displayHour}:${minutes} ${ampm}`
+  }
 
   // Helper function to determine if status should be considered "Set"
   const getStatusDisplay = (status: string, workingDays: number) => {
     // If there are working days or status indicates it's set (approved, submitted, etc.)
-    if (workingDays > 0 || (status && status.toLowerCase() !== 'not set' && !status.toLowerCase().includes('placeholder'))) {
-      return 'Set';
+    if (
+      workingDays > 0 ||
+      (status && status.toLowerCase() !== 'not set' && !status.toLowerCase().includes('placeholder'))
+    ) {
+      return 'Set'
     }
-    return 'Not Set';
-  };
+    return 'Not Set'
+  }
 
   // Generate all weeks for a month (including placeholder weeks with no data)
   const generateAllWeeksForMonth = (year: number, month: number, existingData: AvailabilityData[]) => {
-    const firstDayOfMonth = new Date(year, month - 1, 1);
-    const lastDayOfMonth = new Date(year, month, 0);
+    const firstDayOfMonth = new Date(year, month - 1, 1)
+    const lastDayOfMonth = new Date(year, month, 0)
 
     // Find the Monday of the first week that contains the first day of the month
-    const firstMonday = new Date(firstDayOfMonth);
-    const dayOfWeek = firstDayOfMonth.getDay();
-    const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek; // Sunday = 0, Monday = 1
-    firstMonday.setDate(firstDayOfMonth.getDate() + daysToMonday);
+    const firstMonday = new Date(firstDayOfMonth)
+    const dayOfWeek = firstDayOfMonth.getDay()
+    const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek // Sunday = 0, Monday = 1
+    firstMonday.setDate(firstDayOfMonth.getDate() + daysToMonday)
 
-    const weeks = [];
-    let currentWeekStart = new Date(firstMonday);
+    const weeks = []
+    let currentWeekStart = new Date(firstMonday)
 
     // Generate weeks until we've covered the entire month
     while (currentWeekStart <= lastDayOfMonth) {
-      const currentWeekEnd = new Date(currentWeekStart);
-      currentWeekEnd.setDate(currentWeekStart.getDate() + 6);
+      const currentWeekEnd = new Date(currentWeekStart)
+      currentWeekEnd.setDate(currentWeekStart.getDate() + 6)
 
       // Check if we have data for this week
-      const existingWeek = existingData.find(week => {
-        const weekStart = new Date(week.weekStart);
-        return weekStart.getTime() === currentWeekStart.getTime();
-      });
+      const existingWeek = existingData.find((week) => {
+        const weekStart = new Date(week.weekStart)
+        return weekStart.getTime() === currentWeekStart.getTime()
+      })
 
       if (existingWeek) {
-        weeks.push(existingWeek);
+        weeks.push(existingWeek)
       } else {
         // Create placeholder week with no availability
         const placeholderWeek: AvailabilityData = {
@@ -217,60 +226,60 @@ export default function ContractorAvailabilityDetail() {
           status: 'Not Set',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
-        };
-        weeks.push(placeholderWeek);
+        }
+        weeks.push(placeholderWeek)
       }
 
       // Move to next week
-      currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+      currentWeekStart.setDate(currentWeekStart.getDate() + 7)
     }
 
-    return weeks;
-  };
+    return weeks
+  }
 
   const handleWeekNavigation = async (direction: 'prev' | 'next') => {
     if (direction === 'prev') {
       if (currentWeekIndex > 0) {
-        setCurrentWeekIndex(currentWeekIndex - 1);
+        setCurrentWeekIndex(currentWeekIndex - 1)
       } else {
         // Go to previous month and set to last week
-        const prevMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
-        setCurrentMonth(prevMonth);
-        setCurrentWeekIndex(0); // Will be updated after data loads
+        const prevMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1)
+        setCurrentMonth(prevMonth)
+        setCurrentWeekIndex(0) // Will be updated after data loads
       }
     } else if (direction === 'next') {
       if (currentWeekIndex < availabilityData.length - 1) {
-        setCurrentWeekIndex(currentWeekIndex + 1);
+        setCurrentWeekIndex(currentWeekIndex + 1)
       } else {
         // Go to next month and set to first week
-        const nextMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
-        setCurrentMonth(nextMonth);
-        setCurrentWeekIndex(0); // Will be updated after data loads
+        const nextMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1)
+        setCurrentMonth(nextMonth)
+        setCurrentWeekIndex(0) // Will be updated after data loads
       }
     }
-  };
+  }
 
   const getCurrentWeek = () => {
-    return availabilityData[currentWeekIndex] || null;
-  };
+    return availabilityData[currentWeekIndex] || null
+  }
 
   const handleMonthNavigation = async (direction: 'prev' | 'next') => {
-    setMonthNavigationLoading(true);
+    setMonthNavigationLoading(true)
 
     try {
       if (direction === 'prev') {
-        setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
+        setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))
       } else {
-        setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
+        setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
       }
       // Reset week index when changing months - will be updated after data loads
-      setCurrentWeekIndex(0);
+      setCurrentWeekIndex(0)
     } finally {
       setTimeout(() => {
-        setMonthNavigationLoading(false);
-      }, 500);
+        setMonthNavigationLoading(false)
+      }, 500)
     }
-  };
+  }
 
   if (loading) {
     return (
@@ -282,7 +291,7 @@ export default function ContractorAvailabilityDetail() {
           </div>
         </div>
       </div>
-    );
+    )
   }
 
   if (!contractor) {
@@ -299,33 +308,29 @@ export default function ContractorAvailabilityDetail() {
           </button>
         </div>
       </div>
-    );
+    )
   }
 
   return (
     <div className="mx-auto p-3 min-h-screen">
-
       <div className="mb-8">
         <div className="flex items-center gap-4 mb-4">
-
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Contractor Availability Details</h1>
-            <p className="text-gray-600">View all availability records for this contractor</p>
+            <h1 className="text-[30px] font-bold text-[#000000]">Contractor Availability Details</h1>
+            <p className="text-[#6B7280] text-[14px] font-regular">View all availability records for this contractor</p>
           </div>
         </div>
-
 
         {/* Week Navigation */}
         {/* Week navigation removed */}
       </div>
 
       {/* Contractor Info */}
-      <div className="mb-6 p-4 bg-white rounded-lg shadow-sm">
-        <span>Contractor</span>
+      <div className="mb-6 p-5 bg-[#FFFFFF] rounded-lg h-[129px] shadow-sm">
+        <span className="font-semibold text-[14px] text-[#000000]">Contractor</span>
 
-        <div className="flex items-center gap-3 mt-5">
-
-          <div className="w-12 h-12 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
+        <div className="flex items-center gap-3 mt-3">
+          <div className="w-[36px] h-[36px] bg-gray-200 rounded-sm flex items-center justify-center overflow-hidden">
             {contractor.user?.profile?.avatarUrl ? (
               <img
                 src={contractor.user.profile.avatarUrl}
@@ -333,19 +338,17 @@ export default function ContractorAvailabilityDetail() {
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
-                {contractor.user?.profile?.firstName?.[0]}{contractor.user?.profile?.lastName?.[0]}
+              <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-sm flex items-center justify-center">
+                {contractor.user?.profile?.firstName?.[0]}
+                {contractor.user?.profile?.lastName?.[0]}
               </span>
             )}
           </div>
 
           <div>
-            <h3 className="font-bold text-lg text-gray-900">
+            <h3 className="font-bold text-[32px] text-[#000000]">
               {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
             </h3>
-            <p className="text-sm text-gray-600 mt-1">
-              {contractor.user?.email || 'No email available'}
-            </p>
           </div>
         </div>
       </div>
@@ -353,26 +356,22 @@ export default function ContractorAvailabilityDetail() {
       {/* Weeks in Selected Month */}
       <div className="mb-6 bg-white rounded-lg shadow-sm">
         <div className="p-3 border-b border-gray-200">
-
           <div className="flex items-center space-x-2 p-3 bg-white">
             <div className="flex items-center space-x-4">
               <div className="bg-white rounded-lg">
                 <div className="flex items-center space-x-3">
-                  <div className="w-8 h-8 bg-blue-500 rounded flex items-center justify-center">
-                    <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                    </svg>
+                  <div className="flex items-center border-[1px] border-[#D1D5DB] rounded-[6px] p-0.5 mb-5 ">
+                    <img src="/assets/images/business-info.svg" alt="icon for week" className="w-[18px] h-[18px]" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-gray-900">Week of</div>
-                    <div className="text-xs text-gray-500">
-                      {availabilityData.length > 0 && getCurrentWeek() ?
-                        `${formatDate(getCurrentWeek()!.weekStart)} - ${formatDate(getCurrentWeek()!.weekEnd)}` :
-                        'No week selected'
-                      }
+                    <div className="text-[24px] font-semibold text-[#000000]">Week of</div>
+                    <div className="text-[14px] font-regular text-[#6B7280]">
+                      {availabilityData.length > 0 && getCurrentWeek()
+                        ? `${formatDate(getCurrentWeek()!.weekStart)} - ${formatDate(getCurrentWeek()!.weekEnd)}`
+                        : 'No week selected'}
                     </div>
                   </div>
-                  <div className="flex flex-col space-y-1">
+                  {/* <div className="flex flex-col space-y-1">
                     <button
                       onClick={() => handleWeekNavigation('prev')}
                       disabled={currentWeekIndex === 0}
@@ -387,7 +386,7 @@ export default function ContractorAvailabilityDetail() {
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
-                  </div>
+                  </div> */}
                 </div>
               </div>
               <button
@@ -439,8 +438,8 @@ export default function ContractorAvailabilityDetail() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {availabilityData.map((w, idx) => {
-                    const isPlaceholder = (w.id || '').toString().startsWith('placeholder-');
-                    const statusDisplay = getStatusDisplay(w.status, w.workingDays);
+                    const isPlaceholder = (w.id || '').toString().startsWith('placeholder-')
+                    const statusDisplay = getStatusDisplay(w.status, w.workingDays)
 
                     return (
                       <tr key={w.id} className={idx === currentWeekIndex ? 'bg-blue-50/50' : ''}>
@@ -450,7 +449,9 @@ export default function ContractorAvailabilityDetail() {
                         <td className="py-3 px-3">{w.workingDays ?? 0}</td>
                         <td className="py-3 px-3">{w.totalHours ?? 0}</td>
                         <td className="py-3 px-3">
-                          <span className={`text-xs px-2 py-1 rounded ${statusDisplay === 'Set' ? 'text-green-700 bg-green-100' : 'text-gray-600 bg-gray-100'}`}>
+                          <span
+                            className={`text-xs px-2 py-1 rounded ${statusDisplay === 'Set' ? 'text-green-700 bg-green-100' : 'text-gray-600 bg-gray-100'}`}
+                          >
                             {statusDisplay}
                           </span>
                         </td>
@@ -458,7 +459,8 @@ export default function ContractorAvailabilityDetail() {
                           <button
                             onClick={() => {
                               const id = (w.id || '').toString()
-                              if (!id.startsWith('placeholder-')) navigate(`/dashboard/contractor-availability-week/${id}`)
+                              if (!id.startsWith('placeholder-'))
+                                navigate(`/dashboard/contractor-availability-week/${id}`)
                             }}
                             className="px-3 py-1.5 text-sm bg-blue-600 text-white rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-blue-700"
                             disabled={isPlaceholder}
@@ -476,8 +478,7 @@ export default function ContractorAvailabilityDetail() {
         </div>
 
         {/* Pagination */}
-
       </div>
     </div>
-  );
+  )
 }
