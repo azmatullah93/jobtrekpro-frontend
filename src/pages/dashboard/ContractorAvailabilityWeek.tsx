@@ -1,6 +1,6 @@
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { Loader2 } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
@@ -177,7 +177,7 @@ export default function ContractorAvailabilityWeek() {
                   const row = data.availability[k]
                   return (
                     <tr key={k}>
-                      <td className="py-3">
+                      <td className="p-5">
                         <div
                           className={`w-[21px] h-[21px] border-2 rounded-[4px] flex items-center justify-center ${
                             row?.selected ? 'bg-[#0051FE] border-[#0051FE]' : 'bg-[#E0EAFE] border-gray-300'
@@ -194,27 +194,29 @@ export default function ContractorAvailabilityWeek() {
                           )}
                         </div>
                       </td>
-                      <td className="py-3 text-[12px] font-medium text-[#000000]">{dayDisplay[k]}</td>
-                      <td className="py-3">
-                        <div className="relative">
-                          <input
-                            type="text"
-                            className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] text-center text-[#6B7280] font-bold text-[12px] "
-                            value={row?.from ? `${row.from} AM` : ''}
-                            readOnly
-                            disabled
-                          />
+                      <td className="p-5 text-[12px] font-medium text-[#000000]">{dayDisplay[k]}</td>
+                      <td className="p-5">
+                        <div className="relative inline-block">
+                          <div className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] flex items-center justify-center text-[#6B7280] font-bold text-[12px]">
+                            {row?.from && (
+                              <>
+                                <span>{row.from} AM</span>
+                                <ChevronDown className="w-4 h-4 ml-1 text-[#6B7280]" />
+                              </>
+                            )}
+                          </div>
                         </div>
                       </td>
-                      <td className="py-3">
-                        <div className="relative">
-                          <input
-                            type="text"
-                            className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] text-center text-[#6B7280] font-bold text-[12px] "
-                            value={row?.to ? `${row.to} PM ` : ''}
-                            readOnly
-                            disabled
-                          />
+                      <td className="p-5">
+                        <div className="relative inline-block">
+                          <div className="border border-[#6B7280] rounded-md px-[13px] py-[6px] h-[31px] w-[112px] flex items-center justify-center text-[#6B7280] font-bold text-[12px]">
+                            {row?.to && (
+                              <>
+                                <span>{row.to} PM</span>
+                                <ChevronDown className="w-4 h-4 ml-1 text-[#6B7280]" />
+                              </>
+                            )}
+                          </div>
                         </div>
                       </td>
                     </tr>

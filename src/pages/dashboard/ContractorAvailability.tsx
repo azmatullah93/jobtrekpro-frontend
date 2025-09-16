@@ -462,7 +462,7 @@ export default function ContractorAvailability() {
         </div>
 
         {/* Contractors List */}
-        <div className="space-y-[13px] p-4">
+        <div className="space-y-[13px] p-4 min-h-[578px]">
           {currentContractors.length > 0 ? (
             currentContractors.map((contractor) => (
               <div
