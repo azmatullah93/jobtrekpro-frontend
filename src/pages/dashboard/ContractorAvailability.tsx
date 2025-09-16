@@ -358,17 +358,7 @@ export default function ContractorAvailability() {
     );
   }
 
-  if (contractorsData.length === 0 && !loading) {
-    return (
-      <div className="mx-auto p-6 bg-gray-50 min-h-screen">
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-semibold text-gray-800 mb-4">No Availability Data</h2>
-          <p className="text-gray-600">No contractor availability records found for {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
-          <p className="text-sm text-gray-500 mt-2">Only contractors who have set their availability will appear here.</p>
-        </div>
-      </div>
-    );
-  }
+  // Show empty state within table; keep page chrome visible
 
   return (
     <div className="mx-auto p-3 min-h-screen">
@@ -520,11 +510,10 @@ export default function ContractorAvailability() {
               ) : (
                 <tr>
                   <td colSpan={6} className="py-12 px-6 text-center">
-                    <div className="flex flex-col items-center justify-center space-y-3">
-                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
-                        <Search className="w-8 h-8 text-gray-400" />
-                      </div>
-
+                    <div className="flex flex-col items-center justify-center space-y-2">
+                      <h2 className="text-lg font-semibold text-gray-800">No Availability Data</h2>
+                      <p className="text-gray-600">No contractor availability records found for {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
+                      <p className="text-sm text-gray-500">Only contractors who have set their availability will appear here.</p>
                     </div>
                   </td>
                 </tr>

@@ -120,8 +120,8 @@ const App = () => (
             </Routes>
           </BrowserRouter>
         </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 )
 
 export default App

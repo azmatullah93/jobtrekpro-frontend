@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { TagInput } from '@/components/ui/tag-input'
 import { Textarea } from '@/components/ui/textarea'
 import { OPEN_CREATE_PRICE_BOOK_ITEM_MODAL } from '@/features/price-book/events'
 import { useCreatePriceBookItem } from '@/features/price-book/hooks'
@@ -10,9 +11,10 @@ import { useEvent } from '@/hooks'
 import { zodResolver } from '@/lib/utils'
 import { useDisclosure } from '@mantine/hooks'
 import { Loader2, X } from 'lucide-react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import PriceBookImageDropzone from '../../price-book-image-dropzone'
+import { useRecentTags } from '@/hooks/use-recent-tags'
 
 interface Props {
   priceBookId: PriceBookModel['id']
@@ -22,6 +24,7 @@ export default function CreatePriceBookItemModal({ priceBookId }: Props) {
   const [opened, handlers] = useDisclosure(false)
   const { on } = useEvent()
   const { mutate, isPending } = useCreatePriceBookItem(priceBookId)
+  const { recentTags, addRecentTags } = useRecentTags()
 
   const form = useForm<PriceBookItem>({
     resolver: zodResolver(PriceBookItemSchema),
@@ -37,6 +40,9 @@ export default function CreatePriceBookItemModal({ priceBookId }: Props) {
     }
   })
 
+  // Convert keywords between string and array for form handling
+  const [keywordsArray, setKeywordsArray] = useState<string[]>([])
+
   useEffect(() => {
     return on(OPEN_CREATE_PRICE_BOOK_ITEM_MODAL, () => {
       handlers.open()
@@ -44,8 +50,16 @@ export default function CreatePriceBookItemModal({ priceBookId }: Props) {
   }, [on, handlers])
 
   const handleSubmit = (data: PriceBookItem) => {
-    mutate(data, {
+    // Convert keywords array to comma-separated string for API
+    const submitData = {
+      ...data,
+      keywords: keywordsArray.join(', ')
+    }
+    
+    mutate(submitData, {
       onSuccess: () => {
+        // Add the tags to recent tags for future suggestions
+        addRecentTags(keywordsArray)
         close()
       }
     })
@@ -54,6 +68,7 @@ export default function CreatePriceBookItemModal({ priceBookId }: Props) {
   const close = () => {
     handlers.close()
     form.reset()
+    setKeywordsArray([])
   }
 
   const handleImageChange = (id: string | null) => {
@@ -155,9 +170,32 @@ export default function CreatePriceBookItemModal({ priceBookId }: Props) {
                 <FormItem>
                   <FormLabel>Keywords</FormLabel>
                   <FormControl>
-                    <Input placeholder="Keywords" {...field} type="text" />
+                    <TagInput
+                      value={keywordsArray}
+                      onChange={setKeywordsArray}
+                      placeholder="Add keywords..."
+                      maxTags={10}
+                      suggestions={[
+                        'plumbing', 'electrical', 'hvac', 'carpentry', 'painting',
+                        'flooring', 'roofing', 'landscaping', 'cleaning', 'repair',
+                        'installation', 'maintenance', 'renovation', 'emergency'
+                      ]}
+                      recentTags={recentTags}
+                      onEditTag={(oldTag, newTag) => {
+                        // Update recent tags when editing
+                        const updatedRecentTags = recentTags.map(tag => 
+                          tag === oldTag ? newTag : tag
+                        )
+                        addRecentTags(updatedRecentTags)
+                      }}
+                      onDeleteTag={(tag) => {
+                        // Remove from recent tags when deleting
+                        const updatedRecentTags = recentTags.filter(t => t !== tag)
+                        addRecentTags(updatedRecentTags)
+                      }}
+                    />
                   </FormControl>
-                  <FormDescription>Separate keywords with commas</FormDescription>
+                  <FormDescription>Add relevant keywords to help customers find this service</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
