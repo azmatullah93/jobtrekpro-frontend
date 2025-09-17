@@ -178,7 +178,11 @@ const Settings = () => {
             business_address: data.business_address || '',
             business_email: data.business_email || '',
             business_description: data.business_description || '',
-            industry: data.industry ? (typeof data.industry === 'string' ? data.industry.split(', ') : data.industry) : [],
+            industry: data.industry
+              ? typeof data.industry === 'string'
+                ? data.industry.split(', ')
+                : data.industry
+              : [],
             company_size: data.company_size || '',
             tax_id: data.tax_id || '',
             license_number: data.license_number || '',
@@ -293,15 +297,15 @@ const Settings = () => {
       company_size: '',
       full_name: ''
     }
-    
+
     let isValid = true
-    
+
     // Validate business name
     if (!formData.business_name.trim()) {
       newErrors.business_name = 'Business name is required'
       isValid = false
     }
-    
+
     // Validate business email
     if (!formData.business_email.trim()) {
       newErrors.business_email = 'Business email is required'
@@ -310,31 +314,31 @@ const Settings = () => {
       newErrors.business_email = 'Please enter a valid email address'
       isValid = false
     }
-    
+
     // Validate business phone
     if (!formData.business_phone.trim()) {
       newErrors.business_phone = 'Business phone is required'
       isValid = false
     }
-    
+
     // Validate industry (business type)
     if (!formData.industry.trim()) {
       newErrors.industry = 'Business type is required'
       isValid = false
     }
-    
+
     // Validate company size
     if (!formData.company_size.trim()) {
       newErrors.company_size = 'Company size is required'
       isValid = false
     }
-    
+
     // Validate full name (check first and last name separately)
     if (!formData.first_name.trim() || !formData.last_name.trim()) {
       newErrors.full_name = 'Full name is required (both first and last name)'
       isValid = false
     }
-    
+
     setErrors(newErrors)
     return isValid
   }
@@ -535,14 +539,14 @@ const Settings = () => {
     if (!selectedIndustries.includes(industry)) {
       const newIndustries = [...selectedIndustries, industry]
       setSelectedIndustries(newIndustries)
-      setFormData(prev => ({ ...prev, industry: newIndustries }))
+      setFormData((prev) => ({ ...prev, industry: newIndustries }))
     }
   }
 
   const handleRemoveIndustry = (industry: string) => {
-    const newIndustries = selectedIndustries.filter(i => i !== industry)
+    const newIndustries = selectedIndustries.filter((i) => i !== industry)
     setSelectedIndustries(newIndustries)
-    setFormData(prev => ({ ...prev, industry: newIndustries }))
+    setFormData((prev) => ({ ...prev, industry: newIndustries }))
   }
 
   return (
@@ -724,7 +728,7 @@ const Settings = () => {
                       <Label htmlFor="industry" className="block font-semibold text-[14px] text-[#000000] mb-1">
                         Business Type
                       </Label>
-                      
+
                       {/* Selected Industries Display */}
                       {selectedIndustries.length > 0 && (
                         <div className="flex flex-wrap gap-2 mb-2">
@@ -752,11 +756,13 @@ const Settings = () => {
                           <SelectValue placeholder="Select business type" />
                         </SelectTrigger>
                         <SelectContent>
-                          {industryTypes.filter(type => !selectedIndustries.includes(type)).map((type) => (
-                            <SelectItem key={type} value={type}>
-                              {type}
-                            </SelectItem>
-                          ))}
+                          {industryTypes
+                            .filter((type) => !selectedIndustries.includes(type))
+                            .map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {type}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -1048,7 +1054,7 @@ const Settings = () => {
                     </div>
                   </div>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-5">
                   <div className="space-y-2 w-full">
                     <Label htmlFor="first_name" className="block font-semibold text-[14px] text-[#000000] mb-1">
                       Full Name
@@ -1069,9 +1075,7 @@ const Settings = () => {
                       placeholder="John Doe"
                       className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
                     />
-                    {errors.full_name && (
-                      <span className="text-red-500 text-sm font-medium">{errors.full_name}</span>
-                    )}
+                    {errors.full_name && <span className="text-red-500 text-sm font-medium">{errors.full_name}</span>}
                   </div>
 
                   <div className="space-y-2 w-full">
