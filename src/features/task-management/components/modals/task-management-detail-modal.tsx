@@ -1,3 +1,4 @@
+// components/modals/task-management-detail-modal.tsx
 import { useEffect } from 'react';
 import TaskForm from '../task-manegement-form';
 import { Task } from '../../schemas/task-management.schema';
@@ -44,15 +45,15 @@ export default function TaskDetailModal({
         aria-hidden="true"
       />
       
-      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="relative bg-white rounded-lg shadow-lg w-full max-w-7xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
-          <h2 className="text-xl font-semibold text-gray-900">
+          <h2 className="text-3xl font-bold text-gray-900">
             {task ? 'Edit Task' : 'Create Task'}
           </h2>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl font-semibold"
+            className="text-white bg-blue-600 hover:bg-blue-800 w-8 h-8 rounded-full text-2xl font-semibold"
             aria-label="Close"
           >
             &times;
