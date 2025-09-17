@@ -1,11 +1,15 @@
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useEvent } from '@/hooks'
 import { initials } from '@/lib/utils'
 import { Plus, Send } from 'lucide-react'
-import { ChatContact, ChatMessage } from '../components'
+import { ChatContact, ChatMessage, GroupModals } from '../components'
+import { OPEN_CREATE_INBOX_GROUP_MODAL } from '../events'
 
 export default function Inbox() {
+  const { emit } = useEvent()
+
   return (
     <div className="flex flex-col">
       <div className="flex justify-between">
@@ -15,6 +19,7 @@ export default function Inbox() {
 
         <div className="flex gap-x-4">
           <Button
+            onClick={() => emit(OPEN_CREATE_INBOX_GROUP_MODAL)}
             size="lg"
             className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
           >
@@ -28,6 +33,8 @@ export default function Inbox() {
           </Button>
         </div>
       </div>
+
+      <GroupModals />
 
       <div className="bg-white rounded-2xl mt-10">
         <div className="flex h-[900px]">
@@ -125,6 +132,7 @@ export default function Inbox() {
                 <br />
                 Thank you
               </ChatMessage>
+
               <ChatMessage name="Bella Alex" time="2:32 AM">
                 Okay, That’s great! I’m sending the invoice, please check.
               </ChatMessage>
