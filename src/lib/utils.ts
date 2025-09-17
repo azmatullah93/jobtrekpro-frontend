@@ -66,3 +66,12 @@ export const zodResolver = (schema: ZodType) => {
     }
   }
 }
+
+export const initials = (name: string, limit = 2) => {
+  return name
+    .split(' ')
+    .map((n) => n[0])
+    .slice(0, limit)
+    .join('')
+    .toUpperCase()
+}
