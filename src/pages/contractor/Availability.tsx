@@ -927,6 +927,34 @@ export default function ContractorAvailability() {
         </div>
       )}
 
+      {/* Contractor Info */}
+      <div className="mb-6 p-5 bg-[#FFFFFF] rounded-lg h-[129px] shadow-sm">
+        <span className="font-semibold text-[14px] text-[#000000]">Contractor</span>
+
+        <div className="flex items-center gap-3 mt-3">
+          <div className="w-[36px] h-[36px] bg-gray-200 rounded-sm flex items-center justify-center overflow-hidden">
+            {contractor.avatar_url ? (
+              <img
+                src={contractor.avatar_url}
+                alt={`${contractor.firstName} ${contractor.lastName}`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-sm flex items-center justify-center">
+                {contractor.firstName?.[0]}
+                {contractor.lastName?.[0]}
+              </span>
+            )}
+          </div>
+
+          <div>
+            <h3 className="font-bold text-[32px] text-[#000000]">
+              {contractor.firstName} {contractor.lastName}
+            </h3>
+          </div>
+        </div>
+      </div>
+
       {/* List Header with Search and Month Navigation */}
       <div className="bg-white rounded-lg shadow-sm">
         <div className="pt-6 px-6 pb-1">
@@ -1009,33 +1037,9 @@ export default function ContractorAvailability() {
               filteredWeeks.map((week) => (
                 <div
                   key={week.id}
-                  className="flex w-full p-4 bg-[#F6F7F9] h-[98px] border-[1px] border-[#D1D5DB] rounded-[12px]"
+                  className="flex w-full p-6 bg-[#F6F7F9] h-[98px]  border-[1px] border-[#D1D5DB] rounded-[12px]"
                 >
-                  <div className="flex items-center min-w-fit">
-                    {/* Avatar */}
-                    <div className="w-[33px] h-[33px] mx-2 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
-                      {contractor.avatar_url ? (
-                        <img
-                          src={contractor.avatar_url}
-                          alt={`${contractor.firstName} ${contractor.lastName}`}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className=" font-medium text-sm">
-                          {contractor.firstName?.[0]}
-                          {contractor.lastName?.[0]}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-[20px] text-[#000000]">
-                        {contractor.firstName} {contractor.lastName}
-                      </h3>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center pl-[36px] space-x-[36px] justify-between w-full">
+                  <div className="flex items-center space-x-[36px] justify-between w-full">
                     {/* Week Date Range */}
                     <div className="min-w-fit text-start w-[182px]">
                       <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Week Range</p>
@@ -1060,35 +1064,33 @@ export default function ContractorAvailability() {
                       )}
                     </div>
 
-                    {/* Email */}
-                    <div className="min-w-fit text-start">
-                      <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Email</p>
-                      <p className="text-[18px] text-[#000000] font-semibold">{contractor.email}</p>
-                    </div>
-
-                    {/* Phone Number */}
-                    <div className="min-w-fit text-start">
-                      <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Phone Number</p>
-                      <p className="text-[18px] text-[#000000] font-semibold">{contractor.phone}</p>
-                    </div>
-
                     {/* Service Type */}
                     <div className="min-w-fit text-start">
                       <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Service Type</p>
-                      <p className="text-[18px] text-[#000000] font-semibold">
+                      <p className="text-[18px] text-[#000000] font-semibold capitalize">
                         {contractor.specializations?.join(', ') || 'General Services'}
                       </p>
                     </div>
+
+                    {/* Vertical Divider */}
+                    <div className="w-px h-12 bg-gray-300"></div>
 
                     {/* Days and Hours (always show, default to 0 when not set) */}
                     <div className="min-w-fit text-start">
                       <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Working Days</p>
                       <p className="text-[18px] text-[#000000] font-semibold">{week.workingDays ?? 0} days</p>
                     </div>
+
+                    {/* Vertical Divider */}
+                    <div className="w-px h-12 bg-gray-300"></div>
+
                     <div className="min-w-fit text-start">
                       <p className="text-[14px] text-[#6B7280] tracking-wide font-medium mb-1">Total Hours</p>
                       <p className="text-[18px] text-[#000000] font-semibold">{week.totalHours ?? 0} hours</p>
                     </div>
+
+                    {/* Vertical Divider */}
+                    <div className="w-px h-12 bg-gray-300"></div>
 
                     {/* Status */}
                     <div className="text-start min-w-fit w-[56.03px]">
@@ -1102,13 +1104,16 @@ export default function ContractorAvailability() {
                       </span>
                     </div>
 
+                    {/* Vertical Divider */}
+                    <div className="w-px h-12 bg-gray-300"></div>
+
                     {/* Action Buttons */}
-                    <div className="flex gap-2 w-[122px] h-[36px]">
+                    <div className="flex gap-2 h-[39px] w-[141px]">
                       {week.status === 'Not Set' && (
                         <button
                           onClick={() => handleSetAvailability(week)}
                           disabled={isLoading(`set-${week.id}`)}
-                          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                          className="px-4 py-2 bg-blue-600 text-white text-sm w-[141px] h-[39px] font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                         >
                           {isLoading(`set-${week.id}`) ? (
                             <>
@@ -1122,7 +1127,7 @@ export default function ContractorAvailability() {
                       )}
 
                       {(week.status === 'set' || week.status === 'submitted') && (
-                        <div className="flex ml-7 gap-4">
+                        <div className="flex ml-11 gap-4">
                           <button
                             onClick={() => handleEditAvailability(week)}
                             className="px-3 py-2 bg-gray-600 text-white text-sm font-medium rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-1"
