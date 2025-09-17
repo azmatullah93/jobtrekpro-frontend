@@ -56,6 +56,29 @@ export default function CreateJobModal() {
   const [additionalNotes, setAdditionalNotes] = useState('')
   const [selectedSubcategoryDetails, setSelectedSubcategoryDetails] = useState<any>(null)
   
+  // Date and time state
+  const [jobDate, setJobDate] = useState('')
+  const [jobTime, setJobTime] = useState('')
+  
+  // Get today's date in YYYY-MM-DD format for min date validation (today and future dates)
+  const getTodayDate = () => {
+    const today = new Date()
+    return today.toISOString().split('T')[0]
+  }
+  
+  // Handle date change with validation
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedDate = e.target.value
+    const today = getTodayDate()
+    
+    if (selectedDate < today) {
+      // Don't allow past dates
+      return
+    }
+    
+    setJobDate(selectedDate)
+  }
+  
   // Individual service detail inputs
   const [serviceDuration, setServiceDuration] = useState('')
   const [serviceBasePrice, setServiceBasePrice] = useState('')
@@ -264,9 +287,9 @@ export default function CreateJobModal() {
   const toggleTagSelection = (tag: {name: string, color: string}) => {
     const isSelected = selectedTags.some(selectedTag => selectedTag.name === tag.name)
     if (isSelected) {
-      setSelectedTags(selectedTags.filter(selectedTag => selectedTag.name !== tag.name))
+      setSelectedTags([]) // single-select: deselect if clicked again
     } else {
-      setSelectedTags([...selectedTags, tag])
+      setSelectedTags([tag]) // single-select: replace with the new tag
     }
   }
 
@@ -399,11 +422,22 @@ export default function CreateJobModal() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <div className="text-xs mb-2">Date</div>
-                  <Input type="date" />
+                  <Input 
+                    type="date" 
+                    value={jobDate}
+                    onChange={handleDateChange}
+                    min={getTodayDate()}
+                    required
+                  />
                 </div>
                 <div>
                   <div className="text-xs mb-2">Time</div>
-                  <Input type="time" />
+                  <Input 
+                    type="time" 
+                    value={jobTime}
+                    onChange={(e) => setJobTime(e.target.value)}
+                    required
+                  />
                 </div>
               </div>
               
@@ -855,6 +889,9 @@ export default function CreateJobModal() {
           <ContractorAssignmentStep 
             onNext={next} 
             onPrev={prev} 
+            jobDate={jobDate}
+            jobTime={jobTime}
+            durationHours={parseFloat(serviceDuration) || undefined}
           />
         )}
 
