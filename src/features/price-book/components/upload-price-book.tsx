@@ -6,16 +6,17 @@ import PriceBookDropzone from './price-book-dropzone'
 
 export default function UploadPriceBook({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <Card className={cn('mt-10', className)} {...props}>
-      <CardHeader className="flex flex-col gap-y-2">
+    <Card className={cn('mt-10 border-none', className)} {...props}>
+      <CardHeader className="flex flex-col">
         <div className="flex items-center gap-x-2">
           <TinyClock className="size-6 text-primary" />
-          <h2 className="text-xl font-bold">Upload Price Book</h2>
+          <h2 className="text-[24px] font-semibold">Upload Price Book</h2>
         </div>
 
-        <p className="text-muted-foreground text-sm ml-8 w-3/4">
+        <p className="text-[#6B7280] text-sm ml-8">
           Import your existing price book from a CSV file. Include columns: Service Name, Description, Category, Base
-          Price, Unit, Keywords (semicolon separated), Labor Hours, Materials Cost, Markup %
+          Price,
+          <br /> Unit, Keywords (semicolon separated), Labor Hours, Materials Cost, Markup %
         </p>
       </CardHeader>
 
@@ -26,13 +27,13 @@ export default function UploadPriceBook({ className, ...props }: HTMLAttributes<
       <CardFooter className="flex flex-col gap-y-4 items-start">
         <div className="flex items-center gap-x-2">
           <TinyClock className="size-6 text-primary" />
-          <h2 className="text-xl font-bold">CSV Format Example</h2>
+          <h2 className="text-[24px] text-[#000000] font-semibold">CSV Format Example</h2>
         </div>
 
-        <div className="text-sm bg-[#F5F8FF] border border-[#D1D5DB] w-full rounded-md p-4">
-          <p className="w-3/4">
-            Service Name,Description,Category,Base Price,Unit,Keywords,Labor Hours,Materials Cost,Markup %Toilet
-            Repair,Fix running toilet,Plumbing,85,each,toilet;plumbing;repair,1,25,15
+        <div className="text-sm font-regular bg-[#F5F8FF] border-[1px] border-[#D1D5DB] w-full rounded-[8px] p-4">
+          <p>
+            Service Name,Description,Category,Base Price,Unit,Keywords,Labor Hours,Materials Cost,Markup %<br />
+            Toilet Repair,Fix running toilet,Plumbing,85,each,toilet;plumbing;repair,1,25,15
           </p>
         </div>
       </CardFooter>
