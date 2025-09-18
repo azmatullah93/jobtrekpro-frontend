@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { Loader2 } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 
 const ContractorSettings: React.FC = () => {
@@ -285,30 +285,27 @@ const ContractorSettings: React.FC = () => {
                     <Loader2 className="h-6 w-6 text-white animate-spin" />
                   </div>
                 )}
+                {avatarUrl && !uploadingAvatar && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-[20px] h-[20px] flex items-center justify-center transition-colors duration-200 shadow-md"
+                    title="Remove avatar"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
               </div>
               <div className="flex flex-col gap-2">
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="bg-[#DFE9FF] w-[139px] h-[41px] rounded-[8px] border-[1px] border-[#0051FE]"
-                    onClick={() => document.getElementById('contractor-avatar-upload')?.click()}
-                    disabled={uploadingAvatar}
-                  >
-                    {uploadingAvatar ? 'Uploading...' : 'Upload Image'}
-                  </Button>
-                  {avatarUrl && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="bg-background text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={handleRemoveAvatar}
-                      disabled={uploadingAvatar}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="bg-[#DFE9FF] w-[139px] h-[41px] rounded-[8px] border-[1px] border-[#0051FE]"
+                  onClick={() => document.getElementById('contractor-avatar-upload')?.click()}
+                  disabled={uploadingAvatar}
+                >
+                  {uploadingAvatar ? 'Uploading...' : 'Upload Image'}
+                </Button>
                 <input
                   id="contractor-avatar-upload"
                   type="file"

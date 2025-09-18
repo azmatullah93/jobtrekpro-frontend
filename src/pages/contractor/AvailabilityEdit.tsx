@@ -29,7 +29,9 @@ export default function ContractorAvailabilityEdit() {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [week, setWeek] = useState<WeekModel | null>(null)
-  const [availabilityData, setAvailabilityData] = useState<Record<string, { selected: boolean; from: string; to: string }>>({})
+  const [availabilityData, setAvailabilityData] = useState<
+    Record<string, { selected: boolean; from: string; to: string }>
+  >({})
 
   // Compute totals from current availability selection (must be above any early returns)
   const stats = useMemo(() => {
@@ -180,8 +182,6 @@ export default function ContractorAvailabilityEdit() {
     )
   }
 
-  
-
   const dayDisplay: Record<string, string> = {
     monday: 'Monday',
     tuesday: 'Tuesday',
@@ -194,73 +194,126 @@ export default function ContractorAvailabilityEdit() {
 
   const formatDateRange = (start: Date, end: Date) => {
     const s = start.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
-    const e = end.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-    return `${s} - ${e}`
+    const endDay = end.getDate()
+    const endYear = end.getFullYear()
+    return `${s} - ${endDay}, ${endYear}`
   }
 
   return (
-    <div className="mx-auto p-6 bg-gray-50 min-h-screen">
+    <div className="mx-auto p-3 bg-gray-50 min-h-screen">
       <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900">Contractor Availability</h1>
-        <p className="text-gray-500">{isReadOnly ? 'View weekly availability' : 'Submit your weekly availability'}</p>
+        <h1 className="text-[30px] font-bold text-[#000000]">Contractor Availability</h1>
+        <p className="text-[#6B7280] font-regular text-[14px]">
+          {isReadOnly ? 'View weekly availability' : 'Submit your weekly availability'}
+        </p>
       </div>
 
       <div className="bg-white rounded-lg shadow-sm">
-        <div className="flex items-center p-6 gap-2 border-b border-gray-200">
-          <div className="flex items-center space-x-2">
-              <img src="/assets/images/More.svg" alt="JobTrek Logo" className='mr-2' />
-            <h2 className="text-lg font-medium text-gray-900">Week of</h2>
-            
+        <div className="flex items-center justify-between p-6">
+          <div>
+            <div className="flex text-lg items-center space-x-2">
+              <div className="border-[1px] border-[#D1D5DB] rounded-[4px] p-0.5">
+                <img src="/assets/images/business-info.svg" alt="JobTrek Logo" className=" h-[18px] w-[18px]" />
+              </div>
+              <h2 className=" font-semibold text-[24px] text-[#000000]">Week of</h2>
+            </div>
+            <div className="flex items-center gap-4 mt-[9px] ml-8">
+              <div className="text-[#6B7280] text-[14px] font-regular">
+                {formatDateRange(week.startDate, week.endDate)}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="text-lg text-gray-600">{formatDateRange(week.startDate, week.endDate)}</div>
-                     </div>
         </div>
 
         <div className="p-6">
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead>
-                <tr className="text-left text-xs text-gray-500 uppercase tracking-wide">
-                  <th className="py-3">Day Selector</th>
-                  <th className="py-3">Day</th>
-                  <th className="py-3">Availability Time From</th>
-                  <th className="py-3">Availability Time To</th>
+                <tr className="text-left text-[10px] font-bold text-[#6B7280] bg-[#F6F7F9] uppercase tracking-wide rounded-[8px] h-[48px]">
+                  <th className="py-3 first:rounded-l-[8px] p-5">Day Selector</th>
+                  <th className="py-3 p-5">Day</th>
+                  <th className="py-3 p-5">Availability Time (From)</th>
+                  <th className="py-3 p-5 last:rounded-r-[8px]">Availability Time (To)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#DCDDDF]">
                 {Object.keys(dayDisplay).map((key) => {
                   const k = key as keyof typeof dayDisplay
                   const row = availabilityData[k] || { selected: false, from: '09:00', to: '17:00' }
                   return (
                     <tr key={k}>
-                      <td className="py-3">
-                        <input type="checkbox" checked={!!row.selected} onChange={() => handleDayToggle(k)} disabled={isReadOnly} />
-                      </td>
-                      <td className="py-3">{dayDisplay[k]}</td>
-                      <td className="py-3">
-                        <select
-                          className={`border border-gray-300 rounded px-3 py-2 ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
-                          value={row.from}
-                          onChange={(e) => handleTimeChange(k, 'from', e.target.value)}
-                          disabled={isReadOnly}
+                      <td className="p-5">
+                        <div
+                          className={`w-[21px] h-[21px] border-2 rounded-[4px] flex items-center justify-center cursor-pointer ${
+                            row?.selected ? 'bg-[#0051FE] border-[#0051FE]' : 'bg-[#E0EAFE] border-gray-300'
+                          } ${isReadOnly ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                          onClick={() => !isReadOnly && handleDayToggle(k)}
                         >
-                          {timeOptions.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                          {row?.selected && (
+                            <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                              <path
+                                fillRule="evenodd"
+                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-5 text-[12px] font-medium text-[#000000]">{dayDisplay[k]}</td>
+                      <td className="p-5">
+                        <div className="relative inline-block w-auto">
+                          <select
+                            className={`border-[#6B7280] border-[1px] pl-2 pr-6 py-1.5 w-[112px] h-[31px] font-bold text-[12px] rounded-[8px] text-[#6B7280] text-center appearance-none ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
+                            value={row.from}
+                            onChange={(e) => handleTimeChange(k, 'from', e.target.value)}
+                            disabled={isReadOnly}
+                          >
+                            {timeOptions.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="pointer-events-none absolute inset-y-0 right-7 flex items-center justify-center">
+                            <svg
+                              className="w-4 h-4 text-[#6B7280]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </div>
+                        </div>
                       </td>
                       <td className="py-3">
-                        <select
-                          className={`border border-gray-300 rounded px-3 py-2 ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
-                          value={row.to}
-                          onChange={(e) => handleTimeChange(k, 'to', e.target.value)}
-                          disabled={isReadOnly}
-                        >
-                          {timeOptions.map((t) => (
-                            <option key={t} value={t}>{t}</option>
-                          ))}
-                        </select>
+                        <div className="relative inline-block w-auto ml-5">
+                          <select
+                            className={`border-[#6B7280] border-[1px]  pr-6 py-1.5 w-[112px] h-[31px] font-bold text-[12px] rounded-[8px] text-[#6B7280] text-center appearance-none ${isReadOnly ? 'bg-gray-50 text-gray-600' : ''}`}
+                            value={row.to}
+                            onChange={(e) => handleTimeChange(k, 'to', e.target.value)}
+                            disabled={isReadOnly}
+                          >
+                            {timeOptions.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                          <div className="pointer-events-none absolute inset-y-0 right-7 flex items-center justify-center">
+                            <svg
+                              className="w-4 h-4 text-[#6B7280]"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </div>
+                        </div>
                       </td>
                     </tr>
                   )
@@ -272,7 +325,7 @@ export default function ContractorAvailabilityEdit() {
           <div className="mt-6 flex items-center justify-end gap-3">
             <button
               onClick={() => navigate('/contractor/availability')}
-              className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50"
+              className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg h-[41px] font-bold text-[14px] hover:bg-gray-50"
               disabled={submitting}
             >
               {isReadOnly ? 'Back' : 'Cancel'}
@@ -280,10 +333,10 @@ export default function ContractorAvailabilityEdit() {
             {!isReadOnly && (
               <button
                 onClick={handleSubmit}
-                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                className="bg-[#0051FE] text-white rounded-lg font-bold text-[14px] w-[156px] h-[41px] hover:bg-blue-700 disabled:opacity-50"
                 disabled={submitting}
               >
-                {submitting ? 'Saving...' : 'Submit'}
+                {submitting ? 'Saving...' : 'Submit Availability'}
               </button>
             )}
           </div>
@@ -292,5 +345,3 @@ export default function ContractorAvailabilityEdit() {
     </div>
   )
 }
-
-
