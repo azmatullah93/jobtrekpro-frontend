@@ -119,10 +119,10 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                     id="name"
                     value={formData.name}
                     onChange={(e) => {
-                      const value = e.target.value;
+                      const value = e.target.value
                       // Allow only alphabetic characters and spaces
-                      const filteredValue = value.replace(/[^a-zA-Z ]/g, '');
-                      setFormData({ ...formData, name: filteredValue });
+                      const filteredValue = value.replace(/[^a-zA-Z ]/g, '')
+                      setFormData({ ...formData, name: filteredValue })
                     }}
                     placeholder="Enter name"
                     required
@@ -146,17 +146,17 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                   </div>
                   <div>
                     <Label htmlFor="phone" className="text-[14px] font-semibold text-[#000000]">
-                      Business Phone Number
+                      Phone Number
                     </Label>
                     <Input
                       id="phone"
                       type="tel"
                       value={formData.phone}
                       onChange={(e) => {
-                        const value = e.target.value;
+                        const value = e.target.value
                         // Allow only numbers, +, -, (, ), and spaces
-                        const filteredValue = value.replace(/[^0-9+()\- ]/g, '');
-                        setFormData({ ...formData, phone: filteredValue });
+                        const filteredValue = value.replace(/[^0-9+()\- ]/g, '')
+                        setFormData({ ...formData, phone: filteredValue })
                       }}
                       placeholder="+1 (555) 123-4567"
                       className="mt-[16px] h-[40px] border-[1px] border-[#d1d5db] rounded-[8px] pt-[3.81px] pr-[15px] pl-[15px] pb-[3.81px] font-regular text-[14px] text-black placeholder:text-[#6b7280]"
