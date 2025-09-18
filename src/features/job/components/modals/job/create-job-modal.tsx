@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import AddClientModal from '@/components/clients/AddClientModal'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { useEvent } from '@/hooks'
 import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
+import { useEvent } from '@/hooks'
 import api from '@/lib/axios'
-import AddClientModal from '@/components/clients/AddClientModal'
-import { Badge } from '@/components/ui/badge'
-import { X, Plus, Edit3 } from 'lucide-react'
+import { Edit3, Plus, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import ContractorAssignmentStep from './steps/ContractorAssignmentStep'
 import InvoiceSummaryStep from './steps/InvoiceSummaryStep'
 
@@ -39,7 +39,6 @@ export default function CreateJobModal() {
   const [newTagName, setNewTagName] = useState('')
   const [newTagColor, setNewTagColor] = useState('#0051FE')
   const [showColorPicker, setShowColorPicker] = useState(false)
-  const [showTagSuggestions, setShowTagSuggestions] = useState(false)
   const [tagToDelete, setTagToDelete] = useState<{name: string, color: string} | null>(null)
 
   // Price book state
