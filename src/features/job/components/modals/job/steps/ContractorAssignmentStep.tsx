@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import api from '@/lib/axios'
 import React, { useState, useEffect } from 'react'
+import { GripVertical, ArrowUpDown } from 'lucide-react'
 
 interface ContractorAssignmentStepProps {
   onNext: () => void
@@ -23,8 +24,8 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   // Availability toggles removed; availability comes from Step 2 date/time
 
   // Tags state (Step 4 multi-select for filtering only)
-  const [availableTags, setAvailableTags] = useState<string[]>([])
-  const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const [availableContractorTags, setAvailableContractorTags] = useState<string[]>([])
+  const [contractorTags, setContractorTags] = useState<string[]>([])
 
   // Routing preference state
   const [routingPreference, setRoutingPreference] = useState({
@@ -70,7 +71,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   }
 
   const toggleTag = (tag: string) => {
-    setSelectedTags(prev => 
+    setContractorTags(prev => 
       prev.includes(tag) 
         ? prev.filter(t => t !== tag)
         : [...prev, tag]
@@ -90,8 +91,8 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         
         // Store contractor data and extract tags
         setAllContractorsData(approvedContractors)
-        const contractorTags = extractContractorTags(approvedContractors)
-        setAvailableTags(contractorTags)
+        const cTags = extractContractorTags(approvedContractors)
+        setAvailableContractorTags(cTags)
         
         console.log('🏷️ Loaded tags on mount:', contractorTags)
         console.log('🏷️ Approved contractors with tags:', approvedContractors.filter(c => c.tags && c.tags.length > 0))
@@ -146,7 +147,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       
       // 2) Fetch contractors and keep only those with approved status
       const contractorsRes = await api.get('/contractors', {
-        params: { status: 'approved', _ts: Date.now() },
+        params: { status: 'approved', scope: availabilityFilter === 'all' ? 'all' : undefined, _ts: Date.now() },
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       })
       const allContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')
@@ -196,7 +197,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         let availabilityScore = 0
         let totalAvailabilityChecks = 0
         
-        // Calculate availability match score
+        // Calculate availability match score - STRICT TIME FILTERING
         if (contractorAvailability) {
           const availabilityData = contractorAvailability.availability
 
@@ -208,23 +209,49 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               const map: any = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
               const key = map[dayIndex]
               const day = availabilityData?.[key]
-              // If day is not selected, then contractor is not available that day
+              
+              // STRICT: If day is not selected, contractor is NOT available
               if (!day || !day.selected) {
-                // Force zero availability by not incrementing and marking no checks matched
                 totalAvailabilityChecks = Math.max(totalAvailabilityChecks, 1)
-              } else if (jobTime) {
-                // Validate time (and duration if provided) falls within from/to window
+                // availabilityScore remains 0
+              } else if (jobTime && durationHours) {
+                // STRICT TIME SLOT FILTERING: Must cover FULL requested duration
                 const toMinutes = (t: string) => { const [h,m] = t.split(':').map((n: string) => parseInt(n,10)); return h*60+m }
                 const selStart = toMinutes(jobTime)
-                const selEnd = selStart + Math.round((durationHours || 0) * 60)
+                const selEnd = selStart + Math.round(durationHours * 60)
+                const from = toMinutes(day.from)
+                const to = toMinutes(day.to)
+                
+                totalAvailabilityChecks = Math.max(totalAvailabilityChecks, 1)
+                
+                // CRITICAL: Contractor must be available for the ENTIRE duration
+                // If client needs 4 hours starting at 2pm (2pm-6pm), contractor must be available from at least 2pm to 6pm
+                const fullyAvailable = (selStart >= from && selEnd <= to)
+                
+                if (fullyAvailable) {
+                  availabilityScore++
+                }
+                // If not fully available, availabilityScore remains 0
+                
+                console.log(`🕐 Time check for ${contractor.firstName} ${contractor.lastName}:`, {
+                  jobTime: `${jobTime} for ${durationHours}h`,
+                  requestedSlot: `${selStart/60}:${(selStart%60).toString().padStart(2,'0')} - ${selEnd/60}:${(selEnd%60).toString().padStart(2,'0')}`,
+                  contractorAvailable: `${from/60}:${(from%60).toString().padStart(2,'0')} - ${to/60}:${(to%60).toString().padStart(2,'0')}`,
+                  fullyAvailable,
+                  availabilityScore
+                })
+              } else if (jobTime) {
+                // If only time provided without duration, check if start time falls within window
+                const toMinutes = (t: string) => { const [h,m] = t.split(':').map((n: string) => parseInt(n,10)); return h*60+m }
+                const selStart = toMinutes(jobTime)
                 const from = toMinutes(day.from)
                 const to = toMinutes(day.to)
                 totalAvailabilityChecks = Math.max(totalAvailabilityChecks, 1)
-                // If duration provided, ensure the whole block fits; otherwise check point-in-time
-                const fits = durationHours ? (selStart >= from && selEnd <= to) : (selStart >= from && selStart <= to)
+                
+                const fits = (selStart >= from && selStart <= to)
                 if (fits) availabilityScore++
               } else {
-                // Date matches with no specific time
+                // Date matches with no specific time - contractor is available that day
                 totalAvailabilityChecks = Math.max(totalAvailabilityChecks, 1)
                 availabilityScore++
               }
@@ -233,11 +260,9 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               totalAvailabilityChecks = Math.max(totalAvailabilityChecks, 1)
             }
           }
-          
-          // Legacy availability toggles removed; only date/time applies now
         }
         
-        // Calculate service match score
+        // Calculate service match score - STRICT SERVICE FILTERING
         let serviceScore = 0
         if (selectedService) {
           const selectedServiceName = services.find(s => s.id === selectedService)?.name
@@ -245,7 +270,18 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
             const hasMatchingService = contractor.specializations?.some(spec => 
               spec.toLowerCase().includes(selectedServiceName.toLowerCase())
             )
-            if (hasMatchingService) serviceScore = 1
+            // STRICT: Only contractors with matching service get score
+            if (hasMatchingService) {
+              serviceScore = 1
+            }
+            // If no matching service, serviceScore remains 0
+            
+            console.log(`🔧 Service check for ${contractor.firstName} ${contractor.lastName}:`, {
+              selectedService: selectedServiceName,
+              contractorSpecializations: contractor.specializations,
+              hasMatchingService,
+              serviceScore
+            })
           }
         } else {
           serviceScore = 1 // If no service selected, give full score
@@ -253,12 +289,12 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         
         // Calculate tags match score
         let tagsScore = 0
-        if (selectedTags.length > 0) {
+        if (contractorTags.length > 0) {
           const contractorTagNames = contractor.tags?.map((tag: any) => tag.name?.toLowerCase()) || []
-          const matchingTags = selectedTags.filter(tag => 
+          const matchingTags = contractorTags.filter(tag => 
             contractorTagNames.includes(tag.toLowerCase())
           )
-          tagsScore = matchingTags.length / selectedTags.length
+          tagsScore = matchingTags.length / contractorTags.length
         } else {
           tagsScore = 1 // If no tags selected, give full score
         }
@@ -283,33 +319,76 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         }
       })
       
-      // Filter contractors based on availability filter selection
+      // Apply STRICT filtering based on requirements
       let filteredContractors = contractorsWithScores
       
+      // STEP 1: Filter by availability setting (available vs all)
       if (availabilityFilter === 'available') {
-        // Only show contractors who have set availability (regardless of approved status)
-        filteredContractors = contractorsWithScores.filter(contractor => contractor.hasAvailability)
-      } else {
-        // Show all approved contractors (regardless of availability status)
-        filteredContractors = contractorsWithScores
+        // Only show contractors who have set availability
+        filteredContractors = filteredContractors.filter(contractor => contractor.hasAvailability)
       }
       
-      // Sort by availability match (if date/time provided) then by match percentage
+      // STEP 2: STRICT TIME FILTERING (Only when showing Available contractors)
+      if (availabilityFilter === 'available' && jobDate && jobTime && durationHours) {
+        filteredContractors = filteredContractors.filter(contractor => {
+          // Must have availability score > 0 (meaning they can cover the full time slot)
+          return contractor.availabilityScore > 0
+        })
+        console.log(`🕐 After strict time filtering (${jobDate} ${jobTime} for ${durationHours}h): ${filteredContractors.length} contractors`)
+      }
+      
+      // STEP 3: STRICT SERVICE FILTERING - Only show contractors with matching services
+      if (selectedService) {
+        const originalCount = filteredContractors.length
+        filteredContractors = filteredContractors.filter(contractor => {
+          // Must have service score > 0 (meaning they have the required service)
+          return contractor.serviceScore > 0
+        })
+        console.log(`🔧 After strict service filtering (${selectedService}): ${filteredContractors.length} contractors (was ${originalCount})`)
+      }
+      
+      // STEP 4: ADVANCED SORTING - Tags and Distance
       filteredContractors = filteredContractors.sort((a, b) => {
-        // First sort by availability match (if date/time provided)
-        if (jobDate) {
+        // First priority: Availability match (only in Available mode with date/time)
+        if (availabilityFilter === 'available' && jobDate && jobTime && durationHours) {
           const aAvail = a.availabilityScore > 0 ? 1 : 0
           const bAvail = b.availabilityScore > 0 ? 1 : 0
           if (aAvail !== bAvail) return bAvail - aAvail
         }
-        // Then by match percentage
+        
+        // Second priority: Service match (if service selected)
+        if (selectedService) {
+          const aService = a.serviceScore > 0 ? 1 : 0
+          const bService = b.serviceScore > 0 ? 1 : 0
+          if (aService !== bService) return bService - aService
+        }
+        
+        // Third priority: Tag matches (if tags selected)
+        if (contractorTags.length > 0) {
+          const aTagScore = a.tagsScore || 0
+          const bTagScore = b.tagsScore || 0
+          if (Math.abs(aTagScore - bTagScore) > 0.1) { // Significant difference
+            return bTagScore - aTagScore
+          }
+        }
+        
+        // Fourth priority: Nearest contractor (if selected)
+        if (routingPreference.nearest) {
+          // For now, use a simple heuristic based on service radius
+          // Smaller service radius = closer/more focused contractor
+          const aRadius = a.serviceRadius || 999
+          const bRadius = b.serviceRadius || 999
+          if (aRadius !== bRadius) return aRadius - bRadius
+        }
+        
+        // Final priority: Overall match percentage
         return (b.matchPercentage || 0) - (a.matchPercentage || 0)
       })
 
       console.log('🔍 Filtered contractors:', filteredContractors)
       console.log('📊 Contractors with availability:', contractorsWithScores.filter(c => c.hasAvailability))
       console.log('📅 Job date:', jobDate, 'Job time:', jobTime, 'Duration:', durationHours)
-      console.log('🎯 Selected service:', selectedService, 'Selected tags:', selectedTags)
+      console.log('🎯 Selected service:', selectedService, 'Contractor tags:', contractorTags)
       console.log('🎯 Availability filter:', availabilityFilter)
       
       // Debug: Show which contractors have availability
@@ -332,19 +411,25 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       setAllContractorsData(allContractors)
       
       // Extract and set available tags from approved contractors only
-      const contractorTags = extractContractorTags(allContractors)
-      setAvailableTags(contractorTags)
-      console.log('🏷️ Available tags from approved contractors:', contractorTags)
+      const extractedTags = extractContractorTags(allContractors)
+      setAvailableContractorTags(extractedTags)
+      console.log('🏷️ Available tags from approved contractors:', extractedTags)
       console.log('🏷️ All approved contractors data:', allContractors)
       console.log('🏷️ Approved contractors with tags:', allContractors.filter(c => c.tags && c.tags.length > 0))
 
-      // Transform to our UI format
+      // Transform to our UI format with enhanced data
       const transformedContractors = filteredContractors.map((contractor, index) => ({
         id: contractor.id,
         name: `${contractor.firstName} ${contractor.lastName}`,
-        availability: 'Available (Monday - Sunday)', // Default for now
-        skill: contractor.specializations?.[0] || 'General',
-        routing: 'Nearest Contractor', // Default for now
+        availability: jobDate && jobTime && durationHours 
+          ? `Available for ${durationHours}h on ${new Date(jobDate).toLocaleDateString()}`
+          : 'Available (See Schedule)',
+        skill: selectedService 
+          ? (services.find(s => s.id === selectedService)?.name || contractor.specializations?.[0] || 'General')
+          : (contractor.specializations?.[0] || 'General'),
+        routing: routingPreference.nearest 
+          ? `${contractor.serviceRadius || 'Unknown'} km radius`
+          : 'Standard Routing',
         hourlyRate: contractor.hourlyRate,
         skillLevel: contractor.skillLevel,
         yearsExperience: contractor.yearsExperience,
@@ -354,7 +439,12 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         availabilityScore: contractor.availabilityScore,
         serviceScore: contractor.serviceScore,
         tagsScore: contractor.tagsScore,
-        specializations: contractor.specializations
+        hasAvailability: contractor.hasAvailability,
+        specializations: contractor.specializations,
+        // Enhanced display info
+        isTimeMatch: contractor.availabilityScore > 0,
+        isServiceMatch: contractor.serviceScore > 0,
+        tagMatchCount: contractorTags.length > 0 ? Math.round((contractor.tagsScore || 0) * contractorTags.length) : 0
       }))
 
       // Partition: top 3 as highest priority, next 2 as medium
@@ -390,6 +480,8 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       setPriorityList(selected)
     }
     setIsPriorityMode(true)
+    // Scroll to top to mimic navigating to a dedicated screen
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch (_) {}
   }
 
   const exitPriorityMode = () => {
@@ -443,15 +535,20 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                   <div className="flex-1 flex items-center text-sm text-gray-700 gap-3">
                     <div className="min-w-[140px] font-medium">{c.name}</div>
                     <span className="text-gray-300">|</span>
-                    <div className="min-w-[210px]">{c.availability || 'Available'}</div>
+                    <div className="min-w-[210px]">{c.availability || 'Available Monday - Sunday'}</div>
                     <span className="text-gray-300">|</span>
-                    <Badge className="bg-blue-100 text-blue-800">{c.skill || (c.specializations?.[0] ?? 'General')}</Badge>
+                    <Badge className="bg-blue-100 text-blue-800">{c.skill || (c.specializations?.[0] ?? 'Plumbing')}</Badge>
                     <span className="text-gray-300">|</span>
                     <div className="min-w-[180px]">{c.routing || 'Nearest Contractor'}</div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button type="button" variant="outline" className="h-8 px-2" onClick={() => movePriorityItem(index, 'up')}>↑</Button>
-                    <Button type="button" variant="outline" className="h-8 px-2" onClick={() => movePriorityItem(index, 'down')}>↓</Button>
+                    <button type="button" className="h-8 w-8 grid place-items-center rounded border text-gray-600 hover:bg-gray-50" onClick={() => movePriorityItem(index, 'up')}>
+                      <ArrowUpDown size={14} />
+                    </button>
+                    <span className="text-gray-300">|</span>
+                    <button type="button" className="h-8 w-8 grid place-items-center rounded border text-gray-600 hover:bg-gray-50" onClick={() => movePriorityItem(index, 'down')}>
+                      <GripVertical size={14} />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -467,6 +564,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         
         <div className="space-y-6">
           {/* Contractors Priority Setup */}
+          {!isPriorityMode && (
           <div className="border border-gray-200 rounded-xl bg-gray-50 p-6">
             <h4 className="text-base font-semibold mb-6">Contractors Priority Setup</h4>
             
@@ -524,11 +622,11 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               <h5 className="text-sm font-medium text-gray-700">Tags (Skills/Zones)</h5>
               
               {/* Selected Tags */}
-              {selectedTags.length > 0 && (
+              {contractorTags.length > 0 && (
                 <div className="mb-4">
                   <div className="text-xs text-gray-600 mb-2">Selected Tags:</div>
                   <div className="flex flex-wrap gap-2">
-                    {selectedTags.map((tag, index) => {
+                    {contractorTags.map((tag, index) => {
                       // Find the tag color from allContractorsData
                       const tagWithColor = allContractorsData.find(contractor => 
                         contractor.tags?.some((t: any) => t.name === tag)
@@ -556,12 +654,12 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               {/* Available Tags */}
               <div className="text-xs text-gray-600 mb-2">Click to select tags:</div>
               <div className="flex flex-wrap gap-2">
-                {availableTags.length === 0 ? (
+                {availableContractorTags.length === 0 ? (
                   <div className="text-sm text-gray-500 italic">
                     No tags available from approved contractors
                   </div>
                 ) : (
-                  availableTags.map((tag, index) => {
+                  availableContractorTags.map((tag, index) => {
                   // Find the tag color from allContractorsData
                   const tagWithColor = allContractorsData.find(contractor => 
                     contractor.tags?.some((t: any) => t.name === tag)
@@ -572,16 +670,16 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                       key={index}
                       variant="outline"
                       className={`cursor-pointer px-3 py-1 rounded-full text-sm transition-colors ${
-                        selectedTags.includes(tag)
+                        contractorTags.includes(tag)
                           ? 'border-2 border-blue-500'
                           : 'hover:opacity-80'
                       }`}
                       style={{
-                        backgroundColor: selectedTags.includes(tag) 
+                        backgroundColor: contractorTags.includes(tag) 
                           ? '#E3F2FD' 
                           : tagWithColor?.color || '#F3F4F6',
                         color: 'black',
-                        borderColor: selectedTags.includes(tag) ? '#3B82F6' : tagWithColor?.color || '#D1D5DB'
+                        borderColor: contractorTags.includes(tag) ? '#3B82F6' : tagWithColor?.color || '#D1D5DB'
                       }}
                       onClick={() => toggleTag(tag)}
                     >
@@ -619,21 +717,33 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               {isLoadingContractors ? 'Searching...' : 'Find Contractors'}
             </Button>
           </div>
+          )}
         </div>
 
         {/* Available Contractors Section */}
-        {contractors.length > 0 ? (
+        {!isPriorityMode && contractors.length > 0 ? (
           <div className="space-y-4 mt-3">
             <div className="flex items-center justify-between">
               <h4 className="text-base font-semibold">
-                {availabilityFilter === 'available' ? 'Contractors with Set Availability' : 'All Approved Contractors'} (Sorted by Match %)
+                Filtered Contractors
+                {jobDate && jobTime && durationHours && (
+                  <span className="text-sm font-normal text-green-600 ml-2">
+                    (Available for {durationHours}h on {new Date(jobDate).toLocaleDateString()})
+                  </span>
+                )}
               </h4>
               <div className="text-xs text-gray-500">
                 {contractors.length > 0 && (
                   <>
                     Showing {contractors.length} contractor{contractors.length !== 1 ? 's' : ''}
                     {availabilityFilter === 'available' && (
-                      <span className="ml-1 text-green-600">(Available only)</span>
+                      <span className="ml-1 text-green-600">(With availability set)</span>
+                    )}
+                    {selectedService && (
+                      <span className="ml-1 text-blue-600">({services.find(s => s.id === selectedService)?.name} only)</span>
+                    )}
+                    {contractorTags.length > 0 && (
+                      <span className="ml-1 text-purple-600">(Tags: {contractorTags.join(', ')})</span>
                     )}
                   </>
                 )}
@@ -675,18 +785,41 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                         {Math.round(matchPercentage)}% match
                       </Badge>
                     </div>
-                    <div className="text-xs text-gray-600 mt-1">
-                      {contractor.availability} | {contractor.skill} | {contractor.routing}
-                      {contractor.hourlyRate && ` | $${contractor.hourlyRate}/hr`}
-                      {contractor.skillLevel && ` | ${contractor.skillLevel}`}
-                      {contractor.serviceRadius && (
-                        <span className="ml-2 text-blue-600">
-                          📍 {contractor.serviceRadius} km radius
-                        </span>
+                    <div className="text-xs text-gray-600 mt-1 flex flex-wrap gap-2 items-center">
+                      <span>{contractor.availability} | {contractor.skill} | {contractor.routing}</span>
+                      {contractor.hourlyRate && <span>| ${contractor.hourlyRate}/hr</span>}
+                      {contractor.skillLevel && <span>| {contractor.skillLevel}</span>}
+                      {/* Availability indicator for All vs Available modes */}
+                      {availabilityFilter === 'all' && (
+                        contractor.isTimeMatch && jobDate && jobTime && durationHours ? (
+                          <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">Available for selected time</Badge>
+                        ) : (
+                          <Badge variant="secondary" className="bg-red-100 text-red-800 text-xs">Not available for selected time</Badge>
+                        )
                       )}
                     </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      Specializations: {contractor.specializations?.join(', ') || 'None'}
+                    <div className="text-xs text-gray-500 mt-1 flex flex-wrap gap-2 items-center">
+                      <span>Specializations: {contractor.specializations?.join(', ') || 'None'}</span>
+                      {contractor.isTimeMatch && jobDate && jobTime && durationHours && (
+                        <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                          ✓ Time Match
+                        </Badge>
+                      )}
+                      {contractor.isServiceMatch && selectedService && (
+                        <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs">
+                          ✓ Service Match
+                        </Badge>
+                      )}
+                      {contractor.tagMatchCount > 0 && (
+                        <Badge variant="secondary" className="bg-purple-100 text-purple-800 text-xs">
+                          {contractor.tagMatchCount}/{contractorTags.length} Tags
+                        </Badge>
+                      )}
+                      {contractor.serviceRadius && (
+                        <Badge variant="outline" className="text-xs">
+                          📍 {contractor.serviceRadius}km radius
+                        </Badge>
+                      )}
                     </div>
                   </div>
                   <Badge 
@@ -707,10 +840,42 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
             </Button>
           </div>
         ) : (
+          !isPriorityMode && (
           <div className="text-center py-8 text-gray-500">
-            <p>No contractors found matching your criteria.</p>
-            <p className="text-sm mt-2">Try adjusting your search filters or check if contractors have set their availability.</p>
+            <div className="text-lg mb-4">🔍 No contractors found matching your criteria</div>
+            <div className="space-y-2 text-sm">
+              {jobDate && jobTime && durationHours && (
+                <p className="text-orange-600">
+                  • No contractors are available for {durationHours} hours starting at {jobTime} on {new Date(jobDate).toLocaleDateString()}
+                </p>
+              )}
+              {selectedService && (
+                <p className="text-blue-600">
+                  • No contractors offer {services.find(s => s.id === selectedService)?.name} service
+                </p>
+              )}
+              {contractorTags.length > 0 && (
+                <p className="text-purple-600">
+                  • No contractors match the selected tags: {contractorTags.join(', ')}
+                </p>
+              )}
+              {availabilityFilter === 'available' && (
+                <p className="text-green-600">
+                  • Only showing contractors who have set their availability
+                </p>
+              )}
+            </div>
+            <div className="mt-6 space-y-2 text-sm text-gray-600">
+              <p><strong>Try:</strong></p>
+              <ul className="list-disc list-inside space-y-1">
+                <li>Selecting "All Contractors" instead of "Only Available Contractors"</li>
+                <li>Choosing a different service or removing the service filter</li>
+                <li>Removing some tag filters</li>
+                <li>Selecting a different date/time or reducing the duration</li>
+              </ul>
+            </div>
           </div>
+          )
         )}
       </div>
 

@@ -11,6 +11,7 @@ import AddClientModal from '@/components/clients/AddClientModal'
 import { Badge } from '@/components/ui/badge'
 import { X, Plus, Edit3 } from 'lucide-react'
 import ContractorAssignmentStep from './steps/ContractorAssignmentStep'
+import InvoiceSummaryStep from './steps/InvoiceSummaryStep'
 
 const steps = [
   'Select Client',
@@ -23,7 +24,7 @@ const steps = [
 export default function CreateJobModal() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState(0)
-  const { on } = useEvent()
+  const { on, emit } = useEvent()
 
   // Clients state
   const [clients, setClients] = useState<any[]>([])
@@ -33,7 +34,7 @@ export default function CreateJobModal() {
   const [selectedClient, setSelectedClient] = useState<any>(null)
 
   // Tags state
-  const [selectedTags, setSelectedTags] = useState<Array<{name: string, color: string}>>([])
+  const [jobTags, setJobTags] = useState<Array<{name: string, color: string}>>([])
   const [customTags, setCustomTags] = useState<Array<{name: string, color: string}>>([])
   const [newTagName, setNewTagName] = useState('')
   const [newTagColor, setNewTagColor] = useState('#0051FE')
@@ -285,20 +286,20 @@ export default function CreateJobModal() {
   }
 
   const toggleTagSelection = (tag: {name: string, color: string}) => {
-    const isSelected = selectedTags.some(selectedTag => selectedTag.name === tag.name)
+    const isSelected = jobTags.some(selectedTag => selectedTag.name === tag.name)
     if (isSelected) {
-      setSelectedTags([]) // single-select: deselect if clicked again
+      setJobTags([]) // single-select: deselect if clicked again
     } else {
-      setSelectedTags([tag]) // single-select: replace with the new tag
+      setJobTags([tag]) // single-select: replace with the new tag
     }
   }
 
   const removeSelectedTag = (tagName: string) => {
-    setSelectedTags(selectedTags.filter(tag => tag.name !== tagName))
+    setJobTags(jobTags.filter(tag => tag.name !== tagName))
   }
 
   const isTagSelected = (tagName: string) => {
-    return selectedTags.some(tag => tag.name === tagName)
+    return jobTags.some(tag => tag.name === tagName)
   }
 
   const confirmDeleteTag = (tag: {name: string, color: string}) => {
@@ -312,7 +313,7 @@ export default function CreateJobModal() {
     setCustomTags(customTags.filter(tag => tag.name !== tagToDelete.name))
     
     // Remove from selected tags if selected
-    setSelectedTags(selectedTags.filter(tag => tag.name !== tagToDelete.name))
+    setJobTags(jobTags.filter(tag => tag.name !== tagToDelete.name))
     
     setTagToDelete(null)
   }
@@ -323,6 +324,55 @@ export default function CreateJobModal() {
 
   const next = () => setStep((s) => Math.min(s + 1, steps.length - 1))
   const prev = () => setStep((s) => Math.max(s - 1, 0))
+
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const handleSubmit = async () => {
+    if (!selectedClient?.id) return
+    if (!jobTitle) return
+    if (!jobDate || !jobTime) return
+
+    setIsSubmitting(true)
+    try {
+      const payload: any = {
+        clientId: selectedClient.id,
+        title: jobTitle,
+        description: jobDescription || additionalNotes || '',
+        jobDate,
+        jobTime,
+        durationHours: serviceDuration ? parseFloat(serviceDuration) : undefined,
+        // Use the current title the user can edit as the requested service name
+        requestedService: jobTitle || undefined,
+        // Single-select job tag (first selected tag)
+        jobTag: jobTags[0]?.name || undefined,
+        // Store fully editable service details
+        serviceDetails: {
+          durationHours: serviceDuration ? parseFloat(serviceDuration) : null,
+          basePrice: serviceBasePrice ? parseFloat(serviceBasePrice) : null,
+          materialsCost: serviceMaterialsCost ? parseFloat(serviceMaterialsCost) : null,
+          markup: serviceMarkup ? parseFloat(serviceMarkup) : null,
+          keywords: serviceKeywords || '',
+          image: serviceImage || '',
+          categoryId: selectedCategory || null,
+          subcategoryId: selectedSubcategory || null,
+          selectedSubcategoryName: selectedSubcategoryDetails?.name || null
+        },
+        selectedTags: jobTags.map((t) => t.name),
+        locationAddress: selectedClient.address || undefined
+      }
+
+      const res = await api.post('/jobs', payload)
+      if (res?.data?.success) {
+        setOpen(false)
+        // Emit event to refresh jobs list
+        emit('JOB_CREATED')
+      }
+    } catch (e) {
+      console.error('Failed to create job', e)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -445,9 +495,9 @@ export default function CreateJobModal() {
                 <div className="text-xs mb-2">Tags</div>
                 
                 {/* Selected Tags Display */}
-                {selectedTags.length > 0 && (
+                {jobTags.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-3">
-                    {selectedTags.map((tag, index) => (
+                    {jobTags.map((tag, index) => (
                       <Badge 
                         key={index}
                         className="px-3 py-1 text-xs rounded-full flex items-center gap-1"
@@ -895,13 +945,8 @@ export default function CreateJobModal() {
           />
         )}
 
-        {step > 3 && (
-          <div className="flex justify-between mt-6">
-            <Button variant="outline" onClick={prev}>
-              Previous
-            </Button>
-            <Button onClick={next}>Next</Button>
-          </div>
+        {step === 4 && (
+          <InvoiceSummaryStep onPrev={prev} onSubmit={handleSubmit} />
         )}
       </DialogContent>
     </Dialog>
