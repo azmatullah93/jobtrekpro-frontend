@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
 import { cn } from '@/lib/utils'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Users, X, Edit3 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 interface ContractorProfile {
@@ -58,6 +58,105 @@ const Contractors = () => {
   const [isPendingOpen, setIsPendingOpen] = useState(false)
   const [isPendingDetailsOpen, setIsPendingDetailsOpen] = useState(false)
   const [showInlineDetails, setShowInlineDetails] = useState(false)
+  // Contractor Step 3 Tags (replicate job tags UI)
+  const [contractorSelectedTags, setContractorSelectedTags] = useState<Array<{ name: string; color: string }>>([])
+  const [contractorCustomTags, setContractorCustomTags] = useState<Array<{ name: string; color: string }>>([])
+  const [contractorNewTagName, setContractorNewTagName] = useState('')
+  const [contractorNewTagColor, setContractorNewTagColor] = useState('#0051FE')
+  const [contractorShowColorPicker, setContractorShowColorPicker] = useState(false)
+  const [contractorHue, setContractorHue] = useState(220)
+  const [contractorSaturation, setContractorSaturation] = useState(100)
+  const [contractorLightness, setContractorLightness] = useState(50)
+  const [contractorOpacity, setContractorOpacity] = useState(100)
+
+  const contractorSuggestedTags = [
+    { name: 'Urgent', color: '#EF4444' },
+    { name: 'Regular', color: '#10B981' },
+    { name: 'Maintenance', color: '#3B82F6' },
+    { name: 'Emergency', color: '#F59E0B' },
+    { name: 'Installation', color: '#8B5CF6' },
+    { name: 'Repair', color: '#EC4899' }
+  ]
+  const contractorAllAvailableTags = [...contractorSuggestedTags, ...contractorCustomTags]
+
+  const hslToHex = (h: number, s: number, l: number) => {
+    h = h / 360
+    s = s / 100
+    l = l / 100
+
+    const hue2rgb = (p: number, q: number, t: number) => {
+      if (t < 0) t += 1
+      if (t > 1) t -= 1
+      if (t < 1 / 6) return p + (q - p) * 6 * t
+      if (t < 1 / 2) return q
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+      return p
+    }
+
+    let r, g, b
+    if (s === 0) {
+      r = g = b = l
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+      const p = 2 * l - q
+      r = hue2rgb(p, q, h + 1 / 3)
+      g = hue2rgb(p, q, h)
+      b = hue2rgb(p, q, h - 1 / 3)
+    }
+
+    const toHex = (c: number) => {
+      const hex = Math.round(c * 255).toString(16)
+      return hex.length === 1 ? '0' + hex : hex
+    }
+
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  }
+
+  useEffect(() => {
+    const hexColor = hslToHex(contractorHue, contractorSaturation, contractorLightness)
+    setContractorNewTagColor(hexColor)
+  }, [contractorHue, contractorSaturation, contractorLightness])
+
+  const contractorAddCustomTag = () => {
+    if (!contractorNewTagName.trim()) return
+    const tagExists = contractorCustomTags.some(
+      (tag) => tag.name.toLowerCase() === contractorNewTagName.toLowerCase()
+    )
+    if (tagExists) return
+    const newTag = { name: contractorNewTagName.trim(), color: contractorNewTagColor }
+    setContractorCustomTags([...contractorCustomTags, newTag])
+    setContractorSelectedTags([...contractorSelectedTags, newTag]) // Auto-select when added
+    setContractorNewTagName('')
+    setContractorShowColorPicker(false)
+  }
+
+  const contractorToggleTagSelection = (tag: { name: string; color: string }) => {
+    const isSelected = contractorSelectedTags.some((t) => t.name === tag.name)
+    if (isSelected) {
+      setContractorSelectedTags([]) // single-select like job UI
+    } else {
+      setContractorSelectedTags([tag])
+    }
+  }
+
+  const contractorRemoveSelectedTag = (tagName: string) => {
+    setContractorSelectedTags(contractorSelectedTags.filter((t) => t.name !== tagName))
+  }
+
+  const contractorConfirmDeleteTag = (tag: { name: string; color: string }) => {
+    setContractorTagToDelete(tag)
+  }
+
+  const [contractorTagToDelete, setContractorTagToDelete] = useState<{ name: string; color: string } | null>(null)
+  const contractorDeleteTag = () => {
+    if (!contractorTagToDelete) return
+    setContractorCustomTags(contractorCustomTags.filter((t) => t.name !== contractorTagToDelete.name))
+    setContractorSelectedTags(
+      contractorSelectedTags.filter((t) => t.name !== contractorTagToDelete.name)
+    )
+    setContractorTagToDelete(null)
+  }
+  const contractorCancelDeleteTag = () => setContractorTagToDelete(null)
 
   // Helper function to normalize avatar URL
   const normalizeAvatarUrl = (url: string | null | undefined): string | null => {
@@ -501,6 +600,7 @@ const Contractors = () => {
         insuranceProvider: newContractor.insuranceProvider || null, // camelCase
         emergencyContactName: newContractor.emergencyContactName || null, // camelCase
         emergencyContactPhone: newContractor.emergencyContactPhone || null, // camelCase
+        tags: contractorSelectedTags, // Add selected tags to database
         status: 'pending'
       }
       console.log('💾 Inserting contractor data:', contractorData)
@@ -544,6 +644,12 @@ const Contractors = () => {
         emergencyContactName: '',
         emergencyContactPhone: ''
       })
+      // Reset contractor tags
+      setContractorSelectedTags([])
+      setContractorCustomTags([])
+      setContractorNewTagName('')
+      setContractorNewTagColor('#0051FE')
+      setContractorShowColorPicker(false)
 
       // Reload contractors list
       await loadContractors()
@@ -623,6 +729,12 @@ const Contractors = () => {
                         emergencyContactName: '',
                         emergencyContactPhone: ''
                       })
+                      // Reset contractor tags
+                      setContractorSelectedTags([])
+                      setContractorCustomTags([])
+                      setContractorNewTagName('')
+                      setContractorNewTagColor('#0051FE')
+                      setContractorShowColorPicker(false)
                     } else {
                       // Opening fresh: ensure step and errors reset too
                       setOnboardingStep(1)
@@ -950,6 +1062,157 @@ const Contractors = () => {
                         <h3 className="text-lg font-semibold">Location & Equipment</h3>
 
                         <div className="space-y-4">
+                          {/* Contractor Tags (before Service Radius) */}
+                          <div className="space-y-4">
+                            <h5 className="text-sm font-medium text-gray-700">Contractor Tags</h5>
+
+                            {/* Show Added Tags */}
+                            {contractorSelectedTags.length > 0 && (
+                              <div className="flex flex-wrap gap-2 mb-4">
+                                {contractorSelectedTags.map((tag, index) => (
+                                  <Badge
+                                    key={index}
+                                    className="px-3 py-1 text-xs rounded-full flex items-center gap-1"
+                                    style={{ backgroundColor: tag.color, color: 'black' }}
+                                  >
+                                    {tag.name}
+                                    <X
+                                      size={12}
+                                      className="cursor-pointer hover:bg-black/10 rounded"
+                                      onClick={() => contractorRemoveSelectedTag(tag.name)}
+                                    />
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Add New Custom Tag */}
+                            <div className="space-y-3">
+                              <div className="text-xs font-medium">Add New Custom Tag</div>
+                              <div className="flex gap-2">
+                                <div className="flex-1 relative">
+                                  <Input
+                                    placeholder="Enter Tag e.g. 'Urgent'"
+                                    value={contractorNewTagName}
+                                    onChange={(e) => setContractorNewTagName(e.target.value)}
+                                    className="pr-8"
+                                  />
+                                  <Edit3 size={16} className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                                </div>
+                                <Button
+                                  type="button"
+                                  onClick={() => setContractorShowColorPicker(!contractorShowColorPicker)}
+                                  variant="outline"
+                                  className="px-3"
+                                >
+                                  <div className="w-4 h-4 rounded border" style={{ backgroundColor: contractorNewTagColor }} />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  onClick={contractorAddCustomTag}
+                                  disabled={!contractorNewTagName.trim()}
+                                  className="px-3"
+                                >
+                                  Add
+                                </Button>
+                              </div>
+
+                              {contractorShowColorPicker && (
+                                <div className="p-4 border rounded-lg bg-white shadow-lg space-y-4">
+                                  <div className="text-sm font-medium">Choose Color</div>
+
+                                  {/* Main Color Square */}
+                                  <div className="relative">
+                                    <div
+                                      className="w-48 h-48 rounded border-2 border-gray-300 cursor-crosshair relative overflow-hidden"
+                                      style={{
+                                        background: `linear-gradient(to right, 
+                              hsl(${contractorHue}, 0%, 100%) 0%, 
+                              hsl(${contractorHue}, 100%, 50%) 100%
+                            ), linear-gradient(to bottom, 
+                              transparent 0%, 
+                              hsl(${contractorHue}, 100%, 0%) 100%
+                            )`
+                                      }}
+                                      onMouseDown={(e) => {
+                                        const rect = e.currentTarget.getBoundingClientRect()
+                                        const x = e.clientX - rect.left
+                                        const y = e.clientY - rect.top
+                                        const newSaturation = Math.round((x / rect.width) * 100)
+                                        const newLightness = Math.round(100 - (y / rect.height) * 100)
+                                        setContractorSaturation(Math.max(0, Math.min(100, newSaturation)))
+                                        setContractorLightness(Math.max(0, Math.min(100, newLightness)))
+                                      }}
+                                    >
+                                      <div
+                                        className="absolute w-4 h-4 border-2 border-white rounded-full shadow-lg pointer-events-none"
+                                        style={{
+                                          left: `${contractorSaturation}%`,
+                                          top: `${100 - contractorLightness}%`,
+                                          transform: 'translate(-50%, -50%)',
+                                          backgroundColor: `hsl(${contractorHue}, ${contractorSaturation}%, ${contractorLightness}%)`
+                                        }}
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* Hue Slider */}
+                                  <div>
+                                    <div className="text-xs font-medium mb-2">Hue</div>
+                                    <div className="relative">
+                                      <div
+                                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                                        style={{
+                                          background:
+                                            'linear-gradient(to right, #ff0000 0%, #ffff00 16.66%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.66%, #ff00ff 83.33%, #ff0000 100%)'
+                                        }}
+                                        onMouseDown={(e) => {
+                                          const rect = e.currentTarget.getBoundingClientRect()
+                                          const x = e.clientX - rect.left
+                                          const newHue = Math.round((x / rect.width) * 360)
+                                          setContractorHue(Math.max(0, Math.min(360, newHue)))
+                                        }}
+                                      >
+                                        <div
+                                          className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                          style={{ left: `${(contractorHue / 360) * 100}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  {/* Opacity Slider */}
+                                  <div>
+                                    <div className="text-xs font-medium mb-2">Opacity</div>
+                                    <div className="relative">
+                                      <div
+                                        className="w-full h-6 rounded border border-gray-300 cursor-pointer relative"
+                                        style={{
+                                          background: `linear-gradient(to right, 
+                                transparent 0%, 
+                                hsl(${contractorHue}, ${contractorSaturation}%, ${contractorLightness}%) 100%
+                              ), 
+                              repeating-conic-gradient(#808080 0% 25%, transparent 0% 50%) 50% / 8px 8px`
+                                        }}
+                                        onMouseDown={(e) => {
+                                          const rect = e.currentTarget.getBoundingClientRect()
+                                          const x = e.clientX - rect.left
+                                          const newOpacity = Math.round((x / rect.width) * 100)
+                                          setContractorOpacity(Math.max(0, Math.min(100, newOpacity)))
+                                        }}
+                                      >
+                                        <div
+                                          className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                          style={{ left: `${contractorOpacity}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
                           <div>
                             <Label htmlFor="serviceRadius">Service Radius (miles)</Label>
                             <div className="space-y-2">
