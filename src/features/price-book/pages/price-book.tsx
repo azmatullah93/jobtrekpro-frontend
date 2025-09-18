@@ -56,7 +56,7 @@ export default function PriceBook() {
       <PriceBookModals />
 
       <div className="flex justify-between">
-        <div className="flex flex-col gap-y-2.5">
+        <div className="flex flex-col gap-y-2">
           <h1 className="text-3xl font-bold">Price Book Manager</h1>
           <p className="text-muted-foreground text-sm">Manage your services, pricing, and upload custom price books</p>
         </div>
@@ -80,23 +80,23 @@ export default function PriceBook() {
 
       {priceBooks.data.length === 0 && <UploadPriceBook />}
 
-      <Card className="mt-10">
+      <Card className="mt-6 border-none">
         <CardHeader className="flex flex-row justify-between items-center">
           <div className="flex items-center gap-x-2">
             <TinyClock className="size-6 text-primary" />
-            <h2 className="text-xl font-bold">
+            <h2 className="text-[24px] font-semibold text-[#000000]">
               {priceBooks.data.length > 0 ? 'Your Price Book Categories' : 'Your Price Book (0 categories)'}
             </h2>
           </div>
 
           <div className="flex items-center gap-x-4">
-            <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md max-w-xs w-full h-11">
+            <div className="relative flex bg-[#F5F8FF] border border-[#D1D5DB] items-center px-2 rounded-md w-[396px] h-11">
               <Search className="absolute top-1/2 left-2 -translate-y-1/2 size-[1.125rem] text-muted-foreground shrink-0" />
               <Input
                 placeholder="Search categories..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-transparent border-none grow focus-visible:ring-0 focus-visible:ring-offset-0 rounded-none pl-6"
+                className="bg-[#F5F8FF] border-none grow rounded-none pl-6"
               />
               <Button
                 className="shrink-0 py-0 px-2 w-20 h-7 rounded-full"
@@ -110,7 +110,7 @@ export default function PriceBook() {
             <Button
               onClick={() => emit(OPEN_MANAGE_PRICE_BOOK_MODAL)}
               size="lg"
-              className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
+              className="px-3.5 gap-x-2 font-bold text-[14px] w-[153px] h-[44px] rounded-[8px] text-black bg-blue-100 border-[1px] border-[#DCDDDF] hover:bg-blue-100 hover:border-transparent"
             >
               <span>Edit Categories</span>
             </Button>

@@ -43,7 +43,7 @@ export default function PriceBookDropzone() {
   return (
     <div
       className={cn(
-        'relative p-10 border border-[#BFC5CE] py-8 flex flex-col items-center justify-center gap-y-4 rounded-md',
+        'relative p-10 border-[1px] border-dashed border-[#BFC5CE] py-8 flex flex-col items-center justify-center gap-y-4 rounded-md',
         isDragActive && 'border-primary',
         (isPending || isImporting) && 'opacity-50 pointer-events-none'
       )}
@@ -51,9 +51,14 @@ export default function PriceBookDropzone() {
     >
       <input {...getInputProps()} ref={input} />
       <UploadIcon className="size-12" />
-      <h2 className="text-xl font-bold">Drag and drop files here</h2>
-      <span className="text-muted-foreground">- OR -</span>
-      <Button type="button" size="lg" className="text-sm font-bold" onClick={() => input.current?.click()}>
+      <h2 className="text-[22px] font-bold text-[#000000]">Drag and drop files here</h2>
+      <span className="text-[#6B7280] text-[16px] font-regular">- OR -</span>
+      <Button
+        type="button"
+        size="lg"
+        className="text-[14px] font-bold bg-[#0051FE] text-[#FFFFFF] w-[124px] h-[41px]"
+        onClick={() => input.current?.click()}
+      >
         Choose File
       </Button>
 

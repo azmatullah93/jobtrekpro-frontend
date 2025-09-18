@@ -1294,7 +1294,7 @@ const Contractors = () => {
                             onClick={nextStep}
                             className="h-[41px] rounded-[8px] font-bold text-[14px] bg-blue-600 hover:bg-blue-700"
                           >
-                            Next: Legal Information
+                            Next: Vehicle & Insurance
                           </Button>
                         </div>
                       </div>
