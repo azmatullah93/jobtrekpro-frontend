@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import api from '@/lib/axios'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 
 interface ContractorAssignmentStepProps {
   onNext: () => void
@@ -23,11 +23,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   // Availability toggles removed; availability comes from Step 2 date/time
 
   // Tags state (Step 4 multi-select for filtering only)
-  const [availableTags] = useState<string[]>([
-    'Plumbing', 'Electrical', 'HVAC', 'Cleaning', 'Landscaping', 
-    'Painting', 'Carpentry', 'Roofing', 'Emergency', 'Maintenance',
-    'Installation', 'Repair', 'Commercial', 'Residential'
-  ])
+  const [availableTags, setAvailableTags] = useState<string[]>([])
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
   // Routing preference state
@@ -39,6 +35,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
 
   // Contractors state
   const [contractors, setContractors] = useState<any[]>([])
+  const [allContractorsData, setAllContractorsData] = useState<any[]>([]) // Store original contractor data with tags
   const [selectedContractors, setSelectedContractors] = useState<string[]>([])
   const [isLoadingContractors, setIsLoadingContractors] = useState(false)
 
@@ -80,6 +77,47 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
     )
   }
 
+  // Load tags immediately when component mounts
+  useEffect(() => {
+    const loadTags = async () => {
+      try {
+        // Fetch approved contractors to get their tags
+        const contractorsRes = await api.get('/contractors', {
+          params: { status: 'approved', _ts: Date.now() },
+          headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+        })
+        const approvedContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')
+        
+        // Store contractor data and extract tags
+        setAllContractorsData(approvedContractors)
+        const contractorTags = extractContractorTags(approvedContractors)
+        setAvailableTags(contractorTags)
+        
+        console.log('🏷️ Loaded tags on mount:', contractorTags)
+        console.log('🏷️ Approved contractors with tags:', approvedContractors.filter(c => c.tags && c.tags.length > 0))
+      } catch (error) {
+        console.error('Error loading contractor tags:', error)
+      }
+    }
+
+    loadTags()
+  }, [])
+
+  // Extract unique tags from contractors
+  const extractContractorTags = (contractors: any[]) => {
+    const allTags = new Set<string>()
+    contractors.forEach(contractor => {
+      if (contractor.tags && Array.isArray(contractor.tags)) {
+        contractor.tags.forEach((tag: any) => {
+          if (tag.name && typeof tag.name === 'string') {
+            allTags.add(tag.name)
+          }
+        })
+      }
+    })
+    return Array.from(allTags).sort()
+  }
+
   const findContractors = async () => {
     setIsLoadingContractors(true)
     try {
@@ -106,14 +144,14 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       console.log('📅 Availability records:', availabilityRecords)
       console.log('📅 Availability records count:', availabilityRecords.length)
       
-      // 2) Fetch contractors and keep only those with availability
+      // 2) Fetch contractors and keep only those with approved status
       const contractorsRes = await api.get('/contractors', {
         params: { status: 'approved', _ts: Date.now() },
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       })
-      const allContractors = contractorsRes.data?.data || []
-      console.log('👷 All contractors:', allContractors)
-      console.log('👷 All contractors count:', allContractors.length)
+      const allContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')
+      console.log('👷 All approved contractors:', allContractors)
+      console.log('👷 All approved contractors count:', allContractors.length)
       
       // Debug: Check for the specific contractor by email
       const targetContractor = allContractors.find(c => c.email === 'fycytiho@mailinator.com')
@@ -216,8 +254,9 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         // Calculate tags match score
         let tagsScore = 0
         if (selectedTags.length > 0) {
+          const contractorTagNames = contractor.tags?.map((tag: any) => tag.name?.toLowerCase()) || []
           const matchingTags = selectedTags.filter(tag => 
-            contractor.specializations?.some(spec => spec.toLowerCase().includes(tag.toLowerCase()))
+            contractorTagNames.includes(tag.toLowerCase())
           )
           tagsScore = matchingTags.length / selectedTags.length
         } else {
@@ -288,6 +327,16 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         email: c.email, 
         id: c.id 
       })))
+
+      // Store original approved contractor data with tags
+      setAllContractorsData(allContractors)
+      
+      // Extract and set available tags from approved contractors only
+      const contractorTags = extractContractorTags(allContractors)
+      setAvailableTags(contractorTags)
+      console.log('🏷️ Available tags from approved contractors:', contractorTags)
+      console.log('🏷️ All approved contractors data:', allContractors)
+      console.log('🏷️ Approved contractors with tags:', allContractors.filter(c => c.tags && c.tags.length > 0))
 
       // Transform to our UI format
       const transformedContractors = filteredContractors.map((contractor, index) => ({
@@ -479,16 +528,27 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                 <div className="mb-4">
                   <div className="text-xs text-gray-600 mb-2">Selected Tags:</div>
                   <div className="flex flex-wrap gap-2">
-                    {selectedTags.map((tag, index) => (
-                      <Badge
-                        key={index}
-                        variant="secondary"
-                        className="bg-green-100 text-green-800 hover:bg-green-200 cursor-pointer px-3 py-1 rounded-full text-sm"
-                        onClick={() => toggleTag(tag)}
-                      >
-                        {tag} ×
-                      </Badge>
-                    ))}
+                    {selectedTags.map((tag, index) => {
+                      // Find the tag color from allContractorsData
+                      const tagWithColor = allContractorsData.find(contractor => 
+                        contractor.tags?.some((t: any) => t.name === tag)
+                      )?.tags?.find((t: any) => t.name === tag)
+                      
+                      return (
+                        <Badge
+                          key={index}
+                          variant="secondary"
+                          className="hover:opacity-80 cursor-pointer px-3 py-1 rounded-full text-sm"
+                          style={{
+                            backgroundColor: tagWithColor?.color || '#10B981',
+                            color: 'black'
+                          }}
+                          onClick={() => toggleTag(tag)}
+                        >
+                          {tag} ×
+                        </Badge>
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -496,20 +556,40 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
               {/* Available Tags */}
               <div className="text-xs text-gray-600 mb-2">Click to select tags:</div>
               <div className="flex flex-wrap gap-2">
-                {availableTags.map((tag, index) => (
-                  <Badge
-                    key={index}
-                    variant="outline"
-                    className={`cursor-pointer px-3 py-1 rounded-full text-sm transition-colors ${
-                      selectedTags.includes(tag)
-                        ? 'bg-blue-100 text-blue-800 border-blue-300'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border-gray-300'
-                    }`}
-                    onClick={() => toggleTag(tag)}
-                  >
-                    {tag}
-                  </Badge>
-                ))}
+                {availableTags.length === 0 ? (
+                  <div className="text-sm text-gray-500 italic">
+                    No tags available from approved contractors
+                  </div>
+                ) : (
+                  availableTags.map((tag, index) => {
+                  // Find the tag color from allContractorsData
+                  const tagWithColor = allContractorsData.find(contractor => 
+                    contractor.tags?.some((t: any) => t.name === tag)
+                  )?.tags?.find((t: any) => t.name === tag)
+                  
+                  return (
+                    <Badge
+                      key={index}
+                      variant="outline"
+                      className={`cursor-pointer px-3 py-1 rounded-full text-sm transition-colors ${
+                        selectedTags.includes(tag)
+                          ? 'border-2 border-blue-500'
+                          : 'hover:opacity-80'
+                      }`}
+                      style={{
+                        backgroundColor: selectedTags.includes(tag) 
+                          ? '#E3F2FD' 
+                          : tagWithColor?.color || '#F3F4F6',
+                        color: 'black',
+                        borderColor: selectedTags.includes(tag) ? '#3B82F6' : tagWithColor?.color || '#D1D5DB'
+                      }}
+                      onClick={() => toggleTag(tag)}
+                    >
+                      {tag}
+                    </Badge>
+                  )
+                  })
+                )}
               </div>
             </div>
 

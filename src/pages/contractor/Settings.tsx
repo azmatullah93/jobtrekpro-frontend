@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -8,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { Loader2 } from 'lucide-react'
+import { Edit3, Loader2, Plus, X } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 
 const ContractorSettings: React.FC = () => {
@@ -46,6 +47,62 @@ const ContractorSettings: React.FC = () => {
     homeBaseAddress: ''
   })
 
+  // Tags state
+  const [selectedTags, setSelectedTags] = useState<Array<{ name: string; color: string }>>([])
+  const [customTags, setCustomTags] = useState<Array<{ name: string; color: string }>>([])
+  const [newTagName, setNewTagName] = useState('')
+  const [newTagColor, setNewTagColor] = useState('#0051FE')
+  const [showColorPicker, setShowColorPicker] = useState(false)
+  const [hue, setHue] = useState(220)
+  const [saturation, setSaturation] = useState(100)
+  const [lightness, setLightness] = useState(50)
+  const [opacity, setOpacity] = useState(100)
+
+  // HSL to Hex conversion function
+  const hslToHex = (h: number, s: number, l: number) => {
+    h = h / 360
+    s = s / 100
+    l = l / 100
+    const hue2rgb = (p: number, q: number, t: number) => {
+      if (t < 0) t += 1
+      if (t > 1) t -= 1
+      if (t < 1 / 6) return p + (q - p) * 6 * t
+      if (t < 1 / 2) return q
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+      return p
+    }
+    let r, g, b
+    if (s === 0) {
+      r = g = b = l
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+      const p = 2 * l - q
+      r = hue2rgb(p, q, h + 1 / 3)
+      g = hue2rgb(p, q, h)
+      b = hue2rgb(p, q, h - 1 / 3)
+    }
+    const toHex = (c: number) => {
+      const hex = Math.round(c * 255).toString(16)
+      return hex.length === 1 ? '0' + hex : hex
+    }
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  }
+
+  // Tag management functions
+  const addCustomTag = () => {
+    if (!newTagName.trim()) return
+    const newTag = { name: newTagName.trim(), color: newTagColor }
+    setSelectedTags(prev => [...prev, newTag])
+    setCustomTags(prev => [...prev, newTag])
+    setNewTagName('')
+    setNewTagColor('#0051FE')
+    setShowColorPicker(false)
+  }
+
+  const removeSelectedTag = (tagName: string) => {
+    setSelectedTags(prev => prev.filter(tag => tag.name !== tagName))
+  }
+
   useEffect(() => {
     const load = async () => {
       setLoading(true)
@@ -74,6 +131,12 @@ const ContractorSettings: React.FC = () => {
           vehicleType: c?.vehicleType || '',
           ownsTools: !!c?.ownsTools
         })
+        
+        // Load tags
+        if (c?.tags && Array.isArray(c.tags)) {
+          setSelectedTags(c.tags)
+        }
+        
         // Also load personal avatar for this contractor from /profile
         try {
           const prof = await api.get('/profile')
@@ -236,7 +299,8 @@ const ContractorSettings: React.FC = () => {
         serviceRadius: form.serviceRadius === '' ? undefined : Number(form.serviceRadius),
         hasVehicle: form.hasVehicle,
         vehicleType: form.vehicleType || undefined,
-        ownsTools: form.ownsTools
+        ownsTools: form.ownsTools,
+        tags: selectedTags
       })
       toast({ title: 'Saved', description: 'Settings updated successfully' })
     } catch (error: any) {
@@ -555,6 +619,190 @@ const ContractorSettings: React.FC = () => {
               <Label htmlFor="ownsTools">Owns Tools</Label>
             </div>
           </div>
+
+          {/* Tags Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Contractor Tags</h3>
+            
+            {/* Show Current Tags */}
+            {selectedTags.length > 0 && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700">Current Tags</Label>
+                <div className="flex flex-wrap gap-2">
+                  {selectedTags.map((tag, index) => (
+                    <Badge
+                      key={index}
+                      className="px-3 py-1 text-xs rounded-full flex items-center gap-1"
+                      style={{ backgroundColor: tag.color, color: 'black' }}
+                    >
+                      {tag.name}
+                      <X
+                        size={12}
+                        className="cursor-pointer hover:bg-black/10 rounded"
+                        onClick={() => removeSelectedTag(tag.name)}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Add New Tag */}
+            <div className="space-y-3">
+              <Label className="text-sm font-medium text-gray-700">Add New Tag</Label>
+              <div className="flex gap-2">
+                <div className="flex-1 relative">
+                  <Input
+                    placeholder="Enter tag name e.g. 'Emergency'"
+                    value={newTagName}
+                    onChange={(e) => setNewTagName(e.target.value)}
+                    className="pr-8"
+                  />
+                  <Edit3 size={16} className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                </div>
+                <Button
+                  type="button"
+                  onClick={() => setShowColorPicker(!showColorPicker)}
+                  variant="outline"
+                  className="px-3"
+                >
+                  <div
+                    className="w-4 h-4 rounded border"
+                    style={{ backgroundColor: newTagColor }}
+                  />
+                </Button>
+                <Button
+                  type="button"
+                  onClick={addCustomTag}
+                  disabled={!newTagName.trim()}
+                  className="px-3"
+                >
+                  <Plus size={16} />
+                </Button>
+              </div>
+
+              {/* Color Picker */}
+              {showColorPicker && (
+                <div className="p-4 border rounded-lg bg-white shadow-lg space-y-4">
+                  <div className="text-sm font-medium">Choose Color</div>
+
+                  {/* Main Color Square */}
+                  <div className="relative">
+                    <div
+                      className="w-48 h-48 rounded border-2 border-gray-300 cursor-crosshair relative overflow-hidden"
+                      style={{
+                        background: `linear-gradient(to right, 
+                          hsl(${hue}, 0%, 100%) 0%, 
+                          hsl(${hue}, 100%, 50%) 100%
+                        ), linear-gradient(to bottom, 
+                          transparent 0%, 
+                          hsl(${hue}, 100%, 0%) 100%
+                        )`
+                      }}
+                      onMouseDown={(e) => {
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        const x = e.clientX - rect.left
+                        const y = e.clientY - rect.top
+                        const newSaturation = Math.round((x / rect.width) * 100)
+                        const newLightness = Math.round(100 - (y / rect.height) * 100)
+                        setSaturation(Math.max(0, Math.min(100, newSaturation)))
+                        setLightness(Math.max(0, Math.min(100, newLightness)))
+                      }}
+                    >
+                      <div
+                        className="absolute w-4 h-4 border-2 border-white rounded-full shadow-lg pointer-events-none"
+                        style={{
+                          left: `${saturation}%`,
+                          top: `${100 - lightness}%`,
+                          transform: 'translate(-50%, -50%)',
+                          backgroundColor: `hsl(${hue}, ${saturation}%, ${lightness}%)`
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Hue Slider */}
+                  <div>
+                    <div className="text-xs font-medium mb-2">Hue</div>
+                    <div className="relative">
+                      <div
+                        className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                        style={{
+                          background:
+                            'linear-gradient(to right, #ff0000 0%, #ffff00 16.66%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.66%, #ff00ff 83.33%, #ff0000 100%)'
+                        }}
+                        onMouseDown={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const x = e.clientX - rect.left
+                          const newHue = Math.round((x / rect.width) * 360)
+                          setHue(Math.max(0, Math.min(360, newHue)))
+                        }}
+                      >
+                        <div
+                          className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                          style={{ left: `${(hue / 360) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Opacity Slider */}
+                  <div>
+                    <div className="text-xs font-medium mb-2">Opacity</div>
+                    <div className="relative">
+                      <div
+                        className="w-full h-6 rounded border border-gray-300 cursor-pointer relative"
+                        style={{
+                          background: `linear-gradient(to right, 
+                            transparent 0%, 
+                            hsl(${hue}, ${saturation}%, ${lightness}%) 100%
+                          ), 
+                          repeating-conic-gradient(#808080 0% 25%, transparent 0% 50%) 50% / 8px 8px`
+                        }}
+                        onMouseDown={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const x = e.clientX - rect.left
+                          const newOpacity = Math.round((x / rect.width) * 100)
+                          setOpacity(Math.max(0, Math.min(100, newOpacity)))
+                        }}
+                      >
+                        <div
+                          className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                          style={{ left: `${opacity}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Color Preview */}
+                  <div className="flex items-center gap-2">
+                    <div className="text-xs font-medium">Preview:</div>
+                    <div
+                      className="w-8 h-8 rounded border border-gray-300"
+                      style={{
+                        backgroundColor: `hsla(${hue}, ${saturation}%, ${lightness}%, ${opacity / 100})`
+                      }}
+                    />
+                    <div className="text-xs text-gray-600">
+                      {hslToHex(hue, saturation, lightness)}
+                    </div>
+                  </div>
+
+                  {/* Update color when sliders change */}
+                  <div className="hidden">
+                    {(() => {
+                      const newColor = hslToHex(hue, saturation, lightness)
+                      if (newColor !== newTagColor) {
+                        setNewTagColor(newColor)
+                      }
+                      return null
+                    })()}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="flex justify-center">
             <Button
               type="submit"
