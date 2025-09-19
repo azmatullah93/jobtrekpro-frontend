@@ -110,7 +110,7 @@ export default function PriceBook() {
             <Button
               onClick={() => emit(OPEN_MANAGE_PRICE_BOOK_MODAL)}
               size="lg"
-              className="px-3.5 gap-x-2 font-bold text-[14px] w-[153px] h-[44px] rounded-[8px] text-black bg-blue-100 border-[1px] border-[#DCDDDF] hover:bg-blue-100 hover:border-transparent"
+              className="px-3.5 gap-x-2 font-bold text-[14px] w-[138px] h-[44px] rounded-[8px] text-black bg-blue-100 border-[1px] border-[#0051FE] hover:bg-blue-100 hover:border-transparent"
             >
               <span>Edit Categories</span>
             </Button>
@@ -166,10 +166,10 @@ export default function PriceBook() {
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <h3 className="font-semibold">{item.name}</h3>
+                  <h3 className="font-semibold text-[16px]">{item.name}</h3>
                   <Link
                     to={`/dashboard/price-book/${item.id}`}
-                    className="font-bold text-primary flex items-center gap-x-0.5 text-sm"
+                    className="font-bold text-[#0051FE] flex items-center gap-x-0.4 text-[14px]"
                   >
                     <span>View Now</span>
                     <ChevronRight className="size-[1.125rem]" />

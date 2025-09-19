@@ -12,13 +12,14 @@ import { toast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Crown,
   Loader2,
   Mail,
   MapPin,
   Phone,
-  Settings,
   Shield,
   UserCheck,
   Users
@@ -284,13 +285,13 @@ export default function UserManagement() {
         // Get the new VA data from response
         const newVAData = response.data.data ||
           response.data.va || {
-          id: Date.now(), // Fallback ID
-          firstName: newVA.first_name,
-          lastName: newVA.last_name,
-          email: newVA.email,
-          mobileNumber: newVA.mobile_number,
-          status: 'invited'
-        }
+            id: Date.now(), // Fallback ID
+            firstName: newVA.first_name,
+            lastName: newVA.last_name,
+            email: newVA.email,
+            mobileNumber: newVA.mobile_number,
+            status: 'invited'
+          }
 
         // Add new VA to state without API call
         setVaAssistants((prev) => [...prev, newVAData])
@@ -768,12 +769,13 @@ export default function UserManagement() {
                         placeholder="Enter email address"
                         disabled={editingVA.status === 'active' || editingVA.status === 'approved'}
                         className={
-                          editingVA.status === 'active' || editingVA.status === 'approved' || editingVA.status === 'invited'
+                          editingVA.status === 'active' ||
+                          editingVA.status === 'approved' ||
+                          editingVA.status === 'invited'
                             ? 'opacity-50 cursor-not-allowed'
                             : ''
                         }
                       />
-
                     </div>
                     <div className="grid gap-2">
                       <Label htmlFor="edit_va_mobile">Mobile Number</Label>
@@ -840,7 +842,7 @@ export default function UserManagement() {
 
       <div className="animate-fade-in space-y-6 mt-[27px]">
         {/* Stats Cards */}
-        <div className="grid gap-[13px] md:grid-cols-4">
+        <div className="grid gap-[13px] md:grid-cols-5">
           <Card className="bg-[#ffffff] rounded-[12px] h-[129px] border-none">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
               <CardTitle className="text-[14px] text-[#000000] font-semibold">Total Users</CardTitle>
@@ -889,7 +891,7 @@ export default function UserManagement() {
             </CardHeader>
             <CardContent className="flex items-center gap-3">
               <div className="w-9 h-9 bg-orange-50 rounded-lg flex items-center justify-center">
-                <Settings className="h-full w-full text-orange-600" />
+                <img src="../assets/images/contractors.jpg" alt="" />
               </div>
               <div className="text-[32px] text-[#000000] font-bold">{userStats.technicians}</div>
             </CardContent>
@@ -925,209 +927,219 @@ export default function UserManagement() {
               </div>
             </div>
           </CardHeader>
-          <CardContent>
-            <Table className="border-collapse [&_th]:border-b-0">
-              <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
-                <TableRow>
-                  <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
-                    Avatar
-                  </TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Users</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Email</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Role</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Login</TableHead>
-                  <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Status</TableHead>
-                  <TableHead className="rounded-r-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
-                    Actions
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
-                {currentRecords.map((user) => {
-                  // Check if VA is not accepted yet
-                  const isVANotAccepted =
-                    user.userType === 'va_admin' &&
-                    (user.status === 'pending' || user.status === 'rejected' || !user.status)
+          <CardContent className="min-h-[800px] flex flex-col">
+            <div className="flex-1">
+              <Table className="border-collapse [&_th]:border-b-0 w-full">
+                <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
+                  <TableRow>
+                    <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                      Avatar
+                    </TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Users</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Email</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Role</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Login</TableHead>
+                    <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Status</TableHead>
+                    <TableHead className="rounded-r-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
+                      Actions
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="[&_tr]:border-b [&_tr:last-child]:border-b-0">
+                  {currentRecords.map((user) => {
+                    // Check if VA is not accepted yet
+                    const isVANotAccepted =
+                      user.userType === 'va_admin' &&
+                      (user.status === 'pending' || user.status === 'rejected' || !user.status)
 
-                  return (
-                    <TableRow
-                      key={user.id}
-                      className={`transition-colors ${isVANotAccepted ? 'bg-gray-50 opacity-60 hover:bg-gray-100' : 'hover:bg-muted/50'
+                    return (
+                      <TableRow
+                        key={user.id}
+                        className={`transition-colors ${
+                          isVANotAccepted ? 'bg-gray-50 opacity-60 hover:bg-gray-100' : 'hover:bg-muted/50'
                         }`}
-                      title={isVANotAccepted ? 'VA not yet accepted - limited functionality' : ''}
-                    >
-                      <TableCell>
-                        <Avatar className="h-8 w-8">
-                          {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
-                          <AvatarFallback className="bg-primary text-white text-xs font-bold">
-                            {user.name
-                              .split(' ')
-                              .map((n) => n[0])
-                              .join('')}
-                          </AvatarFallback>
-                        </Avatar>
-                      </TableCell>
-                      <TableCell className="text-[12px] font-medium text-[#0051FE]">
-                        <div className="flex items-center gap-2">
-                          {user.name}
-                          {isVANotAccepted && (
-                            <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
-                              Not Accepted
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-[12px] font-medium text-[#000000]">{user.email}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
+                        title={isVANotAccepted ? 'VA not yet accepted - limited functionality' : ''}
+                      >
+                        <TableCell>
+                          <Avatar className="h-8 w-8">
+                            {user.avatar && <AvatarImage src={user.avatar} alt={user.name} />}
+                            <AvatarFallback className="bg-primary text-white text-xs font-bold">
+                              {user.name
+                                .split(' ')
+                                .map((n) => n[0])
+                                .join('')}
+                            </AvatarFallback>
+                          </Avatar>
+                        </TableCell>
+                        <TableCell className="text-[12px] font-medium text-[#0051FE]">
+                          <div className="flex items-center gap-2">
+                            {user.name}
+                            {isVANotAccepted && (
+                              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                                Not Accepted
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-[12px] font-medium text-[#000000]">{user.email}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <Badge
+                              className="w-[112px] h-[31px] text-[12px] border-[1px] gap-[4px] border-[#0051FE] text-[#0051FE] font-bold rounded-[8px] pt-[6px] pl-[13px] pr-[13px] pb-[6px] text-center justify-center bg-white"
+                              variant={getRoleBadgeVariant(user.role)}
+                            >
+                              {user.userType === 'admin'
+                                ? user.role === 'owner'
+                                  ? 'Owner'
+                                  : user.role === 'va_admin'
+                                    ? 'VA Admin'
+                                    : 'Admin'
+                                : user.userType === 'contractor'
+                                  ? 'Contractor'
+                                  : user.userType === 'va'
+                                    ? 'VA Assistant'
+                                    : user.role === 'owner'
+                                      ? 'Owner'
+                                      : user.role === 'va_admin'
+                                        ? 'VA Admin'
+                                        : user.role === 'technician'
+                                          ? 'Technician'
+                                          : 'User'}
+                              <ChevronDown className="w-[16px] h-[16px] mr-[4px]" />
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-[12px] font-medium text-[#000000]">{user.lastLogin}</TableCell>
+                        <TableCell>
                           <Badge
-                            className="w-[112px] h-[31px] text-[12px] border-[1px] gap-[4px] border-[#0051FE] text-[#0051FE] font-bold rounded-[8px] pt-[6px] pl-[13px] pr-[13px] pb-[6px] text-center justify-center bg-white"
-                            variant={getRoleBadgeVariant(user.role)}
+                            variant="outline"
+                            className={
+                              user.userType === 'va_admin'
+                                ? user.status === 'active' || user.status === 'approved'
+                                  ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                  : user.status === 'pending' || user.status === 'invited'
+                                    ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                    : user.status === 'rejected'
+                                      ? 'text-[#DC2626] bg-[#FEE2E2] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                      : 'text-[#6B7280] bg-[#F3F4F6] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                : (user.status === 'active' || !user.userType) && !user.isAdmin
+                                  ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                  : user.status === 'inactive' || user.status === 'pending'
+                                    ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                    : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                            }
                           >
-                            {user.userType === 'admin'
-                              ? user.role === 'owner'
-                                ? 'Owner'
-                                : user.role === 'va_admin'
-                                  ? 'VA Admin'
-                                  : 'Admin'
-                              : user.userType === 'contractor'
-                                ? 'Contractor'
-                                : user.userType === 'va'
-                                  ? 'VA Assistant'
-                                  : user.role === 'owner'
-                                    ? 'Owner'
-                                    : user.role === 'va_admin'
-                                      ? 'VA Admin'
-                                      : user.role === 'technician'
-                                        ? 'Technician'
-                                        : 'User'}
-                            <ChevronDown className="w-[16px] h-[16px] mr-[4px]" />
-                          </Badge>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-[12px] font-medium text-[#000000]">{user.lastLogin}</TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={
-                            user.userType === 'va_admin'
+                            {user.userType === 'va_admin'
                               ? user.status === 'active' || user.status === 'approved'
-                                ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                ? 'Active'
                                 : user.status === 'pending' || user.status === 'invited'
-                                  ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
+                                  ? 'Invited'
                                   : user.status === 'rejected'
-                                    ? 'text-[#DC2626] bg-[#FEE2E2] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                                    : 'text-[#6B7280] bg-[#F3F4F6] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                              : (user.status === 'active' || !user.userType) && !user.isAdmin
-                                ? 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                                : user.status === 'inactive' || user.status === 'pending'
-                                  ? 'text-[#FA7E16] bg-[#FFEEDF] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                                  : 'text-[#0051FE] bg-[#E0EAFE] rounded-[3.81px] gap-[3.81px] pt-[1px] pl-[7.62px] pr-[7.62px] pb-[1px] font-medium text-[12px]'
-                          }
-                        >
-                          {user.userType === 'va_admin'
-                            ? user.status === 'active' || user.status === 'approved'
-                              ? 'Active'
-                              : user.status === 'pending' || user.status === 'invited'
-                                ? 'Invited'
-                                : user.status === 'rejected'
-                                  ? 'Rejected'
-                                  : 'Not Set'
-                            : user.userType === 'contractor'
-                              ? user.status === 'approved'
-                                ? 'Approved'
-                                : user.status === 'rejected'
-                                  ? 'Rejected'
-                                  : user.status === 'pending'
-                                    ? 'Pending'
-                                    : 'Pending'
-                              : user.isAdmin
-                                ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
-                                : 'Active'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-1">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 p-0 hover:bg-transparent hover:scale-110"
-                              >
-                                <svg
-                                  xmlns="http://www.w3.org/2000/svg"
-                                  width="24"
-                                  height="24"
-                                  viewBox="0 0 24 24"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="2"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  className="text-gray-600"
+                                    ? 'Rejected'
+                                    : 'Not Set'
+                              : user.userType === 'contractor'
+                                ? user.status === 'approved'
+                                  ? 'Approved'
+                                  : user.status === 'rejected'
+                                    ? 'Rejected'
+                                    : user.status === 'pending'
+                                      ? 'Pending'
+                                      : 'Pending'
+                                : user.isAdmin
+                                  ? user.status.charAt(0).toUpperCase() + user.status.slice(1)
+                                  : 'Active'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center space-x-1">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 p-0 hover:bg-transparent hover:scale-110"
                                 >
-                                  <circle cx="5" cy="12" r="1" />
-                                  <circle cx="12" cy="12" r="1" />
-                                  <circle cx="19" cy="12" r="1" />
-                                </svg>
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="place-items-center p-0">
-                              <DropdownMenuItem onClick={() => openUserDetails(user)} className="cursor-pointer">
-                                View Details
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-6 py-4 border-t">
-              <div className="text-sm text-muted-foreground">
-                Showing {indexOfFirstRecord + 1} to {Math.min(indexOfLastRecord, combinedUsers.length)} of{' '}
-                {combinedUsers.length} users
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                >
-                  Previous
-                </Button>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <Button
-                      key={page}
-                      variant={currentPage === page ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setCurrentPage(page)}
-                      className="w-8 h-8 p-0"
-                    >
-                      {page}
-                    </Button>
-                  ))}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                >
-                  Next
-                </Button>
-              </div>
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="24"
+                                    height="24"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="text-gray-600"
+                                  >
+                                    <circle cx="5" cy="12" r="1" />
+                                    <circle cx="12" cy="12" r="1" />
+                                    <circle cx="19" cy="12" r="1" />
+                                  </svg>
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="place-items-center p-0">
+                                <DropdownMenuItem onClick={() => openUserDetails(user)} className="cursor-pointer">
+                                  View Details
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
             </div>
-          )}
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                <div className="text-sm text-[#6B7280]">
+                  {/* Optional: Add showing X to Y of Z results if needed */}
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* First page button */}
+                  <button
+                    className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                    onClick={() => setCurrentPage(1)}
+                    disabled={currentPage === 1}
+                  >
+                    1
+                  </button>
+                  <button
+                    className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                    disabled={currentPage === 1}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  {/* Current page number */}
+                  <button
+                    className="h-[28px] min-w-[32px] px-2 rounded-lg bg-blue-600 text-white text-sm font-medium"
+                    disabled
+                  >
+                    {currentPage}
+                  </button>
+                  <button
+                    className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                    disabled={currentPage >= totalPages}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  {/* Last page button */}
+                  <button
+                    className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                    onClick={() => setCurrentPage(totalPages)}
+                    disabled={currentPage >= totalPages}
+                  >
+                    {totalPages}
+                  </button>
+                </div>
+              </div>
+            )}
+          </CardContent>
         </Card>
       </div>
 

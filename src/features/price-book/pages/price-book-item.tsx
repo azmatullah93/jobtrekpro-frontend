@@ -6,17 +6,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEvent } from '@/hooks'
 import { useCounter } from '@mantine/hooks'
-import {
-  ArrowLeft,
-  ArrowRight,
-  ChartLine,
-  ChevronLeft,
-  CircleDollarSignIcon,
-  Clock,
-  FileUp,
-  Plus,
-  Text
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChartLine, ChevronLeft, CircleDollarSignIcon, Clock, FileUp, Text } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { PriceBookItemsEmptyState } from '../components'
 import { PriceBookItemModals } from '../components/modals'
@@ -99,13 +89,12 @@ export default function PriceBookItem() {
         <div className="flex gap-x-4">
           <Button
             size="lg"
-            className="px-3.5 gap-x-2 font-bold"
+            className="px-3.5 gap-x-2 font-bold text-[14px] text-[#FFFFFF] bg-[#0051FE] rounded-[8px]"
             onClick={() => {
               emit(OPEN_CREATE_PRICE_BOOK_ITEM_MODAL)
             }}
           >
-            <Plus className="size-5" />
-            <span>Add Service</span>
+            <span>+ Add New Service</span>
           </Button>
         </div>
       </div>
@@ -114,7 +103,7 @@ export default function PriceBookItem() {
         <CardHeader className="flex flex-row items-center">
           <div className="flex items-center gap-x-2">
             <TinyClock className="size-6 text-primary" />
-            <h2 className="text-xl font-bold">Your Price Book Services</h2>
+            <h2 className="text-[24px] text-[#000000] font-bold">Your Price Book Services</h2>
           </div>
         </CardHeader>
 
