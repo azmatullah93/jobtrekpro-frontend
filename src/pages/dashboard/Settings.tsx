@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
@@ -52,6 +53,7 @@ const Settings = () => {
   const [hasValidConsent, setHasValidConsent] = useState(false)
   const [uploadingPersonalAvatar, setUploadingPersonalAvatar] = useState(false)
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
 
   const [formData, setFormData] = useState({
     // Personal Information
@@ -159,7 +161,7 @@ const Settings = () => {
             business_address: '',
             business_email: '',
             business_description: '',
-            industry: '',
+            industry: [],
             company_size: '',
             tax_id: '',
             license_number: '',
@@ -322,7 +324,7 @@ const Settings = () => {
     }
 
     // Validate industry (business type)
-    if (!formData.industry.trim()) {
+    if (!formData.industry || formData.industry.length === 0) {
       newErrors.industry = 'Business type is required'
       isValid = false
     }
@@ -544,10 +546,31 @@ const Settings = () => {
   }
 
   const handleRemoveIndustry = (industry: string) => {
+    console.log('Removing industry:', industry)
+    console.log('Current selectedIndustries:', selectedIndustries)
     const newIndustries = selectedIndustries.filter((i) => i !== industry)
+    console.log('New industries after removal:', newIndustries)
     setSelectedIndustries(newIndustries)
     setFormData((prev) => ({ ...prev, industry: newIndustries }))
   }
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (!target.closest('.multi-select-container')) {
+        setIsDropdownOpen(false)
+      }
+    }
+
+    if (isDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [isDropdownOpen])
 
   return (
     <div className="min-h-screen bg-[#F5F8FF]">
@@ -729,42 +752,112 @@ const Settings = () => {
                         Business Type
                       </Label>
 
-                      {/* Selected Industries Display */}
-                      {selectedIndustries.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-2">
-                          {selectedIndustries.map((industry) => (
-                            <div
-                              key={industry}
-                              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                      {/* Custom multi-select with separate trigger and dropdown */}
+                      <div className="relative multi-select-container">
+                        <div
+                          className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black placeholder:text-[#6B7280] font-regular text-[14px] flex items-center justify-between gap-2 overflow-x-auto cursor-pointer"
+                          onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                        >
+                          {/* Left: Placeholder or selected industries */}
+                          <div className="flex items-center gap-1 flex-1 min-w-0">
+                            {selectedIndustries.length === 0 ? (
+                              <div className="truncate text-[#6B7280]">Select business type</div>
+                            ) : (
+                              <>
+                                {selectedIndustries.slice(0, 3).map((industry) => (
+                                  <div
+                                    key={industry}
+                                    className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs max-w-[110px] truncate"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <span className="truncate">{industry}</span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.preventDefault()
+                                        e.stopPropagation()
+                                        console.log('Button clicked for industry:', industry)
+                                        handleRemoveIndustry(industry)
+                                      }}
+                                      className="ml-1 text-blue-600 hover:text-blue-800 flex-shrink-0 hover:bg-blue-200 rounded-full p-0.5"
+                                    >
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                                {selectedIndustries.length > 3 && (
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <div className="flex items-center bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-xs cursor-pointer">
+                                          +{selectedIndustries.length - 3} more
+                                        </div>
+                                      </TooltipTrigger>
+                                      <TooltipContent className="bg-white p-3 rounded-lg shadow-lg border border-gray-200 min-w-[200px] max-w-xs">
+                                        <div className="flex flex-wrap gap-2">
+                                          {selectedIndustries.map((industry) => (
+                                            <div
+                                              key={industry}
+                                              className="flex items-center gap-1 bg-blue-50 text-blue-800 px-2 py-1 rounded-full text-xs"
+                                            >
+                                              <span className="truncate max-w-[150px]">{industry}</span>
+                                              <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  console.log('Tooltip button clicked for industry:', industry)
+                                                  handleRemoveIndustry(industry)
+                                                }}
+                                                className="ml-1 text-blue-600 hover:text-blue-800 flex-shrink-0 hover:bg-blue-200 rounded-full p-0.5"
+                                              >
+                                                <X className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          ))}
+                                        </div>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                )}
+                              </>
+                            )}
+                          </div>
+                          {/* Right: Dropdown arrow */}
+                          <div className="flex-shrink-0">
+                            <svg
+                              className={`w-4 h-4 text-[#0051FE] transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`}
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
                             >
-                              <span>{industry}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveIndustry(industry)}
-                                className="ml-1 text-blue-600 hover:text-blue-800"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </div>
                         </div>
-                      )}
 
-                      {/* Industry Selection Dropdown */}
-                      <Select onValueChange={handleAddIndustry}>
-                        <SelectTrigger className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black placeholder:text-[#6B7280] font-regular text-[14px] [&>svg]:text-[#0051FE] [&>svg]:w-[18px] [&>svg]:h-[18px]">
-                          <SelectValue placeholder="Select business type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {industryTypes
-                            .filter((type) => !selectedIndustries.includes(type))
-                            .map((type) => (
-                              <SelectItem key={type} value={type}>
-                                {type}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                        {/* Dropdown content */}
+                        {isDropdownOpen && (
+                          <div className="absolute top-full left-0 right-0 z-20 mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                            {industryTypes
+                              .filter((type) => !selectedIndustries.includes(type))
+                              .map((type) => (
+                                <button
+                                  key={type}
+                                  type="button"
+                                  onClick={() => {
+                                    handleAddIndustry(type)
+                                    setIsDropdownOpen(false)
+                                  }}
+                                  className="w-full px-4 py-2 text-left hover:bg-gray-100 text-sm"
+                                >
+                                  {type}
+                                </button>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                      {errors.industry && <span className="text-red-500 text-sm font-medium">{errors.industry}</span>}
                     </div>
 
                     <div className="space-y-2 w-full">
