@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw } from 'lucide-react'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw, Trash2, Edit } from 'lucide-react'
 import { useMemo, useState, useEffect } from 'react'
 import { useEvent } from '@/hooks'
 import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
@@ -105,6 +106,7 @@ const Jobs = () => {
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 	const [tagFilter, setTagFilter] = useState<string | null>(null)
+	const [deletingJobId, setDeletingJobId] = useState<string | null>(null)
 	const [stats, setStats] = useState({
 		total: 0,
 		scheduled: 0,
@@ -162,6 +164,27 @@ const Jobs = () => {
 			// Fallback to calculated stats from current jobs
 			const calculatedStats = calculateStats(jobs)
 			setStats(calculatedStats)
+		}
+	}
+
+	// Delete job function
+	const deleteJob = async (jobId: string) => {
+		try {
+			setDeletingJobId(jobId)
+			const response = await api.delete(`/jobs/${jobId}`)
+			if (response.data?.success) {
+				// Remove job from local state
+				setJobs(prevJobs => prevJobs.filter(job => job.id !== jobId))
+				// Refresh stats
+				fetchStats()
+			} else {
+				setError('Failed to delete job')
+			}
+		} catch (err) {
+			console.error('Error deleting job:', err)
+			setError('Failed to delete job')
+		} finally {
+			setDeletingJobId(null)
 		}
 	}
 
@@ -380,9 +403,59 @@ const Jobs = () => {
 												<StatusPill label={getDisplayStatus(job)} />
 											</TableCell>
 											<TableCell className="text-right">
-												<Button variant="ghost" size="icon">
-													<MoreHorizontal className="h-4 w-4" />
-												</Button>
+												<DropdownMenu>
+													<DropdownMenuTrigger asChild>
+														<Button variant="ghost" size="icon">
+															<MoreHorizontal className="h-4 w-4" />
+														</Button>
+													</DropdownMenuTrigger>
+													<DropdownMenuContent align="end">
+														<DropdownMenuItem>
+															<Edit className="h-4 w-4 mr-2" />
+															Edit Job
+														</DropdownMenuItem>
+														<AlertDialog>
+															<AlertDialogTrigger asChild>
+																<DropdownMenuItem 
+																	onSelect={(e) => e.preventDefault()}
+																	className="text-red-600 focus:text-red-600"
+																>
+																	<Trash2 className="h-4 w-4 mr-2" />
+																	Delete Job
+																</DropdownMenuItem>
+															</AlertDialogTrigger>
+															<AlertDialogContent>
+																<AlertDialogHeader>
+																	<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+																	<AlertDialogDescription>
+																		This action cannot be undone. This will permanently delete the job
+																		<strong> "{job.title}"</strong> and remove all associated data.
+																	</AlertDialogDescription>
+																</AlertDialogHeader>
+																<AlertDialogFooter>
+																	<AlertDialogCancel>Cancel</AlertDialogCancel>
+																	<AlertDialogAction
+																		onClick={() => deleteJob(job.id)}
+																		disabled={deletingJobId === job.id}
+																		className="bg-red-600 hover:bg-red-700"
+																	>
+																		{deletingJobId === job.id ? (
+																			<>
+																				<Loader2 className="h-4 w-4 mr-2 animate-spin" />
+																				Deleting...
+																			</>
+																		) : (
+																			<>
+																				<Trash2 className="h-4 w-4 mr-2" />
+																				Delete
+																			</>
+																		)}
+																	</AlertDialogAction>
+																</AlertDialogFooter>
+															</AlertDialogContent>
+														</AlertDialog>
+													</DropdownMenuContent>
+												</DropdownMenu>
 											</TableCell>
 										</TableRow>
 									))
