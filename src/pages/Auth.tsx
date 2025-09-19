@@ -3,9 +3,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
-import { useGoogleLogin } from '@react-oauth/google'
+import { GoogleLogin } from '@react-oauth/google'
 import { Loader2 } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 
@@ -28,6 +28,7 @@ const Auth: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [isSignUp, setIsSignUp] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
+  const googleBtnContainerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -212,60 +213,50 @@ const Auth: React.FC = () => {
     }
   }
 
-  // Custom Google login handler
-  const handleGoogleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      setGoogleLoading(true)
-      try {
-        // Get user info from Google using the access token
-        const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-          headers: {
-            Authorization: `Bearer ${tokenResponse.access_token}`
-          }
-        })
-        const userInfo = await userInfoResponse.json()
-
-        // Create a credential-like object for compatibility with existing googleSignIn function
-        const mockCredential = btoa(
-          JSON.stringify({
-            email: userInfo.email,
-            name: userInfo.name,
-            picture: userInfo.picture,
-            sub: userInfo.id
-          })
-        )
-
-        console.log('🔐 Custom Google OAuth: User info received, calling context function')
-        const { error, user: googleUser } = await googleSignIn(mockCredential)
-
-        if (error) {
-          toast({
-            title: 'Sign in failed',
-            description: error,
-            variant: 'destructive'
-          })
-        } else if (googleUser) {
-          toast({ title: 'Sign in successful', description: 'Welcome back!' })
-          const redirectPath = getRedirectPath(googleUser)
-          try {
-            window.location.href = redirectPath
-          } catch (navError) {
-            window.location.replace(redirectPath)
-          }
-        }
-      } catch (error) {
-        console.error('Custom Google OAuth error:', error)
-        toast({ title: 'Sign in failed', description: 'An unexpected error occurred', variant: 'destructive' })
-      } finally {
-        setGoogleLoading(false)
+  // Google ID token login handler (GoogleLogin component provides ID token)
+  const onGoogleSuccess = async (credential?: string | null) => {
+    if (!credential) {
+      toast({ title: 'Sign in failed', description: 'Missing Google credential', variant: 'destructive' })
+      return
+    }
+    setGoogleLoading(true)
+    try {
+      const { error, user: googleUser } = await googleSignIn(credential)
+      if (error) {
+        toast({ title: 'Sign in failed', description: error, variant: 'destructive' })
+        return
       }
-    },
-    onError: () => {
-      console.error('Custom Google OAuth Error: Authentication failed')
-      toast({ title: 'Sign in failed', description: 'Google sign in failed', variant: 'destructive' })
+      if (googleUser) {
+        toast({ title: 'Sign in successful', description: 'Welcome back!' })
+        const redirectPath = getRedirectPath(googleUser)
+        try {
+          window.location.href = redirectPath
+        } catch (_) {
+          window.location.replace(redirectPath)
+        }
+      }
+    } catch (err) {
+      console.error('Google ID token sign-in error:', err)
+      toast({ title: 'Sign in failed', description: 'An unexpected error occurred', variant: 'destructive' })
+    } finally {
       setGoogleLoading(false)
     }
-  })
+  }
+
+  const handleCustomGoogleClick = () => {
+    if (googleLoading) return
+    setGoogleLoading(true)
+    // Trigger the hidden Google button (must be from a user gesture)
+    const container = googleBtnContainerRef.current
+    const googleButton: HTMLElement | null = container?.querySelector('[role="button"]') as HTMLElement | null
+    if (googleButton) {
+      googleButton.click()
+    } else {
+      // Fallback
+      setGoogleLoading(false)
+      toast({ title: 'Sign in failed', description: 'Google is not initialized yet. Please try again.', variant: 'destructive' })
+    }
+  }
 
   if (loading) {
     return (
@@ -475,10 +466,23 @@ const Auth: React.FC = () => {
                 </div>
               </div>
 
-              {/* Custom Google Sign-In Button */}
+              {/* Google Sign-In (keep original styling) */}
               <div className="w-full flex justify-center">
+                {/* Hidden GoogleLogin button to obtain ID token */}
+                <div ref={googleBtnContainerRef} style={{ position: 'absolute', left: '-9999px', top: 0, opacity: 0 }}>
+                  <GoogleLogin
+                    onSuccess={(response) => onGoogleSuccess(response.credential)}
+                    onError={() => {
+                      setGoogleLoading(false)
+                      toast({ title: 'Sign in failed', description: 'Google sign in failed', variant: 'destructive' })
+                    }}
+                    useOneTap={false}
+                  />
+                </div>
+
+                {/* Original button UI */}
                 <button
-                  onClick={() => handleGoogleLogin()}
+                  onClick={handleCustomGoogleClick}
                   disabled={googleLoading}
                   className="w-full h-[45px] rounded-[10px] border-[1px] border-[#686D76] bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-[#000000] text-[16px] font-semibold transition-colors"
                 >

@@ -461,108 +461,94 @@ export default function ContractorAvailability() {
           </div>
         </div>
 
-        {/* Contractors List */}
-        <div className="space-y-[13px] p-4 min-h-[578px]">
-          {currentContractors.length > 0 ? (
-            currentContractors.map((contractor) => (
-              <div
-                key={contractor.id}
-                className="h-[98px] bg-[#F6F7F9] hover:bg-gray-50 border-[1px] border-[#D1D5DB] transition-colors rounded-[12px] flex items-center px-6"
-              >
-                {/* Name and Avatar */}
-                <div className="flex items-center gap-3 flex-[2] pr-4">
-                  {/* Avatar */}
-                  <div className="w-[33px] h-[33px] bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
-                    {contractor.user?.profile?.avatarUrl ? (
-                      <img
-                        src={contractor.user.profile.avatarUrl}
-                        alt={`${contractor.user.profile.firstName} ${contractor.user.profile.lastName}`}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
-                        {contractor.user?.profile?.firstName?.[0]}
-                        {contractor.user?.profile?.lastName?.[0]}
+        {/* Contractors Table */}
+        <div className="overflow-x-auto">
+          <table className="min-w-full">
+            <tbody className="divide-y divide-gray-100">
+              {currentContractors.length > 0 ? (
+                currentContractors.map((contractor) => (
+                  <tr key={contractor.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="py-4 px-6">
+                      <div className="flex items-center gap-3">
+                        {/* Avatar */}
+                        <div className="w-10 h-10 bg-gray-200 p-0.5 rounded-full flex items-center justify-center overflow-hidden">
+                          {contractor.user?.profile?.avatarUrl ? (
+                            <img
+                              src={contractor.user.profile.avatarUrl}
+                              alt={`${contractor.user.profile.firstName} ${contractor.user.profile.lastName}`}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-white font-medium text-sm bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
+                              {contractor.user?.profile?.firstName?.[0]}{contractor.user?.profile?.lastName?.[0]}
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <h3 className="font-medium text-gray-900">
+                            {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
+                          </h3>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className="py-4 font-medium text-gray-500 tracking-wide text-xs">Email</span>
+                      <p className="text-sm text-gray-900">{contractor.user?.email || 'N/A'}</p>
+                    </td>
+                    <td className="py-4 px-6">
+                      <span className="py-4 font-medium text-gray-500 tracking-wide text-xs">Phone Number</span>
+                      <p className="text-sm text-gray-900">{contractor.phone || 'N/A'}</p>
+                    </td>
+                    <td className="py-4 px-6">
+                      <div className="flex flex-col gap-1">
+                        <span className="font-medium text-gray-500 tracking-wide text-xs">Service Type</span>
+
+                        {contractor.specializations && contractor.specializations.length > 0 ? (
+                          contractor.specializations.map((spec, index) => (
+
+                            <span
+                              key={index}
+                              className="text-sm text-gray-900"
+                            >
+                              {spec}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-500">N/A</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-4 px-6 flex flex-col">
+                      <span className="font-medium text-gray-500 tracking-wide text-xs">Status</span>
+
+                      <span className="text-xs w-fit px-2 py-1 rounded text-blue-600 bg-blue-50">
+                        Active
                       </span>
-                    )}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-[20px] text-[#000000]">
-                      {contractor.user?.profile?.firstName} {contractor.user?.profile?.lastName}
-                    </h3>
-                  </div>
-                </div>
+                    </td>
+                    <td className="py-4 px-6">
+                      <button
+                        onClick={() => handleViewDetails(contractor)}
+                        className="px-4 py-2 bg-blue-500 text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
+                      >
+                        See Availability
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="py-12 px-6 text-center">
+                    <div className="flex flex-col items-center justify-center space-y-3">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
+                        <Search className="w-8 h-8 text-gray-400" />
+                      </div>
 
-                {/* Email */}
-                <div className="flex-[2] px-4">
-                  <span className="font-medium text-[#6B7280] tracking-wide text-[14px]">Email</span>
-                  <p className="text-[18px] font-semibold text-[#000000]">{contractor.user?.email || 'N/A'}</p>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px h-12 bg-[#D1D5DB]"></div>
-
-                {/* Phone Number */}
-                <div className="flex-[2] px-4 text-center">
-                  <span className="font-medium text-[#6B7280] tracking-wide text-[14px]">Phone Number</span>
-                  <p className="text-[18px] font-semibold text-[#000000]">{contractor.phone || 'N/A'}</p>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px h-12 bg-[#D1D5DB]"></div>
-
-                {/* Service Type */}
-                <div className="flex-1 px-4 text-center">
-                  <div className="flex flex-col gap-1">
-                    <span className="font-medium text-[#6B7280] tracking-wide text-[14px]">Service Type</span>
-                    {contractor.specializations && contractor.specializations.length > 0 ? (
-                      contractor.specializations.map((spec, index) => (
-                        <span key={index} className="text-[18px] font-semibold text-[#000000]">
-                          {spec}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-[18px] font-semibold text-[#000000]">N/A</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px h-12 bg-[#D1D5DB]"></div>
-
-                {/* Status */}
-                <div className="flex-1 px-4 text-center">
-                  <div className="flex flex-col items-center">
-                    <span className="font-medium text-[#6B7280] tracking-wide text-xs">Status</span>
-                    <span className="text-xs font-medium w-fit px-2 py-1 rounded text-[#0051FE] bg-[#E0EAFE]">
-                      Active
-                    </span>
-                  </div>
-                </div>
-
-                {/* Vertical Divider */}
-                <div className="w-px h-12 bg-[#D1D5DB] mr-2"></div>
-
-                {/* Action Button */}
-                <div className="flex-1 flex justify-end pl-6">
-                  <button
-                    onClick={() => handleViewDetails(contractor)}
-                    className="px-4 py-2 bg-[#0051FE] text-white w-[141px] h-[39px] text-[14px] font-bold rounded-sm hover:bg-blue-600 transition-colors"
-                  >
-                    See Availability
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="py-12 px-6 text-center">
-              <div className="flex flex-col items-center justify-center space-y-3">
-                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center">
-                  <Search className="w-8 h-8 text-gray-400" />
-                </div>
-              </div>
-            </div>
-          )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
 
         {/* Pagination */}
