@@ -38,6 +38,7 @@ import TaskManagement from './pages/dashboard/TaskManagement'
 import UserManagement from './pages/dashboard/UserManagement'
 import VADashboard from './pages/dashboard/VADashboard'
 import Features from './pages/Features'
+import JobApproval from './pages/JobApproval'
 import NotFound from './pages/NotFound'
 import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
@@ -75,6 +76,7 @@ const App = () => (
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/job-approval/:token" element={<JobApproval />} />
               {/* Redirect VA page to main dashboard */}
               <Route
                 path="/va"
@@ -120,8 +122,8 @@ const App = () => (
             </Routes>
           </BrowserRouter>
         </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 )
 
 export default App
