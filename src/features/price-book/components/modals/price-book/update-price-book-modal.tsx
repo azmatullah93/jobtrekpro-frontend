@@ -90,7 +90,7 @@ export default function UpdatePriceBookModal() {
     <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : handlers.close())}>
       <DialogContent className="sm:max-w-[50vw] max-h-[70vh] overflow-y-auto custom-scrollbar" closeButton={false}>
         <DialogHeader className="flex flex-row justify-between items-center mb-4">
-          <DialogTitle className="text-3xl font-bold">Update Price Book</DialogTitle>
+          <DialogTitle className="text-3xl font-bold">Edit Categories - {priceBook?.data.name}</DialogTitle>
           <Button type="button" size="icon" onClick={close} className="p-0 rounded-full size-10">
             <X className="!size-6" />
           </Button>
@@ -111,20 +111,23 @@ export default function UpdatePriceBookModal() {
                 onChange={handleImageChange}
               />
 
-              <div className="flex gap-x-4">
-                <div className="size-12 rounded-full overflow-hidden bg-muted-foreground/40">
-                  {upload && <img src={upload.url} alt={upload.name} className="w-full h-full object-cover" />}
-                </div>
+              <div className="flex flex-col gap-y-2">
+                <span className="text-sm font-semibold text-[#000000]">Profile</span>
+                <div className="flex gap-x-4">
+                  <div className="size-[84px] rounded-full overflow-hidden bg-muted-foreground/40">
+                    {upload && <img src={upload.url} alt={upload.name} className="w-full h-full object-cover" />}
+                  </div>
 
-                <Button
-                  size="lg"
-                  type="button"
-                  className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-                  onClick={() => input.current?.click()}
-                  disabled={isUploading || isPending}
-                >
-                  <span>{upload ? 'Change Image' : 'Add Image'}</span>
-                </Button>
+                  <Button
+                    size="lg"
+                    type="button"
+                    className="px-3.5 gap-x-2 font-bold text-black text-sm w-[139px] h-[41px] bg-[#DFE9FF] border-2 border-primary hover:bg-blue-100 hover:border-transparent mt-6"
+                    onClick={() => input.current?.click()}
+                    disabled={isUploading || isPending}
+                  >
+                    <span>{upload ? 'Change Image' : 'Add Image'}</span>
+                  </Button>
+                </div>
               </div>
 
               <FormField
@@ -132,9 +135,13 @@ export default function UpdatePriceBookModal() {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Category Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Name" {...field} />
+                      <Input
+                        placeholder="Name"
+                        {...field}
+                        className="h-[40px] rounded-[8px] border-[1px] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -144,9 +151,9 @@ export default function UpdatePriceBookModal() {
               {/* <PriceBookImageDropzone onChange={handleImageChange} upload={priceBook?.data.image} /> */}
 
               <DialogFooter>
-                <Button type="submit" disabled={isPending || isUploading}>
+                <Button type="submit" disabled={isPending || isUploading} className="mx-auto">
                   {isPending || (isUploading && <Loader2 className="size-4 animate-spin" />)}
-                  {isUploading ? 'Uploading' : isPending ? 'Updating' : 'Update'}
+                  {isUploading ? 'Uploading' : isPending ? 'Updating' : 'Save Changes'}
                 </Button>
               </DialogFooter>
             </form>

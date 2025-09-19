@@ -5,20 +5,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious
-} from '@/components/ui/pagination'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/axios'
-import { Plus, User } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 interface Client {
@@ -406,7 +397,7 @@ const Clients = () => {
                   </CardContent>
                 </Card>
               ) : (
-                <Card className="glass-card border-none">
+                <Card className="glass-card border-none shadow-card">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-[8px] font-semibold text-[#000000] text-[24px]">
                       <div className="border-[1px] border-[#D1D5DB] rounded-[3.81px]">
@@ -422,21 +413,19 @@ const Clients = () => {
                       Client Directory
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
-                    <div className=" overflow-hidden">
-                      <Table className="border-collapse [&_th]:border-b-0">
+                  <CardContent className="min-h-[800px] flex flex-col">
+                    <div className="flex-1 overflow-hidden">
+                      <Table className="border-collapse [&_th]:border-b-0 w-full">
                         <TableHeader className="bg-[#F6F7F9] [&_tr]:border-b-0">
                           <TableRow className="">
                             <TableHead className="rounded-l-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
                               Clients
                             </TableHead>
                             <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Contact</TableHead>
-                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">
-                              {' '}
-                              Total Jobs
-                            </TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Total Jobs</TableHead>
                             <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Revenue</TableHead>
                             <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Last Job</TableHead>
+                            <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">tags</TableHead>
                             <TableHead className="text-[10px] font-bold uppercase text-[#6B7280]">Status</TableHead>
                             <TableHead className="rounded-r-[12px] text-[10px] font-bold uppercase text-[#6B7280]">
                               Actions
@@ -460,6 +449,45 @@ const Clients = () => {
                                 ) : (
                                   <span className="text-muted-foreground text-sm">Never</span>
                                 )}
+                              </TableCell>
+                              <TableCell className="text-[12px] font-medium text-[#000000]">
+                                <div className="flex flex-wrap gap-1">
+                                  {client.tags?.map((tag, index) => {
+                                    const tagLower = tag.toLowerCase()
+                                    let bgColor = 'bg-gray-200'
+
+                                    if (tagLower.includes('vip')) {
+                                      bgColor = 'bg-[#C231BF]'
+                                    } else if (tagLower.includes('one-time') || tagLower.includes('onetime')) {
+                                      bgColor = 'bg-[#FA7E16]'
+                                    } else if (tagLower.includes('recurring')) {
+                                      bgColor = 'bg-[#02B25F]'
+                                    } else {
+                                      // Generate a random color for other tags
+                                      const colors = [
+                                        'bg-blue-500',
+                                        'bg-purple-500',
+                                        'bg-pink-500',
+                                        'bg-yellow-500',
+                                        'bg-green-500',
+                                        'bg-red-500',
+                                        'bg-orange-500',
+                                        'bg-cyan-500',
+                                        'bg-indigo-500'
+                                      ]
+                                      bgColor = colors[tag.length % colors.length]
+                                    }
+
+                                    return (
+                                      <span
+                                        key={index}
+                                        className={`${bgColor} text-white text-xs px-2 py-1 rounded-[3.8px] whitespace-nowrap`}
+                                      >
+                                        {tag}
+                                      </span>
+                                    )
+                                  })}
+                                </div>
                               </TableCell>
                               <TableCell className="text-[12px] font-medium text-[#000000]">
                                 {getStatusBadge(client)}
@@ -510,46 +538,50 @@ const Clients = () => {
 
                     {/* Pagination */}
                     {totalPages > 1 && (
-                      <div className="mt-6 flex items-center justify-between">
-                        <div className="text-sm text-muted-foreground">
-                          Showing {startIndex + 1} to {Math.min(endIndex, filteredClients.length)} of{' '}
-                          {filteredClients.length} clients
+                      <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200">
+                        <div className="text-sm text-[#6B7280]">
+                          {/* Showing {startIndex + 1} to {Math.min(endIndex, filteredClients.length)} of{' '}
+                          {filteredClients.length} clients */}
                         </div>
-                        <Pagination>
-                          <PaginationContent>
-                            <PaginationItem>
-                              <PaginationPrevious
-                                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                                className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                              />
-                            </PaginationItem>
-
-                            {getPageNumbers().map((page, index) => (
-                              <PaginationItem key={index}>
-                                {page === '...' ? (
-                                  <PaginationEllipsis />
-                                ) : (
-                                  <PaginationLink
-                                    onClick={() => setCurrentPage(page as number)}
-                                    isActive={currentPage === page}
-                                    className="cursor-pointer"
-                                  >
-                                    {page}
-                                  </PaginationLink>
-                                )}
-                              </PaginationItem>
-                            ))}
-
-                            <PaginationItem>
-                              <PaginationNext
-                                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                                className={
-                                  currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'
-                                }
-                              />
-                            </PaginationItem>
-                          </PaginationContent>
-                        </Pagination>
+                        <div className="flex items-center gap-1">
+                          {/* First page button */}
+                          <button
+                            className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                            onClick={() => setCurrentPage(1)}
+                            disabled={currentPage === 1}
+                          >
+                            1
+                          </button>
+                          <button
+                            className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                            disabled={currentPage === 1}
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          {/* Current page number */}
+                          <button
+                            className="h-[28px] min-w-[32px] px-2 rounded-lg bg-blue-600 text-white text-sm font-medium"
+                            disabled
+                          >
+                            {currentPage}
+                          </button>
+                          <button
+                            className="h-[28px] w-[28px] rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                            onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                            disabled={currentPage >= totalPages}
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                          {/* Last page button */}
+                          <button
+                            className="h-[28px] min-w-[32px] px-2 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium"
+                            onClick={() => setCurrentPage(totalPages)}
+                            disabled={currentPage >= totalPages}
+                          >
+                            {totalPages}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </CardContent>

@@ -57,26 +57,26 @@ export default function ManagePriceBooksModal() {
                   )}
                 </div>
 
-                <div className="flex flex-col gap-y-2">
-                  <p className="font-semibold text-sm">Category Name</p>
-                  <p className="text-sm">{priceBook.name}</p>
+                <div className="flex flex-col gap-y-[16px]">
+                  <p className="font-semibold text-[14px]">Category Name</p>
+                  <p className="text-[12px] font-medium">{priceBook.name}</p>
                 </div>
               </div>
 
-              <div className="ml-auto rounded-md py-1 px-1.5 border border-[#D1D5DB] bg-white flex items-center gap-x-1">
+              <div className="ml-auto rounded-[8px] py-1 px-1.5 border-[0.8465px] border-[#D1D5DB] h-[32px] bg-white flex items-center gap-x-[10.16px]">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-muted-foreground/10 size-8"
+                      className="hover:bg-muted-foreground/10 w-[14px] h-[14px]"
                       onClick={() => {
                         emit<UpdatePriceBookModelPayload>(OPEN_UPDATE_PRICE_BOOK_MODAL, {
                           id: priceBook.id
                         })
                       }}
                     >
-                      <EditPencil className="!size-4" />
+                      <EditPencil className="w-[14px] h-[14px]" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -89,14 +89,14 @@ export default function ManagePriceBooksModal() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="hover:bg-muted-foreground/10 size-8"
+                      className="hover:bg-muted-foreground/10 w-[14px] h-[14px]"
                       onClick={() => {
                         emit<DeletePriceBookModelPayload>(OPEN_DELETE_PRICE_BOOK_MODAL, {
                           id: priceBook.id
                         })
                       }}
                     >
-                      <TrashCan className="!size-4" />
+                      <TrashCan className="w-[14px] h-[14px]" />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>

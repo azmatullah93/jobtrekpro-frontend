@@ -6,9 +6,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEvent } from '@/hooks'
-import { useCounter } from '@mantine/hooks'
-import { ArrowLeft, ArrowRight, ChevronRight, Download, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, ChevronRight, Download, Plus, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PriceBookEmptyState, UploadPriceBook } from '../components'
 import { PriceBookModals } from '../components/modals'
@@ -27,10 +26,33 @@ import { PriceBookModel } from '../schemas'
 export default function PriceBook() {
   const [search, setSearch] = useState('')
   const [updatedSearch, setUpdatedSearch] = useState('')
-  const [page, pageHandlers] = useCounter(1, { min: 1, max: 100 })
-  const perPage = 12
-  const { data: priceBooks, isLoading, error } = usePriceBooks({ perPage, page, search: updatedSearch })
+  const {
+    data: priceBooks,
+    isLoading,
+    error
+  } = usePriceBooks({
+    search: updatedSearch,
+    perPage: 1000, // Get all data for client-side pagination
+    page: 1
+  })
   const { emit } = useEvent()
+
+  // Pagination for Price Book (fixed 2 rows x 3 cards = 6 per page)
+  const CARDS_PER_ROW = 3
+  const ROWS_PER_PAGE = 2
+  const CARDS_PER_PAGE = CARDS_PER_ROW * ROWS_PER_PAGE
+  const [currentPage, setCurrentPage] = useState(0)
+
+  const totalPages = Math.max(1, Math.ceil((priceBooks?.data?.length || 0) / CARDS_PER_PAGE))
+
+  useEffect(() => {
+    if (currentPage > totalPages - 1) {
+      setCurrentPage(totalPages - 1)
+    }
+  }, [totalPages])
+
+  const goPrev = () => setCurrentPage((p) => Math.max(0, p - 1))
+  const goNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
 
   const handleEditBook = (id: PriceBookModel['id']) => {
     emit<UpdatePriceBookModelPayload>(OPEN_UPDATE_PRICE_BOOK_MODAL, { id })
@@ -46,6 +68,16 @@ export default function PriceBook() {
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
           <p className="text-muted-foreground">Loading price book...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <p className="text-red-500">Error loading price books: {error.message}</p>
         </div>
       </div>
     )
@@ -117,87 +149,115 @@ export default function PriceBook() {
           </div>
         </CardHeader>
 
-        {priceBooks.data.length > 0 ? (
-          <CardContent className="grid grid-cols-3 gap-4">
-            {priceBooks.data.map((item) => (
-              <div key={item.id} className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3">
-                <div className="relative aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
-                  {item.image && (
-                    <img
-                      src={item.image.url}
-                      alt={item.name}
-                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
-                    />
-                  )}
+        {priceBooks?.data?.length > 0 ? (
+          <CardContent className="grid grid-cols-3 gap-4 min-h-[500px] items-start">
+            {(priceBooks?.data || [])
+              .slice(currentPage * CARDS_PER_PAGE, currentPage * CARDS_PER_PAGE + CARDS_PER_PAGE)
+              .map((item) => (
+                <div key={item.id} className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3">
+                  <div className="relative aspect-video bg-muted-foreground/40 rounded-md mb-2.5 overflow-hidden group">
+                    {item.image && (
+                      <img
+                        src={item.image.url}
+                        alt={item.name}
+                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
 
-                  <div className="absolute inset-0 bg-black bg-opacity-25 flex items-center justify-center gap-x-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-lg">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-16 hover:bg-muted/50"
-                          onClick={() => handleEditBook(item.id)}
-                        >
-                          <EditPencil className="!size-10" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Edit Price Book Category</p>
-                      </TooltipContent>
-                    </Tooltip>
+                    <div className="absolute inset-0 bg-black bg-opacity-25 flex items-center justify-center gap-x-6 opacity-0 group-hover:opacity-100 transition-opacity duration-300 backdrop-blur-lg">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-16 hover:bg-muted/50"
+                            onClick={() => handleEditBook(item.id)}
+                          >
+                            <EditPencil className="!size-10" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Edit Price Book Category</p>
+                        </TooltipContent>
+                      </Tooltip>
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-16 hover:bg-muted/50"
-                          onClick={() => handleDeleteBook(item.id)}
-                        >
-                          <TrashCan className="!size-10" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>Delete Price Book Category</p>
-                      </TooltipContent>
-                    </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-16 hover:bg-muted/50"
+                            onClick={() => handleDeleteBook(item.id)}
+                          >
+                            <TrashCan className="!size-10" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Delete Price Book Category</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-semibold text-[16px]">{item.name}</h3>
+                    <Link
+                      to={`/dashboard/price-book/${item.id}`}
+                      className="font-bold text-[#0051FE] flex items-center gap-x-0.4 text-[14px]"
+                    >
+                      <span>View Now</span>
+                      <ChevronRight className="size-[1.125rem]" />
+                    </Link>
                   </div>
                 </div>
+              ))}
 
-                <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-[16px]">{item.name}</h3>
-                  <Link
-                    to={`/dashboard/price-book/${item.id}`}
-                    className="font-bold text-[#0051FE] flex items-center gap-x-0.4 text-[14px]"
-                  >
-                    <span>View Now</span>
-                    <ChevronRight className="size-[1.125rem]" />
-                  </Link>
-                </div>
+            {/* Pagination info and controls */}
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-3 mt-4 col-span-full">
+              <div className="flex items-center gap-1">
+                {/* First page button shows number instead of icon */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                  onClick={() => setCurrentPage(0)}
+                  disabled={currentPage === 0}
+                >
+                  1
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-[28px] w-[28px] rounded-lg"
+                  onClick={goPrev}
+                  disabled={currentPage === 0}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {/* Current page number only */}
+                <Button variant="default" size="sm" className="h-[28px] min-w-[32px] px-2 rounded-lg" disabled>
+                  {currentPage + 1}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-[28px] w-[28px] rounded-lg"
+                  onClick={goNext}
+                  disabled={currentPage >= totalPages - 1}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                {/* Last page button shows number instead of icon */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                  onClick={() => setCurrentPage(totalPages - 1)}
+                  disabled={currentPage >= totalPages - 1}
+                >
+                  {totalPages}
+                </Button>
               </div>
-            ))}
-
-            <div className="flex items-center justify-end gap-x-4 col-span-full">
-              <Button
-                disabled={page === 1}
-                onClick={() => pageHandlers.decrement()}
-                size="lg"
-                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-              >
-                <ArrowLeft className="size-5" />
-                <span>Back</span>
-              </Button>
-
-              <Button
-                onClick={() => pageHandlers.increment()}
-                size="lg"
-                disabled={priceBooks.data.length < perPage}
-                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-              >
-                <span>Next</span>
-                <ArrowRight className="size-5" />
-              </Button>
             </div>
           </CardContent>
         ) : (

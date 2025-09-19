@@ -108,7 +108,7 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
     <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : handlers.close())}>
       <DialogContent className="sm:max-w-[50vw] max-h-[70vh] overflow-y-auto custom-scrollbar" closeButton={false}>
         <DialogHeader className="flex flex-row justify-between items-center mb-4">
-          <DialogTitle className="text-3xl font-bold">Update Price Book Item</DialogTitle>
+          <DialogTitle className="text-3xl font-bold">Edit Categories</DialogTitle>
           <Button type="button" size="icon" onClick={close} className="p-0 rounded-full size-10">
             <X className="!size-6" />
           </Button>
@@ -129,20 +129,23 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 onChange={handleImageChange}
               />
 
-              <div className="flex gap-x-4 col-span-full">
-                <div className="size-12 rounded-full overflow-hidden bg-muted-foreground/40">
-                  {upload && <img src={upload.url} alt={upload.name} className="w-full h-full object-cover" />}
-                </div>
+              <div className="flex flex-col gap-y-2 col-span-full">
+                <span className="text-sm font-semibold text-[#000000]">Profile</span>
+                <div className="flex gap-x-4">
+                  <div className="size-[84px] rounded-full overflow-hidden bg-muted-foreground/40">
+                    {upload && <img src={upload.url} alt={upload.name} className="w-full h-full object-cover" />}
+                  </div>
 
-                <Button
-                  size="lg"
-                  type="button"
-                  className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-                  onClick={() => input.current?.click()}
-                  disabled={isUploading || isPending}
-                >
-                  <span>{upload ? 'Change Image' : 'Add Image'}</span>
-                </Button>
+                  <Button
+                    size="lg"
+                    type="button"
+                    className="px-3.5 gap-x-2 font-bold text-black text-sm w-[139px] h-[41px] bg-[#DFE9FF] border-2 border-primary hover:bg-blue-100 hover:border-transparent mt-6"
+                    onClick={() => input.current?.click()}
+                    disabled={isUploading || isPending}
+                  >
+                    <span>{upload ? 'Change Image' : 'Add Image'}</span>
+                  </Button>
+                </div>
               </div>
 
               {/* Name */}
@@ -151,9 +154,13 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="name"
                 render={({ field }) => (
                   <FormItem className="col-span-full">
-                    <FormLabel>Service Name</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Service Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="Service Name" {...field} />
+                      <Input
+                        placeholder="Service Name"
+                        {...field}
+                        className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -166,9 +173,14 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="description"
                 render={({ field }) => (
                   <FormItem className="col-span-full">
-                    <FormLabel>Add Notes (Optional)</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Add Notes (Optional)</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Add notes content here" {...field} rows={4} />
+                      <Textarea
+                        placeholder="Add notes content here"
+                        {...field}
+                        rows={4}
+                        className="h-[100px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -176,9 +188,13 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
               />
 
               <div className="space-y-2">
-                <FormLabel>Category</FormLabel>
+                <FormLabel className="text-sm font-semibold text-[#000000]">Category</FormLabel>
 
-                <Input value={priceBook?.data.name} disabled />
+                <Input
+                  value={priceBook?.data.name}
+                  disabled
+                  className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                />
               </div>
 
               {/* Base Price */}
@@ -187,9 +203,19 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="basePrice"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Base Price</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Base Price</FormLabel>
                     <FormControl>
-                      <Input placeholder="Base Price" {...field} type="number" />
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#000000] font-regular text-[14px]">
+                          $
+                        </span>
+                        <Input
+                          placeholder="Base Price"
+                          {...field}
+                          type="number"
+                          className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000] pl-5"
+                        />
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -202,9 +228,14 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="keywords"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Keyword</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Keyword</FormLabel>
                     <FormControl>
-                      <Input placeholder="Keyword" {...field} type="text" />
+                      <Input
+                        placeholder="Keyword"
+                        {...field}
+                        type="text"
+                        className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     {/* <FormDescription>Separate keywords with commas</FormDescription> */}
                     <FormMessage />
@@ -218,9 +249,14 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="duration"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Labor Hours</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Labor Hours</FormLabel>
                     <FormControl>
-                      <Input placeholder="Duration" {...field} type="number" />
+                      <Input
+                        placeholder="Duration"
+                        {...field}
+                        type="number"
+                        className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -233,9 +269,19 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="materialsCost"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Materials Cost</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Materials Cost</FormLabel>
                     <FormControl>
-                      <Input placeholder="Materials Cost" {...field} type="number" />
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[#000000] font-regular text-[14px]">
+                          $
+                        </span>
+                        <Input
+                          placeholder="Materials Cost"
+                          {...field}
+                          type="number"
+                          className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000] pl-5"
+                        />
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -248,9 +294,14 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
                 name="markup"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Markup %</FormLabel>
+                    <FormLabel className="text-sm font-semibold text-[#000000]">Markup %</FormLabel>
                     <FormControl>
-                      <Input placeholder="Markup" {...field} type="number" />
+                      <Input
+                        placeholder="Markup"
+                        {...field}
+                        type="number"
+                        className="h-[40px] rounded-[8px] border-[1px] border-[#D1D5DB] font-regular text-[14px] text-[#000000]"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -258,7 +309,11 @@ export default function UpdatePriceBookItemModal({ priceBookId }: Props) {
               />
 
               <DialogFooter className="col-span-2">
-                <Button type="submit" disabled={isPending || isUploading}>
+                <Button
+                  type="submit"
+                  disabled={isPending || isUploading}
+                  className="w-[139px] h-[41px] bg-[#0051FE] text-white text-sm font-bold rounded-[8px]"
+                >
                   {isPending || (isUploading && <Loader2 className="size-4 animate-spin" />)}
                   {isUploading ? 'Uploading' : isPending ? 'Saving' : 'Save Changes'}
                 </Button>

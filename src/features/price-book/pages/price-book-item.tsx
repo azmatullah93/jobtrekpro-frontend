@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useEvent } from '@/hooks'
-import { useCounter } from '@mantine/hooks'
-import { ArrowLeft, ArrowRight, ChartLine, ChevronLeft, CircleDollarSignIcon, Clock, FileUp, Text } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PriceBookItemsEmptyState } from '../components'
 import { PriceBookItemModals } from '../components/modals'
@@ -35,10 +35,23 @@ interface PriceBookItem {
 
 export default function PriceBookItem() {
   const { id: priceBookId } = useParams()
-  const [page, pageHandlers] = useCounter(1, { min: 1, max: 100 })
-  const perPage = 12
-  const { data: priceBookItems, isLoading, error } = usePriceBookItems(priceBookId, { perPage, page })
+  const { data: priceBookItems, isLoading, error } = usePriceBookItems(priceBookId, {})
   const { emit } = useEvent()
+
+  // Pagination for Price Book Items (6 items per page)
+  const ITEMS_PER_PAGE = 6
+  const [currentPage, setCurrentPage] = useState(0)
+
+  const totalPages = Math.max(1, Math.ceil((priceBookItems?.data?.length || 0) / ITEMS_PER_PAGE))
+
+  useEffect(() => {
+    if (currentPage > totalPages - 1) {
+      setCurrentPage(totalPages - 1)
+    }
+  }, [totalPages])
+
+  const goPrev = () => setCurrentPage((p) => Math.max(0, p - 1))
+  const goNext = () => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
 
   if (isLoading) {
     return (
@@ -107,162 +120,190 @@ export default function PriceBookItem() {
           </div>
         </CardHeader>
 
-        {priceBookItems.data.length > 0 ? (
-          <CardContent className="grid grid-cols-1 gap-4">
-            {priceBookItems.data.map((item) => (
-              <div
-                key={item.id}
-                className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3 flex gap-x-8 h-36 items-center"
-              >
-                <div className="aspect-video bg-muted-foreground/40 rounded-md overflow-hidden group h-full">
-                  {item.image && (
-                    <img
-                      src={item.image.url}
-                      alt={item.name}
-                      className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
-                    />
-                  )}
+        {priceBookItems?.data?.length > 0 ? (
+          <CardContent className="grid grid-cols-1 gap-4 min-h-[600px] items-start">
+            {(priceBookItems?.data || [])
+              .slice(currentPage * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE + ITEMS_PER_PAGE)
+              .map((item) => (
+                <div
+                  key={item.id}
+                  className="bg-[#F6F7F9] border border-[#D1D5DB] rounded-md p-3 flex gap-x-8 h-36 items-center"
+                >
+                  <div className="aspect-video bg-muted-foreground/40 rounded-md overflow-hidden group h-full">
+                    {item.image && (
+                      <img
+                        src={item.image.url}
+                        alt={item.name}
+                        className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
+                  </div>
+
+                  {/* Item Details */}
+                  <div className="flex flex-col gap-y-2 w-64">
+                    <h3 className="text-lg font-bold truncate">{item.name}</h3>
+                    <p className="text-sm text-[#6B7280] line-clamp-3">{item.description}</p>
+                  </div>
+
+                  {/* Feature Grid */}
+                  <div className="w-96 grid grid-cols-3 gap-[15px]">
+                    {/* Category */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/clean.svg" alt="category" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px]">
+                        <p className="font-bold text-[16px]">Cleaning</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Category</p>
+                      </div>
+                    </div>
+
+                    {/* Base Price */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/base-price.svg" alt="base price" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px]">
+                        <p className="font-bold text-[16px]">${item.basePrice}</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Base Price</p>
+                      </div>
+                    </div>
+
+                    {/* Keywords */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/keywords.svg" alt="keywords" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px] max-w-full">
+                        <p className="font-bold text-[16px] truncate">{item.keywords.join(', ')}</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Keywords</p>
+                      </div>
+                    </div>
+
+                    {/* Labor Hours */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/payment-history.png" alt="labor hours" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px]">
+                        <p className="font-bold text-[16px]">{item.duration}h</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Labor Hours</p>
+                      </div>
+                    </div>
+
+                    {/* Materials Cost */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/base-price.svg" alt="base price" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px]">
+                        <p className="font-bold text-[16px]">${item.materialsCost}</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Materials Cost</p>
+                      </div>
+                    </div>
+
+                    {/* Markup % */}
+                    <div className="flex gap-1.5">
+                      <div className="shrink-0 mt-0.5">
+                        <img src="/assets/images/markup.svg" alt="base price" className="size-5" />
+                      </div>
+                      <div className="flex flex-col gap-y-[4px]">
+                        <p className="font-bold text-[16px]">{item.markup}%</p>
+                        <p className="text-xs text-[#6B7280] font-regular">Markup %</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="ml-auto rounded-[8px] py-1 px-1.5 border-[0.8465px] border-[#D1D5DB] h-[32px] bg-white flex items-center gap-x-[10.16px]">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="hover:bg-muted-foreground/10 w-[14px] h-[14px]"
+                          onClick={() => {
+                            emit<UpdatePriceBookItemModelPayload>(OPEN_UPDATE_PRICE_BOOK_ITEM_MODAL, {
+                              id: item.id
+                            })
+                          }}
+                        >
+                          <EditPencil className="w-[14px] h-[14px]" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Edit Price Book Item</p>
+                      </TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="hover:bg-muted-foreground/10 w-[14px] h-[14px]"
+                          onClick={() => {
+                            emit<DeletePriceBookItemModelPayload>(OPEN_DELETE_PRICE_BOOK_ITEM_MODAL, {
+                              id: item.id
+                            })
+                          }}
+                        >
+                          <TrashCan className="w-[14px] h-[14px]" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Delete Price Book Item</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
                 </div>
+              ))}
 
-                {/* Item Details */}
-                <div className="flex flex-col gap-y-2 w-64">
-                  <h3 className="text-lg font-bold truncate">{item.name}</h3>
-                  <p className="text-sm text-muted-foreground line-clamp-3">{item.description}</p>
-                </div>
-
-                {/* Feature Grid */}
-                <div className="w-96 grid grid-cols-3 gap-6">
-                  {/* Category */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <FileUp className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5">
-                      <p className="font-bold">Cleaning</p>
-                      <p className="text-xs text-muted-foreground">Category</p>
-                    </div>
-                  </div>
-
-                  {/* Base Price */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <CircleDollarSignIcon className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5">
-                      <p className="font-bold">${item.basePrice}</p>
-                      <p className="text-xs text-muted-foreground">Base Price</p>
-                    </div>
-                  </div>
-
-                  {/* Keywords */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <Text className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5 max-w-full">
-                      <p className="font-bold truncate">{item.keywords.join(', ')}</p>
-                      <p className="text-xs text-muted-foreground">Keywords</p>
-                    </div>
-                  </div>
-
-                  {/* Labor Hours */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <Clock className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5">
-                      <p className="font-bold">{item.duration}h</p>
-                      <p className="text-xs text-muted-foreground">Labor Hours</p>
-                    </div>
-                  </div>
-
-                  {/* Materials Cost */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <CircleDollarSignIcon className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5">
-                      <p className="font-bold">${item.materialsCost}</p>
-                      <p className="text-xs text-muted-foreground">Materials Cost</p>
-                    </div>
-                  </div>
-
-                  {/* Markup % */}
-                  <div className="flex gap-1.5">
-                    <div className="shrink-0 mt-0.5">
-                      <ChartLine className="size-5 text-muted-foreground" />
-                    </div>
-                    <div className="flex flex-col gap-y-0.5">
-                      <p className="font-bold">{item.markup}%</p>
-                      <p className="text-xs text-muted-foreground">Markup %</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="ml-auto rounded-md py-1 px-1.5 border border-[#D1D5DB] bg-white flex items-center gap-x-1">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hover:bg-muted-foreground/10"
-                        onClick={() => {
-                          emit<UpdatePriceBookItemModelPayload>(OPEN_UPDATE_PRICE_BOOK_ITEM_MODAL, {
-                            id: item.id
-                          })
-                        }}
-                      >
-                        <EditPencil className="!size-5" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Edit Price Book Item</p>
-                    </TooltipContent>
-                  </Tooltip>
-
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hover:bg-muted-foreground/10"
-                        onClick={() => {
-                          emit<DeletePriceBookItemModelPayload>(OPEN_DELETE_PRICE_BOOK_ITEM_MODAL, {
-                            id: item.id
-                          })
-                        }}
-                      >
-                        <TrashCan className="!size-5" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Delete Price Book Item</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+            {/* Pagination info and controls */}
+            <div className="flex flex-col sm:flex-row items-center justify-end gap-3 mt-4 col-span-full">
+              <div className="flex items-center gap-1">
+                {/* First page button shows number instead of icon */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                  onClick={() => setCurrentPage(0)}
+                  disabled={currentPage === 0}
+                >
+                  1
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-[28px] w-[28px] rounded-lg"
+                  onClick={goPrev}
+                  disabled={currentPage === 0}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                {/* Current page number only */}
+                <Button variant="default" size="sm" className="h-[28px] min-w-[32px] px-2 rounded-lg" disabled>
+                  {currentPage + 1}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-[28px] w-[28px] rounded-lg"
+                  onClick={goNext}
+                  disabled={currentPage >= totalPages - 1}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                {/* Last page button shows number instead of icon */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-[28px] min-w-[32px] px-2 rounded-lg"
+                  onClick={() => setCurrentPage(totalPages - 1)}
+                  disabled={currentPage >= totalPages - 1}
+                >
+                  {totalPages}
+                </Button>
               </div>
-            ))}
-
-            <div className="flex items-center justify-end gap-x-4 col-span-full">
-              <Button
-                disabled={page === 1}
-                onClick={() => pageHandlers.decrement()}
-                size="lg"
-                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-              >
-                <ArrowLeft className="size-5" />
-                <span>Back</span>
-              </Button>
-
-              <Button
-                onClick={() => pageHandlers.increment()}
-                size="lg"
-                disabled={priceBookItems.data.length < perPage}
-                className="px-3.5 gap-x-2 font-bold text-black bg-blue-100 border-2 border-primary hover:bg-blue-100 hover:border-transparent"
-              >
-                <span>Next</span>
-                <ArrowRight className="size-5" />
-              </Button>
             </div>
           </CardContent>
         ) : (
