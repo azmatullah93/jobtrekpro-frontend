@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ChevronDown, User, Image } from 'lucide-react'
+import { ChevronDown, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useVirtualAssistants } from '../hooks/task-management-hooks'
@@ -79,28 +79,49 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   const assignedToValue = watch('assignedTo')
   const priorityValue = watch('priority')
   const statusValue = watch('status')
-  
+
   const selectedVA = virtualAssistants.find((va) => va.id === assignedToValue)
 
   // Process form data before submission
-  const handleFormSubmit = (data: Task) => {
-    console.log('Form data before processing:', data)
+  // const handleFormSubmit = (data: Task) => {
+  //   console.log('Form data before processing:', data)
 
-    const processedData = {
-      ...data,
-      assignedTo: data.assignedTo === '' ? null : data.assignedTo,
-      relatedJobId: data.relatedJobId === '' ? null : data.relatedJobId,
-      relatedClientId: data.relatedClientId === '' ? null : data.relatedClientId,
-      dueDate: data.dueDate === '' ? null : data.dueDate,
-      description: data.description === '' ? null : data.description,
-      notes: data.notes === '' ? null : data.notes,
-      assignedUser: undefined // Remove assignedUser from submission
-    }
+  //   const processedData = {
+  //     ...data,
+  //     assignedTo: data.assignedTo === '' ? null : data.assignedTo,
+  //     relatedJobId: data.relatedJobId === '' ? null : data.relatedJobId,
+  //     relatedClientId: data.relatedClientId === '' ? null : data.relatedClientId,
+  //     dueDate: data.dueDate === '' ? null : data.dueDate,
+  //     description: data.description === '' ? null : data.description,
+  //     notes: data.notes === '' ? null : data.notes,
+  //     assignedUser: undefined // Remove assignedUser from submission
+  //   }
 
-    console.log('Form data after processing:', processedData)
-    onSubmit(processedData)
-  }
+  //   console.log('Form data after processing:', processedData)
+  //   onSubmit(processedData)
+  // }
+  // Fixed handleFormSubmit in TaskForm
+const handleFormSubmit = (data: Task) => {
+  console.log('Form data before processing:', data);
 
+  const processedData = {
+    title: data.title,
+    description: data.description === '' ? null : data.description,
+    status: data.status,
+    priority: data.priority,
+    dueDate: data.dueDate === '' ? null : data.dueDate,
+    notes: data.notes === '' ? null : data.notes,
+    assignedTo: data.assignedTo === '' || data.assignedTo === null ? null : data.assignedTo,
+    relatedJobId: data.relatedJobId === '' || data.relatedJobId === null ? null : data.relatedJobId,
+    relatedClientId: data.relatedClientId === '' || data.relatedClientId === null ? null : data.relatedClientId,
+    // Explicitly exclude assignedUser from submission data
+  };
+
+  console.log('Form data after processing:', processedData);
+  onSubmit(processedData);
+};
+
+  // Update the user selection handler
   const handleUserSelect = (user: UserType | null) => {
     if (user) {
       setValue('assignedTo', user.id)
@@ -117,8 +138,18 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
     setShowPriorityDropdown(false)
   }
 
+  // const handleStatusSelect = (status: 'todo' | 'in_progress' | 'completed' | 'cancelled') => {
+  //   setValue('status', status)
+  //   setShowStatusDropdown(false)
+  // }
+
   const handleStatusSelect = (status: 'todo' | 'in_progress' | 'completed' | 'cancelled') => {
-    setValue('status', status)
+    console.log('Setting status to:', status)
+    setValue('status', status, {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true
+    })
     setShowStatusDropdown(false)
   }
 
@@ -155,7 +186,6 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
-        
         {/* Two Column Layout */}
         <div className="grid grid-cols-2 gap-6">
           {/* Title Field */}
@@ -177,11 +207,12 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                 className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
               >
+                {/* // In TaskForm component, update the user selection part: */}
                 {selectedVA ? (
                   <div className="flex items-center space-x-3">
                     {selectedVA.avatar ? (
-                      <img 
-                        src={selectedVA.avatar} 
+                      <img
+                        src={selectedVA.avatar}
                         alt={selectedVA.name}
                         className="w-8 h-8 rounded-full object-cover"
                       />
@@ -191,7 +222,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                       </div>
                     )}
                     <div className="text-left">
-                      <div className="text-gray-900 font-medium">{selectedVA.name}</div>
+                      <div className="text-gray-900 font-medium">{selectedVA.name || selectedVA.email}</div>
                       <div className="text-sm text-gray-500">{selectedVA.email}</div>
                     </div>
                   </div>
@@ -212,10 +243,12 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                     </div>
                     <span className="text-gray-700">Unassigned</span>
                   </div>
-                  
+                  {/* // In your TaskForm component */}
                   {vasLoading ? (
+                    <div className="px-4 py-3 text-center text-gray-500">Loading virtual assistants...</div>
+                  ) : virtualAssistants.length === 0 ? (
                     <div className="px-4 py-3 text-center text-gray-500">
-                      Loading virtual assistants...
+                      No virtual assistants found. Please create VAs first.
                     </div>
                   ) : (
                     virtualAssistants.map((va) => (
@@ -225,11 +258,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                         onClick={() => handleUserSelect(va)}
                       >
                         {va.avatar ? (
-                          <img 
-                            src={va.avatar} 
-                            alt={va.name}
-                            className="w-8 h-8 rounded-full object-cover mr-3"
-                          />
+                          <img src={va.avatar} alt={va.name} className="w-8 h-8 rounded-full object-cover mr-3" />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center mr-3">
                             <User className="w-4 h-4 text-white" />
@@ -309,20 +338,18 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
         </div>
 
         {/* Status */}
-<div>
-  <label className="block text-black font-semibold mb-2">Status</label>
-  <div className="relative">
-    <div
-      className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
-      onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-    >
-      <span className="text-gray-900 font-medium">
-        {getStatusLabel(statusValue)}
-      </span>
-      <ChevronDown className="w-5 h-5 text-gray-400" />
-    </div>
+        <div>
+          <label className="block text-black font-semibold mb-2">Status</label>
+          <div className="relative">
+            <div
+              className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
+              onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+            >
+              <span className="text-gray-900 font-medium">{getStatusLabel(statusValue)}</span>
+              <ChevronDown className="w-5 h-5 text-gray-400" />
+            </div>
 
-    {showStatusDropdown && (
+            {/* {showStatusDropdown && (
       <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
         {(['todo', 'in_progress', 'completed', 'cancelled'] as const).map((status) => (
           <div
@@ -346,16 +373,29 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
           </div>
         ))}
       </div>
-    )}
-    
-    {/* This ensures the field is properly registered with React Hook Form */}
-    <input type="hidden" {...register('status')} />
-    
-    {errors.status?.message && (
-      <p className="text-red-500 text-sm mt-1">{errors.status.message}</p>
-    )}
-  </div>
-</div>
+    )} */}
+            {showStatusDropdown && (
+              <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                {(['todo', 'in_progress', 'completed', 'cancelled'] as const).map((status) => (
+                  <div
+                    key={status}
+                    className={`px-4 py-3 cursor-pointer text-base border-b border-gray-100 last:border-b-0 ${
+                      statusValue === status ? 'bg-blue-50 text-blue-700' : 'hover:bg-gray-50 text-gray-700'
+                    }`}
+                    onClick={() => handleStatusSelect(status)}
+                  >
+                    {getStatusLabel(status)}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* This ensures the field is properly registered with React Hook Form */}
+            <input type="hidden" {...register('status')} />
+
+            {errors.status?.message && <p className="text-red-500 text-sm mt-1">{errors.status.message}</p>}
+          </div>
+        </div>
         {/* Description */}
         <div>
           <label className="block text-black font-semibold mb-2">Description</label>
@@ -367,7 +407,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
           />
           {errors.description?.message && <p className="text-red-500 text-sm mt-1">{errors.description.message}</p>}
         </div>
-        
+
         {/* Notes */}
         <div>
           <label className="block text-black font-semibold mb-2">Notes</label>
@@ -408,7 +448,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
         </div>
       </form>
     </div>
-  );
+  )
 }
 
 // Add missing Calendar component import
@@ -420,4 +460,4 @@ const Calendar = ({ className }: { className?: string }) => (
       clipRule="evenodd"
     />
   </svg>
-);
+)

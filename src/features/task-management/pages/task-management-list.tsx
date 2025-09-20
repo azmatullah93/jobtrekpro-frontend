@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DragDropContext, DropResult } from '@hello-pangea/dnd';
-import { useTasks, useTaskCounts, useUpdateTaskStatus, useCreateTask, useUpdateTask } from '../hooks/task-management-hooks';
+import { useTasks, useTaskCounts, useUpdateTaskStatus, useCreateTask, useUpdateTask, useVirtualAssistants } from '../hooks/task-management-hooks';
 import TaskBoard from '../components/task-management-board';
 import TaskDetailModal from '../components/modals/task-management-detail-modal';
 import { Button } from '@/components/ui/button';
 import { Task } from '../schemas/task-management.schema';
 import cardImage from '../../..//../public/assets/images/cards.png'
+import { ChevronDown, Filter, X } from 'lucide-react';
 
 export default function TaskListPage() {
   const [selectedTask, setSelectedTask] = useState<Task | undefined>();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [showVAFilter, setShowVAFilter] = useState(false);
+  const vaFilterRef = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState({
     status: undefined,
     priority: undefined,
@@ -20,6 +23,8 @@ export default function TaskListPage() {
 
   const { data: tasksData, isLoading } = useTasks(filters);
   const { data: countsData } = useTaskCounts();
+  const { data: vasData } = useVirtualAssistants();
+  const virtualAssistants = vasData?.data || [];
   const updateStatusMutation = useUpdateTaskStatus();
   const createTaskMutation = useCreateTask();
   const updateTaskMutation = useUpdateTask();
@@ -90,6 +95,43 @@ export default function TaskListPage() {
     setIsCreateModalOpen(false);
   };
 
+  // Filter handlers
+  const handleVAFilter = (vaId: string | null) => {
+    setFilters(prev => ({
+      ...prev,
+      assignedTo: vaId || undefined,
+      page: 1 // Reset to first page when filtering
+    }));
+    setShowVAFilter(false);
+  };
+
+  const clearFilters = () => {
+    setFilters(prev => ({
+      ...prev,
+      assignedTo: undefined,
+      page: 1
+    }));
+  };
+
+  // Get selected VA info for display
+  const selectedVA = filters.assignedTo 
+    ? virtualAssistants.find(va => va.id === filters.assignedTo)
+    : null;
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (vaFilterRef.current && !vaFilterRef.current.contains(event.target as Node)) {
+        setShowVAFilter(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
   // Log current state for debugging
   console.log('Current state:', {
     selectedTask,
@@ -115,9 +157,93 @@ export default function TaskListPage() {
         </Button>
       </div>
 
+      {/* Filter Section */}
+      <div className="mb-6">
+        <div className="bg-white rounded-lg p-4 shadow-sm border">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
+            {selectedVA && (
+              <Button 
+                onClick={clearFilters}
+                variant="outline"
+                size="sm"
+                className="text-gray-600 hover:text-gray-800"
+              >
+                <X className="w-4 h-4 mr-1" />
+                Clear Filters
+              </Button>
+            )}
+          </div>
+          
+                     <div className="flex gap-4 items-center">
+             {/* VA Filter Dropdown */}
+             <div className="relative" ref={vaFilterRef}>
+              <div
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:border-gray-400 transition-colors bg-white min-w-[200px]"
+                onClick={() => setShowVAFilter(!showVAFilter)}
+              >
+                <Filter className="w-4 h-4 text-gray-500" />
+                <span className="flex-1 text-sm">
+                  {selectedVA ? `Tasks by: ${selectedVA.name}` : 'Filter by Virtual Assistant'}
+                </span>
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              </div>
+
+              {showVAFilter && (
+                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                  <div
+                    className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm border-b border-gray-100"
+                    onClick={() => handleVAFilter(null)}
+                  >
+                    <span className="text-gray-700">All Tasks</span>
+                  </div>
+                  {virtualAssistants.map((va) => (
+                    <div
+                      key={va.id}
+                      className={`flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 ${
+                        filters.assignedTo === va.id ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                      }`}
+                      onClick={() => handleVAFilter(va.id)}
+                    >
+                      <div className="flex items-center">
+                        {va.avatar ? (
+                          <img src={va.avatar} alt={va.name} className="w-6 h-6 rounded-full object-cover mr-3" />
+                        ) : (
+                          <div className="w-6 h-6 rounded-full bg-blue-500 flex items-center justify-center mr-3">
+                            <span className="text-xs text-white font-semibold">
+                              {va.name.charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        )}
+                        <div>
+                          <div className="font-medium">{va.name}</div>
+                          <div className="text-xs text-gray-500">{va.email}</div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Active Filter Display */}
+            {selectedVA && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+                <span>Showing tasks for: {selectedVA.name}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="mb-6">
         <div className=" rounded-lg p-4">
-          <h2 className="text-lg font-semibold mb-6">Total Tasks: {countsData?.data.total || 0}</h2>
+          <h2 className="text-lg font-semibold mb-6">
+            {selectedVA 
+              ? `${selectedVA.name}'s Tasks: ${tasksData?.data?.length || 0}` 
+              : `Total Tasks: ${countsData?.data.total || 0}`
+            }
+          </h2>
           <div className="grid grid-cols-4 gap-5">
             {columns.map((column) => (
               <div key={column.id} className="text-center bg-white rounded-lg">

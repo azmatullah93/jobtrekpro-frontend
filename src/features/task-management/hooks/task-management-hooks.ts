@@ -4,14 +4,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Task, TaskQuery, User } from '../schemas/task-management.schema';
 import { ApiResponse, PaginatedResponse } from '@/types/common';
 
+
+
+
+
 export const useTasks = (query: TaskQuery) => {
   return useQuery<PaginatedResponse<Task>>({
     queryKey: ['task-management', query],
+
     queryFn: async () => {
       try {
         const { data } = await axios.get<PaginatedResponse<Task>>('/task-management', { 
-          params: { ...query, include: 'assignedUser' } 
+          params: { ...query, include: 'assignedUser' }
         });
+        
+
+        
         return data;
       } catch (error) {
         console.error('Error fetching tasks:', error);
@@ -63,6 +71,67 @@ export const useTaskCounts = () => {
   });
 };
 
+// export const useCreateTask = () => {
+//   const queryClient = useQueryClient();
+  
+//   return useMutation<ApiResponse<Task>, unknown, Omit<Task, 'id'>>({
+//     // mutationFn: async (task) => {
+//     //   try {
+//     //     // Process data to ensure proper format
+//     //     const processedTask = {
+//     //       ...task,
+//     //       assignedTo: task.assignedTo === '' ? null : task.assignedTo,
+//     //       relatedJobId: task.relatedJobId === '' ? null : task.relatedJobId,
+//     //       relatedClientId: task.relatedClientId === '' ? null : task.relatedClientId,
+//     //       dueDate: task.dueDate === '' ? null : task.dueDate,
+//     //       description: task.description === '' ? null : task.description,
+//     //       notes: task.notes === '' ? null : task.notes,
+//     //     };
+        
+//     //     const { data } = await axios.post<ApiResponse<Task>>('/task-management', processedTask);
+//     //     return data;
+//     //   } catch (error) {
+//     //     console.error('Error creating task:', error);
+//     //     throw error;
+//     //   }
+//     // },
+//     mutationFn: async (task) => {
+//   try {
+//     const processedTask = {
+//       ...task,
+//       assignedTo: task.assignedTo === '' ? null : task.assignedTo,
+//       relatedJobId: task.relatedJobId === '' ? null : task.relatedJobId,
+//       relatedClientId: task.relatedClientId === '' ? null : task.relatedClientId,
+//       dueDate: task.dueDate === '' ? null : task.dueDate,
+//       description: task.description === '' ? null : task.description,
+//       notes: task.notes === '' ? null : task.notes,
+//     };
+    
+//     console.log('Sending create request with:', processedTask);
+    
+//     const { data } = await axios.post<ApiResponse<Task>>('/task-management', processedTask);
+//     return data;
+//   } catch (error) {
+//     console.error('Error creating task:', error);
+//     if (isAxiosError(error)) {
+//       console.error('Error response:', error.response?.data);
+//       console.error('Error status:', error.response?.status);
+//     }
+//     throw error;
+//   }
+// },
+
+//     onSuccess: () => {
+//       queryClient.invalidateQueries({ queryKey: ['task-management'] });
+//       queryClient.invalidateQueries({ queryKey: ['task-management-counts'] });
+//     },
+//     meta: {
+//       successMessage: 'Task created successfully',
+//       errorMessage: 'Could not create task'
+//     }
+//   });
+// };
+
 export const useCreateTask = () => {
   const queryClient = useQueryClient();
   
@@ -72,24 +141,56 @@ export const useCreateTask = () => {
         // Process data to ensure proper format
         const processedTask = {
           ...task,
-          assignedTo: task.assignedTo === '' ? null : task.assignedTo,
-          relatedJobId: task.relatedJobId === '' ? null : task.relatedJobId,
-          relatedClientId: task.relatedClientId === '' ? null : task.relatedClientId,
-          dueDate: task.dueDate === '' ? null : task.dueDate,
-          description: task.description === '' ? null : task.description,
-          notes: task.notes === '' ? null : task.notes,
+          // Convert empty strings to null consistently
+          assignedTo: task.assignedTo === '' || task.assignedTo === null || task.assignedTo === undefined ? null : task.assignedTo,
+          relatedJobId: task.relatedJobId === '' || task.relatedJobId === null || task.relatedJobId === undefined ? null : task.relatedJobId,
+          relatedClientId: task.relatedClientId === '' || task.relatedClientId === null || task.relatedClientId === undefined ? null : task.relatedClientId,
+          dueDate: task.dueDate === '' || task.dueDate === null || task.dueDate === undefined ? null : task.dueDate,
+          description: task.description === '' || task.description === undefined ? null : task.description,
+          notes: task.notes === '' || task.notes === undefined ? null : task.notes,
         };
+
+        // Remove undefined values to ensure clean data
+        Object.keys(processedTask).forEach(key => {
+          const value = processedTask[key as keyof Task];
+          if (value === undefined) {
+            delete processedTask[key as keyof Task];
+          }
+        });
+
+        // Additional validation for assignedTo
+        if (processedTask.assignedTo && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(processedTask.assignedTo)) {
+          throw new Error('Invalid user ID format');
+        }
+
+        console.log('📤 Sending processed task data:', processedTask);
         
         const { data } = await axios.post<ApiResponse<Task>>('/task-management', processedTask);
+        console.log('✅ Task created successfully:', data);
         return data;
+        
       } catch (error) {
-        console.error('Error creating task:', error);
+        console.error('❌ Error creating task:', error);
+        
+        if (isAxiosError(error)) {
+          const errorMessage = error.response?.data?.error || error.response?.data?.message || 'Failed to create task';
+          console.error('Error response data:', error.response?.data);
+          console.error('Error response status:', error.response?.status);
+          
+          // Re-throw with more specific error message
+          throw new Error(errorMessage);
+        }
+        
         throw error;
       }
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('✅ Task creation successful, invalidating queries');
       queryClient.invalidateQueries({ queryKey: ['task-management'] });
       queryClient.invalidateQueries({ queryKey: ['task-management-counts'] });
+    },
+    onError: (error: unknown) => {
+      console.error('💥 Task creation failed:', error);
     },
     meta: {
       successMessage: 'Task created successfully',
@@ -97,6 +198,7 @@ export const useCreateTask = () => {
     }
   });
 };
+
 
 export const useUpdateTask = () => {
   const queryClient = useQueryClient();
@@ -115,6 +217,8 @@ export const useUpdateTask = () => {
           description: task.description === '' ? null : task.description,
           notes: task.notes === '' || task.notes === null ? undefined : task.notes,
         };
+
+
 
         Object.keys(processedTask).forEach(key => {
           if (processedTask[key as keyof Task] === undefined) {
@@ -196,6 +300,11 @@ export const useUpdateTask = () => {
 
 export const useUpdateTaskStatus = () => {
   const queryClient = useQueryClient();
+
+  interface TaskMutationContext {
+    previousTasks?: unknown;
+    previousCounts?: unknown;
+  }
   
   return useMutation<ApiResponse<Task>, unknown, { id: string; status: Task['status'] }>({
     mutationFn: async ({ id, status }) => {
@@ -208,6 +317,90 @@ export const useUpdateTaskStatus = () => {
         throw error;
       }
     },
+    // Optimistic update - update UI immediately before API call
+    onMutate: async ({ id, status }) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ['task-management'] });
+      await queryClient.cancelQueries({ queryKey: ['task-management-counts'] });
+
+      
+      
+      // Snapshot the previous value
+      const previousTasks = queryClient.getQueryData(['task-management']);
+      const previousCounts = queryClient.getQueryData(['task-management-counts']);
+      
+      // Get the old status for count calculation
+      let oldStatus: Task['status'] | null = null;
+      const currentTasksData = queryClient.getQueryData(['task-management']) as any;
+      if (currentTasksData?.data && Array.isArray(currentTasksData.data)) {
+        const task = currentTasksData.data.find((t: Task) => t.id === id);
+        if (task) oldStatus = task.status;
+      }
+
+      // Optimistically update the task status
+      queryClient.setQueriesData(
+        { queryKey: ['task-management'] },
+        (oldData: unknown) => {
+          if (!oldData || typeof oldData !== 'object') return oldData;
+          
+          if ('data' in oldData && Array.isArray((oldData as any).data)) {
+            const paginatedData = oldData as PaginatedResponse<Task>;
+            return {
+              ...paginatedData,
+              data: paginatedData.data.map(task => 
+                task.id === id ? { ...task, status: status } : task
+              )
+            };
+          }
+          
+          return oldData;
+        }
+      );
+      
+
+      // Optimistically update the counts
+      if (oldStatus && oldStatus !== status) {
+        queryClient.setQueryData(['task-management-counts'], (oldCountsData: any) => {
+          if (!oldCountsData?.data) return oldCountsData;
+          
+          const newCounts = { ...oldCountsData.data };
+          // Decrease old status count
+          if (newCounts[oldStatus] > 0) {
+            newCounts[oldStatus] -= 1;
+          }
+          // Increase new status count
+          newCounts[status] = (newCounts[status] || 0) + 1;
+          
+          return { ...oldCountsData, data: newCounts };
+        });
+      }
+      
+      // Return context for rollback
+      return { previousTasks, previousCounts };
+    },
+
+ 
+    
+
+    // If mutation fails, rollback the optimistic update
+    // onError: (err, variables, context) => {
+    //   if (context?.previousTasks) {
+    //     queryClient.setQueryData(['task-management'], context.previousTasks);
+    //   }
+    //   if (context?.previousCounts) {
+    //     queryClient.setQueryData(['task-management-counts'], context.previousCounts);
+    //   }
+    // },
+
+    onError: (err: unknown, variables: unknown, context: TaskMutationContext | undefined) => {
+      if (context?.previousTasks) {
+        queryClient.setQueryData(['task-management'], context.previousTasks);
+      }
+      if (context?.previousCounts) {
+        queryClient.setQueryData(['task-management-counts'], context.previousCounts);
+      }
+    },
+
     onSuccess: (data, variables) => {
       // Update the specific task in the tasks list
       queryClient.setQueriesData(
@@ -296,21 +489,75 @@ export const useDeleteTask = () => {
   });
 };
 
+
+// export const useVirtualAssistants = () => {
+//   return useQuery<ApiResponse<User[]>>({
+//     queryKey: ['virtual-assistants'],
+//     queryFn: async () => {
+//       try {
+//         // Use the correct endpoint that already exists
+//         const { data } = await axios.get<ApiResponse<any>>('/va');
+        
+//         // Transform the response to match your User type
+//         // Your backend returns: { success: true, data: { va_assistants: [...] } }
+//         const transformedData = {
+//           success: data.success,
+//           data: data.data.va_assistants.map((va: any) => ({
+//             id: va.id,
+//             name: `${va.first_name || ''} ${va.last_name || ''}`.trim() || va.email,
+//             email: va.email,
+//             avatar: va.avatar_url || null,
+//             role: 'virtual_assistant'
+//           }))
+//         };
+        
+//         return transformedData;
+//       } catch (error) {
+//         console.error('Error fetching virtual assistants:', error);
+//         // Return empty array instead of throwing error to prevent UI breakage
+//         return { success: true, data: [] };
+//       }
+//     },
+//     retry: 1,
+//   });
+// };
+
 export const useVirtualAssistants = () => {
   return useQuery<ApiResponse<User[]>>({
     queryKey: ['virtual-assistants'],
     queryFn: async () => {
       try {
-        const { data } = await axios.get<ApiResponse<User[]>>('/users/virtual-assistants');
-        return data;
+        // Use the correct endpoint - remove the extra /api
+        const { data } = await axios.get<ApiResponse<any>>('/va');
+        
+        console.log('VA API response:', data);
+        
+        // Your backend returns empty array when no VAs exist
+        if (data.success) {
+          const transformedData = {
+            success: data.success,
+            data: data.data.map((va: any) => ({
+              id: va.id,
+              name: `${va.first_name || ''} ${va.last_name || ''}`.trim() || va.email,
+              email: va.email,
+              avatar: va.avatar_url || null,
+              role: 'virtual_assistant'
+            }))
+          };
+          return transformedData;
+        }
+        
+        return { success: true, data: [] };
       } catch (error) {
         console.error('Error fetching virtual assistants:', error);
-        throw error;
+        return { success: true, data: [] };
       }
     },
     retry: 1,
   });
 };
+
+
 
 export const useUser = (id: string | null) => {
   return useQuery<ApiResponse<User>>({

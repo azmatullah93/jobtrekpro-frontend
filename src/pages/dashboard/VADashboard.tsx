@@ -1,403 +1,303 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import api from "@/lib/axios";
-import { CheckSquare, Clock, AlertCircle, Plus, UserPlus, Mail } from "lucide-react";
-import { useState } from "react";
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { useTasks, useTaskCounts, useCreateTask } from '../../features/task-management/hooks/task-management-hooks';
+import { Task } from '../../features/task-management/schemas/task-management.schema';
+import TaskDetailModal from '../../features/task-management/components/modals/task-management-detail-modal';
+import { Calendar, ChevronRight, Plus, FileText, AlertTriangle } from 'lucide-react';
+
+import cardImage from '../../../public/assets/images/cards.png'
 
 export default function VADashboard() {
-  const { toast } = useToast();
-  const [showAddVAModal, setShowAddVAModal] = useState(false);
-  const [isAddingVA, setIsAddingVA] = useState(false);
-  const [vaFormData, setVaFormData] = useState({
-    first_name: "",
-    last_name: "",
-    email: "",
-    mobile_number: ""
+  const [selectedTask, setSelectedTask] = useState<Task | undefined>();
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  
+  // Get all tasks for the current VA
+  const { data: tasksData, isLoading } = useTasks({
+    status: undefined,
+    priority: undefined,
+    assignedTo: undefined, // Will be filtered by current VA user
+    page: 1,
+    limit: 50,
   });
+  
+  const { data: countsData } = useTaskCounts();
+  const createTaskMutation = useCreateTask();
 
-  const handleAddVA = async () => {
-    if (!vaFormData.first_name || !vaFormData.last_name || !vaFormData.email || !vaFormData.mobile_number) {
-      toast({
-        title: "Error",
-        description: "Please fill in all required fields",
-        variant: "destructive"
-      });
-      return;
-    }
+  const tasks = tasksData?.data || [];
+  
+  // Get recent tasks (last 4)
+  const recentTasks = tasks.slice(0, 4);
 
-    setIsAddingVA(true);
-    try {
-      const response = await api.post("/va", vaFormData);
+  const handleCreateTask = () => {
+    setSelectedTask(undefined);
+    setIsCreateModalOpen(true);
+  };
 
-      if (response.data.success) {
-        toast({
-          title: "Success",
-          description: "VA Assistant added successfully! They will receive an email invitation to set up their password."
-        });
+  const handleTaskClick = (task: Task) => {
+    setSelectedTask(task);
+  };
 
-        // Reset form and close modal
-        setVaFormData({
-          first_name: "",
-          last_name: "",
-          email: "",
-          mobile_number: ""
-        });
-        setShowAddVAModal(false);
-      } else {
-        throw new Error(response.data.message || "Failed to add VA Assistant");
-      }
-    } catch (error: unknown) {
-      console.error("Error adding VA Assistant:", error);
+  const handleCloseModal = () => {
+    setSelectedTask(undefined);
+    setIsCreateModalOpen(false);
+  };
 
-      let errorMessage = "Failed to add VA Assistant";
-      if (error instanceof Error) {
-        errorMessage = error.message;
-      } else if (typeof error === "object" && error !== null && "response" in error) {
-        const axiosError = error as any;
-        if (axiosError.response?.data?.message) {
-          errorMessage = axiosError.response.data.message;
-        } else if (axiosError.response?.status === 401) {
-          errorMessage = "Unauthorized. Please log in again.";
-        } else if (axiosError.response?.status === 400) {
-          errorMessage = "Invalid data. Please check your input.";
+  const handleSubmitTask = (data: Omit<Task, 'id'>) => {
+    if (selectedTask && selectedTask.id) {
+      // Update existing task logic would go here
+      console.log('Updating task:', selectedTask.id, data);
+    } else {
+      createTaskMutation.mutate(data, {
+        onSuccess: () => {
+          setSelectedTask(undefined);
+          setIsCreateModalOpen(false);
         }
-      }
-
-      toast({
-        title: "Error",
-        description: errorMessage,
-        variant: "destructive"
       });
-    } finally {
-      setIsAddingVA(false);
     }
   };
 
-  const resetVaForm = () => {
-    setVaFormData({
-      first_name: "",
-      last_name: "",
-      email: "",
-      mobile_number: ""
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'high': return 'bg-red-500 text-white';
+      case 'urgent': return 'bg-green-600 text-white';
+      case 'medium': return 'bg-blue-600 text-white';
+      case 'low': return 'bg-purple-500 text-white';
+      default: return 'bg-gray-100 text-gray-800';
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      month: '2-digit', 
+      day: '2-digit', 
+      year: 'numeric' 
     });
   };
 
-  const stats = [
-    {
-      title: "Active Tasks",
-      value: "12",
-      icon: CheckSquare,
-      color: "bg-blue-500",
-    },
-    {
-      title: "Pending Review",
-      value: "3",
-      icon: Clock,
-      color: "bg-yellow-500",
-    },
-    {
-      title: "Overdue",
-      value: "1",
-      icon: AlertCircle,
-      color: "bg-red-500",
-    },
-  ];
-
-  const recentTasks = [
-    {
-      id: 1,
-      title: "Update client database",
-      priority: "high",
-      dueDate: "2024-01-15",
-      status: "in_progress",
-    },
-    {
-      id: 2,
-      title: "Process invoices",
-      priority: "medium",
-      dueDate: "2024-01-16",
-      status: "todo",
-    },
-    {
-      id: 3,
-      title: "Schedule appointments",
-      priority: "low",
-      dueDate: "2024-01-17",
-      status: "completed",
-    },
-  ];
-
   return (
-    // <div className="space-y-8">
-    //   {/* Hero Section */}
-    //   <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-500 to-indigo-700 p-8 text-white shadow-xl-custom">
-    //     <div className="absolute inset-0 bg-black/10"></div>
-    //     <div className="relative z-10 flex justify-between items-center">
-    //       <div>
-    //         <h1 className="text-4xl font-bold tracking-tight mb-2">
-    //           VA Dashboard 🎯
-    //         </h1>
-    //         <p className="text-white/90 text-lg">
-    //           Manage tasks and support operations efficiently
-    //         </p>
-    //       </div>
-    //       <div className="flex gap-3">
-    //         <Button
-    //           className="bg-white/20 backdrop-blur-sm border border-white/30 hover:bg-white/30 text-white transition-all duration-300 hover:scale-105"
-    //           size="lg"
-    //         >
-    //           <Plus className="h-5 w-5 mr-2" />
-    //           New Task
-    //         </Button>
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-4xl font-bold text-gray-900 mb-2">VA Dashboard</h1>
+            <p className="text-gray-600">Manage tasks and support operations efficiently</p>
+          </div>
+          <Button 
+            onClick={handleCreateTask}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium"
+          >
+            + New Task
+          </Button>
+        </div>
 
-    //         <Dialog open={showAddVAModal} onOpenChange={setShowAddVAModal}>
-    //           <DialogTrigger asChild>
-    //             <Button
-    //               className="bg-green-500/80 backdrop-blur-sm border border-green-400/30 hover:bg-green-500/90 text-white transition-all duration-300 hover:scale-105"
-    //               size="lg"
-    //             >
-    //               <UserPlus className="h-5 w-5 mr-2" />
-    //               Add VA Assistant
-    //             </Button>
-    //           </DialogTrigger>
-    //           <DialogContent className="sm:max-w-[425px]">
-    //             <DialogHeader>
-    //               <DialogTitle>Add VA Assistant</DialogTitle>
-    //               <DialogDescription>
-    //                 Add a new VA assistant. They will receive an email invitation to set up their password.
-    //               </DialogDescription>
-    //             </DialogHeader>
-    //             <div className="grid gap-4 py-4">
-    //               <div className="grid grid-cols-2 gap-4">
-    //                 <div className="space-y-2">
-    //                   <Label htmlFor="va-first-name">First Name *</Label>
-    //                   <Input
-    //                     id="va-first-name"
-    //                     value={vaFormData.first_name}
-    //                     onChange={(e) => setVaFormData({ ...vaFormData, first_name: e.target.value })}
-    //                     placeholder="First name"
-    //                   />
-    //                 </div>
-    //                 <div className="space-y-2">
-    //                   <Label htmlFor="va-last-name">Last Name *</Label>
-    //                   <Input
-    //                     id="va-last-name"
-    //                     value={vaFormData.last_name}
-    //                     onChange={(e) => setVaFormData({ ...vaFormData, last_name: e.target.value })}
-    //                     placeholder="Last name"
-    //                   />
-    //                 </div>
-    //               </div>
-    //               <div className="space-y-2">
-    //                 <Label htmlFor="va-email">Email *</Label>
-    //                 <Input
-    //                   id="va-email"
-    //                   type="email"
-    //                   value={vaFormData.email}
-    //                   onChange={(e) => setVaFormData({ ...vaFormData, email: e.target.value })}
-    //                   placeholder="email@example.com"
-    //                 />
-    //               </div>
-    //               <div className="space-y-2">
-    //                 <Label htmlFor="va-mobile">Mobile Number *</Label>
-    //                 <Input
-    //                   id="va-mobile"
-    //                   value={vaFormData.mobile_number}
-    //                   onChange={(e) => setVaFormData({ ...vaFormData, mobile_number: e.target.value })}
-    //                   placeholder="(555) 123-4567"
-    //                 />
-    //               </div>
-    //             </div>
-    //             <div className="flex justify-end gap-3">
-    //               <Button
-    //                 variant="outline"
-    //                 onClick={() => {
-    //                   resetVaForm();
-    //                   setShowAddVAModal(false);
-    //                 }}
-    //               >
-    //                 Cancel
-    //               </Button>
-    //               <Button
-    //                 onClick={handleAddVA}
-    //                 disabled={isAddingVA}
-    //                 className="bg-primary hover:bg-primary/90"
-    //               >
-    //                 {isAddingVA ? (
-    //                   <>
-    //                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-    //                     Adding...
-    //                   </>
-    //                 ) : (
-    //                   <>
-    //                     <Mail className="h-4 w-4 mr-2" />
-    //                     Send Invitation
-    //                   </>
-    //                 )}
-    //               </Button>
-    //             </div>
-    //           </DialogContent>
-    //         </Dialog>
-    //       </div>
-    //     </div>
-    //     <div className="absolute -top-4 -right-4 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
-    //     <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-white/10 rounded-full blur-lg"></div>
-    //   </div>
+        {/* Stats Cards */}
+        <div className="grid grid-cols-3 gap-6 mb-8">
 
-    //   {/* Enhanced Stats Grid */}
-    //   <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-    //     {stats.map((stat, index) => (
-    //       <Card key={stat.title} className="card-hover group relative overflow-hidden border-0 shadow-card">
-    //         <div className={`absolute inset-0 ${
-    //           index === 0 ? 'bg-gradient-to-br from-blue-400 to-blue-600' :
-    //           index === 1 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
-    //           'bg-gradient-to-br from-red-400 to-red-600'
-    //         } opacity-10`}></div>
-    //         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
-    //           <CardTitle className="text-sm font-medium text-muted-foreground">{stat.title}</CardTitle>
-    //           <div className={`p-2 rounded-lg ${
-    //             index === 0 ? 'bg-gradient-to-br from-blue-400 to-blue-600' :
-    //             index === 1 ? 'bg-gradient-to-br from-yellow-400 to-yellow-600' :
-    //             'bg-gradient-to-br from-red-400 to-red-600'
-    //           }`}>
-    //             <stat.icon className="h-4 w-4 text-white" />
-    //           </div>
-    //         </CardHeader>
-    //         <CardContent className="relative z-10">
-    //           <div className="text-3xl font-bold text-foreground mb-1 animate-scale-pulse">{stat.value}</div>
-    //           <p className="text-xs text-muted-foreground">
-    //             {index === 0 ? 'Tasks in progress' : index === 1 ? 'Awaiting approval' : 'Need attention'}
-    //           </p>
-    //         </CardContent>
-    //       </Card>
-    //     ))}
-    //   </div>
 
-    //   {/* Enhanced Cards Grid */}
-    //   <div className="grid gap-6 md:grid-cols-2">
-    //     <Card className="card-hover border-0 shadow-card overflow-hidden">
-    //       <div className="absolute inset-0 bg-gradient-card opacity-30"></div>
-    //       <CardHeader className="relative z-10 bg-gradient-accent rounded-t-lg">
-    //         <CardTitle className="flex items-center gap-2">
-    //           <div className="p-2 bg-blue-500 rounded-lg">
-    //             <CheckSquare className="h-5 w-5 text-white" />
-    //           </div>
-    //           Recent Tasks
-    //         </CardTitle>
-    //         <CardDescription>Your latest assignments and progress</CardDescription>
-    //       </CardHeader>
-    //       <CardContent className="relative z-10 p-6">
-    //         <div className="space-y-4">
-    //           {recentTasks.map((task, index) => (
-    //             <div
-    //               key={task.id}
-    //               className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
-    //               style={{ animationDelay: `${index * 100}ms` }}
-    //             >
-    //               <div className="flex items-center gap-3 flex-1">
-    //                 <div className={`w-10 h-10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform ${
-    //                   task.status === 'completed' ? 'bg-gradient-to-br from-green-400 to-green-600' :
-    //                   task.status === 'in_progress' ? 'bg-gradient-to-br from-blue-400 to-blue-600' :
-    //                   'bg-gradient-to-br from-gray-400 to-gray-600'
-    //                 }`}>
-    //                   <CheckSquare className="h-5 w-5 text-white" />
-    //                 </div>
-    //                 <div className="flex-1">
-    //                   <h3 className="font-semibold text-foreground">{task.title}</h3>
-    //                   <p className="text-sm text-muted-foreground">Due: {task.dueDate}</p>
-    //                 </div>
-    //               </div>
-    //               <div className="flex items-center space-x-2">
-    //                 <Badge
-    //                   variant={task.priority === 'high' ? 'destructive' : task.priority === 'medium' ? 'default' : 'secondary'}
-    //                   className="capitalize"
-    //                 >
-    //                   {task.priority}
-    //                 </Badge>
-    //                 <Badge
-    //                   variant={task.status === 'completed' ? 'default' : 'outline'}
-    //                   className={`capitalize ${
-    //                     task.status === 'completed' ? 'status-success' :
-    //                     task.status === 'in_progress' ? 'status-info' :
-    //                     'status-warning'
-    //                   }`}
-    //                 >
-    //                   {task.status.replace('_', ' ')}
-    //                 </Badge>
-    //               </div>
-    //             </div>
-    //           ))}
-    //         </div>
-    //       </CardContent>
-    //     </Card>
+          {/* Active Tasks */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-black text-sm font-bold">Active Tasks</h3>
+            </div>
+            <div className="flex">
+              <div className="w-12 h-12 rounded-lg flex items-center justify-center mr-4">
+                <img src={cardImage} alt="" className='w-10 h-10 rounded-md'/>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-gray-900">
+                  {(countsData?.data.todo || 0) + (countsData?.data.in_progress || 0)}
+                </div>
+                <div className="text-xs text-gray-500">Tasks in Progress</div>
+              </div>
+            </div>
+          </div>
 
-    //     <Card className="card-hover border-0 shadow-card overflow-hidden">
-    //       <div className="absolute inset-0 bg-gradient-card opacity-30"></div>
-    //       <CardHeader className="relative z-10 bg-gradient-accent rounded-t-lg">
-    //         <CardTitle className="flex items-center gap-2">
-    //           <div className="p-2 bg-purple-500 rounded-lg">
-    //             <Clock className="h-5 w-5 text-white" />
-    //           </div>
-    //           Quick Actions
-    //         </CardTitle>
-    //         <CardDescription>Common tasks and shortcuts</CardDescription>
-    //       </CardHeader>
-    //       <CardContent className="relative z-10 p-6">
-    //         <div className="space-y-3">
-    //           <Button
-    //             variant="outline"
-    //             className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-green-50 to-green-100 hover:from-green-100 hover:to-green-200"
-    //           >
-    //             <div className="p-2 bg-green-500 rounded-lg mr-3">
-    //               <CheckSquare className="h-4 w-4 text-white" />
-    //             </div>
-    //             <div className="text-left">
-    //               <div className="font-medium">Create New Task</div>
-    //               <div className="text-sm text-muted-foreground">Add a new task to your workflow</div>
-    //             </div>
-    //           </Button>
+          {/* Pending Review */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-black text-sm font-bold">Pending Review</h3>
+            </div>
+            <div className="flex">
+              <div className="w-12 h-12 flex items-center justify-center mr-4">
+                <div className="w-10 h-10 bg-blue-600 rounded-md flex items-center justify-center">
+                  <span className="text-white text-lg font-bold">★</span>
+                </div>
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-gray-900">
+                  {countsData?.data.completed || 0}
+                </div>
+                <div className="text-xs text-gray-500">Awaiting Approval</div>
+              </div>
+            </div>
+          </div>
 
-    //           <Button
-    //             variant="outline"
-    //             className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200"
-    //           >
-    //             <div className="p-2 bg-blue-500 rounded-lg mr-3">
-    //               <Clock className="h-4 w-4 text-white" />
-    //             </div>
-    //             <div className="text-left">
-    //               <div className="font-medium">View All Tasks</div>
-    //               <div className="text-sm text-muted-foreground">See your complete task list</div>
-    //             </div>
-    //           </Button>
+          {/* Overdue */}
+          <div className="bg-white rounded-lg p-6 shadow-sm border">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-black text-sm font-black">Overdue</h3>
+            </div>
+            <div className="flex items-center">
+              <div className="w-10 h-10 bg-blue-600 rounded-md flex items-center justify-center mr-4">
+                <AlertTriangle className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <div className="text-3xl font-bold text-gray-900">
+                  {/* Calculate overdue tasks - tasks past due date */}
+                  {tasks.filter(task => 
+                    task.dueDate && new Date(task.dueDate) < new Date() && 
+                    task.status !== 'completed' && task.status !== 'cancelled'
+                  ).length}
+                </div>
+                <div className="text-xs text-gray-500">Need Attention</div>
+              </div>
+            </div>
+          </div>
+        </div>
 
-    //           <Button
-    //             variant="outline"
-    //             className="w-full justify-start h-auto p-4 hover:shadow-card transition-all duration-200 hover:scale-105 border-0 shadow-sm bg-gradient-to-r from-orange-50 to-orange-100 hover:from-orange-100 hover:to-orange-200"
-    //           >
-    //             <div className="p-2 bg-orange-500 rounded-lg mr-3">
-    //               <AlertCircle className="h-4 w-4 text-white" />
-    //             </div>
-    //             <div className="text-left">
-    //               <div className="font-medium">Report Issue</div>
-    //               <div className="text-sm text-muted-foreground">Get help with any problems</div>
-    //             </div>
-    //           </Button>
-    //         </div>
-    //       </CardContent>
-    //     </Card>
-    //   </div>
-    // </div>
+        {/* Recent Tasks Section */}
+        <div className="bg-white rounded-lg p-6 shadow-sm border mb-8">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center">
+              <FileText className="w-5 h-5 text-blue-600 mr-2" />
+              <h2 className="text-xl font-bold text-gray-900">Recent Tasks</h2>
+            </div>
+            <div className="flex items-center gap-2">
+            <Button variant="outline" size="xs">
+                <ChevronRight className="w-4 h-4 rotate-180 text-blue-600" />
+              </Button>
 
-    <div className="flex-1 flex items-center justify-center min-h-[80vh] w-full">
-      <div className="text-center p-8">
-        <h2 className="text-4xl font-bold text-gray-800 mb-4">Coming Soon</h2>
-        <p className="text-xl text-gray-600">We're working on something awesome!</p>
+              <Button variant="outline" size="xs">
+                <ChevronRight className="w-4 h-4 text-blue-600"/>
+              </Button>
+              
+            </div>
+          </div>
+          
+          <p className="text-gray-500 text-xs mb-6">Your latest assignments and progress</p>
+
+          {/* Task Cards Grid */}
+          <div className="grid grid-cols-4 gap-6">
+            {recentTasks.map((task) => (
+              <div 
+                key={task.id}
+                className="bg-gray-50 rounded-lg p-4 cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => handleTaskClick(task)}
+              >
+                {/* Priority Badge */}
+                <div className="flex justify-between items-start mb-3">
+                  <span className={`px-2 py-1 rounded text-xs font-medium ${getPriorityColor(task.priority)}`}>
+                    {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                  </span>
+                  <span className={`px-2 py-1 rounded text-xs font-medium ${
+                    task.status === 'completed' ? 'bg-green-100 text-green-800' :
+                    task.status === 'in_progress' ? 'bg-orange-100 text-orange-800' :
+                    task.status === 'todo' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    {task.status === 'in_progress' ? 'In Progress' :
+                     task.status === 'todo' ? 'To Do' :
+                     task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                  </span>
+                </div>
+
+                {/* Task Title */}
+                <h3 className="font-bold text-gray-900 mb-2 line-clamp-2">
+                  {task.title}
+                </h3>
+
+                {/* Task Description */}
+                <p className="text-sm text-gray-600 mb-4 line-clamp-2">
+                  {task.description || 'No description provided'}
+                </p>
+
+                {/* Due Date */}
+                <div className="flex flex-col text-sm font-bold text-black">
+                  <div className='flex'>
+                  <Calendar className="w-4 h-4 mr-1" />
+                  <span>
+                    {task.dueDate ? formatDate(task.dueDate) : 'No due date'}
+                  </span>
+                  </div>
+                  <div className=''><span className="ml-auto text-xs text-gray-400">Due</span></div>
+                </div>
+              </div>
+            ))}
+
+            {/* Empty state if no tasks */}
+            {recentTasks.length === 0 && (
+              <div className="col-span-4 text-center py-12 text-gray-500">
+                <FileText className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                <p className="text-lg font-medium mb-2">No recent tasks</p>
+                <p className="text-sm">Tasks assigned to you will appear here</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="bg-white items-center flex justify-between rounded-lg p-6 shadow-sm border">
+          <div className=''>
+          <div className="flex items-center mb-2">
+            <div className="w-5 h-5 bg-blue-600 rounded mr-2"></div>
+            <h2 className="text-xl font-bold text-gray-900">Quick Actions</h2>
+          </div>
+          <p className="text-gray-500 text-sm mb-6">Common tasks and shortcuts</p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4">
+            {/* Create New Task */}
+            <div 
+              className="bg-blue-50 rounded-lg p-4 cursor-pointer hover:bg-blue-100 transition-colors border border-blue-200"
+              onClick={handleCreateTask}
+            >
+              <div className="flex items-center mb-3">
+                <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center mr-3">
+                  <Plus className="w-4 h-4 text-white" />
+                </div>
+                <h3 className="font-semibold text-blue-900">Create New Task</h3>
+              </div>
+              <p className="text-sm text-blue-700">Add a new task to your workflow</p>
+            </div>
+
+            {/* View All Tasks */}
+            <div 
+              className="bg-orange-50 rounded-lg p-4 cursor-pointer hover:bg-orange-100 transition-colors border border-orange-200"
+              onClick={() => window.location.href = '/dashboard/tasks'}
+            >
+              <div className="flex items-center mb-3">
+                <div className="w-8 h-8 bg-orange-600 rounded-lg flex items-center justify-center mr-3">
+                  <FileText className="w-4 h-4 text-white" />
+                </div>
+                <h3 className="font-semibold text-orange-900">View All Tasks</h3>
+              </div>
+              <p className="text-sm text-orange-700">See your complete task list</p>
+            </div>
+
+            {/* Report Issue */}
+            <div className="bg-yellow-50 rounded-lg p-4 cursor-pointer hover:bg-yellow-100 transition-colors border border-yellow-200">
+              <div className="flex items-center mb-3">
+                <div className="w-8 h-8 bg-yellow-600 rounded-lg flex items-center justify-center mr-3">
+                  <AlertTriangle className="w-4 h-4 text-white" />
+                </div>
+                <h3 className="font-semibold text-yellow-900">Report Issue</h3>
+              </div>
+              <p className="text-sm text-yellow-700">Get help with any problems</p>
+            </div>
+          </div>
+        </div>
       </div>
+
+      {/* Task Detail Modal */}
+      <TaskDetailModal
+        isOpen={!!selectedTask || isCreateModalOpen}
+        onClose={handleCloseModal}
+        task={selectedTask}
+        onSubmit={handleSubmitTask}
+        isLoading={createTaskMutation.isPending}
+      />
     </div>
-  )
-}
+  );
+} 
