@@ -31,6 +31,10 @@ const Auth: React.FC = () => {
   const googleBtnContainerRef = useRef<HTMLDivElement | null>(null)
   const [googleReady, setGoogleReady] = useState(false)
 
+  // Read client id directly here as a runtime fallback in case the hidden widget is not available
+  const googleClientId = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
+    '27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com'
+
   useEffect(() => {
     if (isAuthenticated) {
       const stored = localStorage.getItem('user')
@@ -283,18 +287,77 @@ const Auth: React.FC = () => {
     }
   }
 
-  const handleCustomGoogleClick = () => {
-    if (googleLoading || !googleReady) return
+  // Load Google script at runtime if it's missing
+  const loadGoogleScript = (): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      const win = window as unknown as { google?: any }
+      if (win.google && win.google.accounts && win.google.accounts.id) {
+        resolve()
+        return
+      }
+      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]') as HTMLScriptElement | null
+      if (existing) {
+        existing.addEventListener('load', () => resolve())
+        existing.addEventListener('error', () => reject(new Error('Failed to load Google script')))
+        return
+      }
+      const script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.onload = () => resolve()
+      script.onerror = () => reject(new Error('Failed to load Google script'))
+      document.head.appendChild(script)
+    })
+  }
+
+  const programmaticGoogleClick = async () => {
+    await loadGoogleScript()
+    const win = window as unknown as { google?: any }
+    if (!win.google?.accounts?.id) throw new Error('Google API not available')
+
+    // Initialize and render a temporary button, then click it
+    win.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: (resp: { credential?: string | null }) => onGoogleSuccess(resp?.credential)
+    })
+    const temp = document.createElement('div')
+    temp.style.position = 'absolute'
+    temp.style.left = '-9999px'
+    temp.style.top = '0'
+    document.body.appendChild(temp)
+    try {
+      win.google.accounts.id.renderButton(temp, { type: 'standard', theme: 'outline', size: 'large' })
+      const btn = temp.querySelector('[role="button"]') as HTMLElement | null
+      if (!btn) throw new Error('Google button not rendered')
+      btn.click()
+    } finally {
+      // Clean up a bit later to allow popup to open
+      window.setTimeout(() => {
+        if (temp && temp.parentNode) temp.parentNode.removeChild(temp)
+      }, 4000)
+    }
+  }
+
+  const handleCustomGoogleClick = async () => {
+    if (googleLoading) return
     setGoogleLoading(true)
-    // Trigger the hidden Google button (must be from a user gesture)
-    const container = googleBtnContainerRef.current
-    const googleButton: HTMLElement | null = container?.querySelector('[role="button"]') as HTMLElement | null
-    if (googleButton) {
-      googleButton.click()
-    } else {
-      // Fallback
+    try {
+      // Prefer the hidden widget if it exists and is ready
+      const container = googleBtnContainerRef.current
+      const googleButton: HTMLElement | null = container?.querySelector('[role="button"]') as HTMLElement | null
+      if (googleReady && googleButton) {
+        googleButton.click()
+        return
+      }
+
+      // Fallback: load and invoke Google sign-in programmatically
+      await programmaticGoogleClick()
+    } catch (err) {
+      console.error('Google sign-in initialization failed:', err)
+      toast({ title: 'Sign in failed', description: 'Unable to initialize Google Sign-In.', variant: 'destructive' })
+    } finally {
       setGoogleLoading(false)
-      // If we still cannot find the button, quietly do nothing to avoid confusing toasts
     }
   }
 
@@ -523,7 +586,7 @@ const Auth: React.FC = () => {
                 {/* Original button UI */}
                 <button
                   onClick={handleCustomGoogleClick}
-                  disabled={googleLoading || !googleReady}
+                  disabled={googleLoading}
                   className="w-full h-[45px] rounded-[10px] border-[1px] border-[#686D76] bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-[#000000] text-[16px] font-semibold transition-colors"
                 >
                   {googleLoading ? (
