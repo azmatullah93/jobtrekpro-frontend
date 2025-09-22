@@ -118,7 +118,8 @@ const settingsItems: MenuItem[] = [
     url: '/dashboard/va',
     icon: IconVADashboard
   },
-  { title: 'Settings', url: '/dashboard/settings', icon: IconSettings }
+    { title: 'Settings', url: '/dashboard/settings', icon: IconSettings },
+    { title: 'Membership', url: '/dashboard/membership', icon: IconSettings }
 ]
 
 const vaMenuItems = [
