@@ -2,52 +2,88 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { OPEN_CREATE_INBOX_GROUP_MODAL } from '@/features/inbox/events'
-import { UserModelSchema } from '@/features/user/user.schema'
+import { useChatGroupContacts, useCreateChatGroup } from '@/features/inbox/hooks'
+import { ChatGroupContact, CreateChatGroup, CreateChatGroupSchema } from '@/features/inbox/schemas'
 import { useEvent } from '@/hooks'
 import { zodResolver } from '@/lib/utils'
 import { useDisclosure } from '@mantine/hooks'
-import { Search, X } from 'lucide-react'
-import { useEffect } from 'react'
+import { Loader2, Search, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
-import z from 'zod'
 import ParticipantsTable from './participants-table'
 
-const CreateGroupSchema = z.object({
-  name: z.string().min(3).max(255),
-  participants: z.array(UserModelSchema.shape.id).min(1).max(10)
-})
-
-export type CreateGroup = z.infer<typeof CreateGroupSchema>
-
-export default function CreateInboxGroupModal() {
+export default function CreateChatGroupModal() {
   const { on } = useEvent()
   const [opened, handlers] = useDisclosure(false)
+  const [participants, setParticipants] = useState<(ChatGroupContact & { added: boolean })[]>([])
+  const {
+    data: chatGroupContacts,
+    isLoading: isLoadingChatGroupContacts,
+    refetch: refetchChatGroupContacts
+  } = useChatGroupContacts()
+  const { mutate, isPending } = useCreateChatGroup()
 
   useEffect(() => {
-    on(OPEN_CREATE_INBOX_GROUP_MODAL, handlers.open)
-  }, [on, handlers])
+    on(OPEN_CREATE_INBOX_GROUP_MODAL, () => {
+      handlers.open()
 
-  const form = useForm<CreateGroup>({
-    resolver: zodResolver(CreateGroupSchema),
+      if (participants.length === 0 && !isLoadingChatGroupContacts) {
+        refetchChatGroupContacts()
+      }
+    })
+  }, [on, handlers, participants, isLoadingChatGroupContacts, refetchChatGroupContacts])
+
+  const form = useForm<CreateChatGroup>({
+    resolver: zodResolver(CreateChatGroupSchema),
     defaultValues: {
       name: '',
       participants: []
     }
   })
 
-  const handleSubmit = (data: CreateGroup) => {
-    toast.success('Creating group...')
-    console.log({ data })
+  useEffect(() => {
+    form.setValue(
+      'participants',
+      participants
+        .filter((participant) => participant.added)
+        .map(({ id, role }) => ({ id, type: role === 'client' ? 'client' : 'user' }))
+    )
+  }, [chatGroupContacts, form, participants])
+
+  const handleSubmit = (data: CreateChatGroup) => {
+    console.log('Creating group...')
+
+    mutate(data, {
+      onSuccess: () => {
+        close()
+      }
+    })
+  }
+
+  useEffect(() => {
+    if (chatGroupContacts) {
+      setParticipants(chatGroupContacts.data.map((participant) => ({ ...participant, added: false })))
+    }
+  }, [chatGroupContacts])
+
+  const close = () => {
+    if (isPending) {
+      return
+    }
+
+    handlers.close()
+    form.reset()
+    setParticipants(chatGroupContacts.data.map((participant) => ({ ...participant, added: false })))
   }
 
   return (
-    <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : handlers.close())}>
+    <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : close())}>
       <DialogContent className="sm:max-w-[50vw] max-h-[70vh] overflow-y-auto custom-scrollbar" closeButton={false}>
         <DialogHeader className="flex flex-row justify-between items-center mb-4">
           <DialogTitle className="text-3xl font-bold">Create New Group Chat</DialogTitle>
-          <Button type="button" size="icon" onClick={handlers.close} className="p-0 rounded-full size-10">
+          <Button type="button" size="icon" onClick={close} className="p-0 rounded-full size-10">
             <X className="!size-6" />
           </Button>
         </DialogHeader>
@@ -90,14 +126,26 @@ export default function CreateInboxGroupModal() {
 
             <div className="flex flex-col gap-y-4">
               <span className="font-semibold text-sm">Participants List</span>
-              <ParticipantsTable />
+              {isLoadingChatGroupContacts ? (
+                <Skeleton className="w-full h-10" />
+              ) : (
+                <>
+                  <ParticipantsTable participants={participants} setParticipants={setParticipants} />
+                  {form.formState.errors.participants && (
+                    <p className="text-sm text-destructive">{form.formState.errors.participants.message}</p>
+                  )}
+                </>
+              )}
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="secondary" onClick={close} disabled={isPending}>
                 Cancel
               </Button>
-              <Button type="submit">Create Group</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="size-4 animate-spin" />}
+                {isPending ? 'Creating...' : 'Create Group'}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

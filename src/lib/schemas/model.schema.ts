@@ -6,7 +6,9 @@ export const TimestampSchema = z.string().refine((val) => datetimeFormats.some((
 export const ModelSchema = z.object({
   id: z.uuid(),
   created_at: TimestampSchema,
-  updated_at: TimestampSchema
+  updated_at: TimestampSchema,
+  createdAt: TimestampSchema,
+  updatedAt: TimestampSchema
 })
 
 // export const DeletableModelSchema = ModelSchema.extend({

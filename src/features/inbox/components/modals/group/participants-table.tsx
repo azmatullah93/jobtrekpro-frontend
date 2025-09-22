@@ -1,13 +1,19 @@
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { useState } from 'react'
-import { Participant, participants as defaultParticipants } from './participants'
+import { ChatGroupContact } from '@/features/inbox/schemas'
 
-export default function ParticipantsTable() {
-  const [participants, setParticipants] = useState(defaultParticipants)
+interface ParticipantsTableProps {
+  participants: (ChatGroupContact & { added: boolean })[]
+  setParticipants: (participants: (ChatGroupContact & { added: boolean })[]) => void
+}
 
-  const toggleParticipant = (participant: Participant) => {
-    setParticipants(participants.map((p) => (p.name === participant.name ? { ...p, added: !p.added } : p)))
+export default function ParticipantsTable({ participants, setParticipants }: ParticipantsTableProps) {
+  const addParticipant = (participant: ChatGroupContact) => {
+    setParticipants(participants.map((p) => (p.id === participant.id ? { ...p, added: true } : p)))
+  }
+
+  const removeParticipant = (participant: ChatGroupContact) => {
+    setParticipants(participants.map((p) => (p.id === participant.id ? { ...p, added: false } : p)))
   }
 
   return (
@@ -36,7 +42,7 @@ export default function ParticipantsTable() {
                   variant={participant.added ? 'destructive' : 'default'}
                   size="sm"
                   className="h-8 w-24 rounded-sm"
-                  onClick={() => toggleParticipant(participant)}
+                  onClick={() => (participant.added ? removeParticipant(participant) : addParticipant(participant))}
                 >
                   <span>{participant.added ? 'Remove' : 'Add'}</span>
                 </Button>

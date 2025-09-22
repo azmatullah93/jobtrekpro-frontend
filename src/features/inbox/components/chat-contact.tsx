@@ -1,6 +1,7 @@
 import { cn, initials } from '@/lib/utils'
+import { ComponentProps } from 'react'
 
-interface Props {
+interface Props extends ComponentProps<'div'> {
   name: string
   avatar?: string
   lastMessage: string
@@ -9,9 +10,20 @@ interface Props {
   online?: boolean
 }
 
-export default function ChatContact({ name, avatar, lastMessage, lastMessageTime, unreadCount, online }: Props) {
+export default function ChatContact({
+  name,
+  avatar,
+  lastMessage,
+  lastMessageTime,
+  unreadCount,
+  online,
+  ...props
+}: Props) {
   return (
-    <div className="h-20 flex items-stretch px-6 cursor-pointer hover:bg-[#F6F7F9] transition-colors py-1 border-b border-[#D1D5DB]">
+    <div
+      className="h-20 flex items-stretch px-6 cursor-pointer hover:bg-[#F6F7F9] transition-colors py-1 border-b border-[#D1D5DB]"
+      {...props}
+    >
       <div className="flex items-center justify-between w-full">
         {/* Avatar */}
         <div className="relative size-14 shrink-0 bg-muted-foreground/40 rounded-full bg-blue-500">
