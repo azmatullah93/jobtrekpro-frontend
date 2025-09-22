@@ -12,6 +12,7 @@ interface ContractorAssignmentStepProps {
   jobDate?: string
   jobTime?: string
   durationHours?: number
+  onContractorSelection?: (contractors: string[], priorityContractors: string[]) => void
 }
 
 const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
@@ -19,7 +20,8 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   onPrev,
   jobDate,
   jobTime,
-  durationHours
+  durationHours,
+  onContractorSelection
 }) => {
   // Availability toggles removed; availability comes from Step 2 date/time
 
@@ -506,6 +508,16 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
     setIsPriorityMode(false)
   }
 
+  const handleNext = () => {
+    // Pass contractor data to parent before proceeding
+    if (onContractorSelection) {
+      const contractorIds = contractors.map(c => c.id)
+      const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : selectedContractors
+      onContractorSelection(contractorIds, priorityIds)
+    }
+    onNext()
+  }
+
   const handleServiceSelect = (serviceId: string) => {
     setSelectedService(serviceId)
   }
@@ -883,7 +895,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         <Button variant="outline" onClick={onPrev} className="px-6">
           Previous
         </Button>
-        <Button onClick={onNext} className="px-6">
+        <Button onClick={handleNext} className="px-6">
           Next
         </Button>
       </div>

@@ -35,7 +35,7 @@ interface Job {
 	id: string
 	title: string
 	description?: string
-	status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+	status: 'pending' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
 	priority: 'low' | 'medium' | 'high' | 'urgent'
 	jobTag?: string
 	selectedTags: string[]
@@ -258,14 +258,22 @@ const Jobs = () => {
 		return technician.email || 'Unassigned'
 	}
 
-	// Get display status based on scheduled date
+	// Get display status based on actual job status
 	const getDisplayStatus = (job: Job) => {
-		// If job has a scheduled date, show "Scheduled"
-		if (job.scheduledDate) {
-			return 'Scheduled'
+		switch (job.status) {
+			case 'pending':
+				return 'Pending'
+			case 'scheduled':
+				return 'Scheduled'
+			case 'in_progress':
+				return 'In Progress'
+			case 'completed':
+				return 'Completed'
+			case 'cancelled':
+				return 'Cancelled'
+			default:
+				return 'Pending'
 		}
-		// If no scheduled date, show "Pending"
-		return 'Pending'
 	}
 
 	if (loading) {
