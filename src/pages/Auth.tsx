@@ -29,6 +29,7 @@ const Auth: React.FC = () => {
   const [isSignUp, setIsSignUp] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const googleBtnContainerRef = useRef<HTMLDivElement | null>(null)
+  const [googleReady, setGoogleReady] = useState(false)
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -41,6 +42,45 @@ const Auth: React.FC = () => {
       })
     }
   }, [isAuthenticated, navigate, user, getRedirectPath])
+
+  // Detect when the hidden Google button is rendered so we can enable the custom button
+  useEffect(() => {
+    const container = googleBtnContainerRef.current
+    if (!container) return
+
+    const checkReady = () => {
+      const btn = container.querySelector('[role="button"]') as HTMLElement | null
+      if (btn) {
+        setGoogleReady(true)
+        return true
+      }
+      return false
+    }
+
+    // Immediate check in case it's already rendered
+    if (checkReady()) return
+
+    // Observe DOM changes for when Google injects the button
+    const observer = new MutationObserver(() => {
+      if (checkReady()) {
+        observer.disconnect()
+      }
+    })
+    observer.observe(container, { childList: true, subtree: true })
+
+    // Polling fallback in case MutationObserver misses it
+    const intervalId = window.setInterval(() => {
+      if (checkReady()) {
+        window.clearInterval(intervalId)
+        observer.disconnect()
+      }
+    }, 300)
+
+    return () => {
+      window.clearInterval(intervalId)
+      observer.disconnect()
+    }
+  }, [])
 
   const {
     register: registerSignIn,
@@ -244,7 +284,7 @@ const Auth: React.FC = () => {
   }
 
   const handleCustomGoogleClick = () => {
-    if (googleLoading) return
+    if (googleLoading || !googleReady) return
     setGoogleLoading(true)
     // Trigger the hidden Google button (must be from a user gesture)
     const container = googleBtnContainerRef.current
@@ -254,7 +294,7 @@ const Auth: React.FC = () => {
     } else {
       // Fallback
       setGoogleLoading(false)
-      toast({ title: 'Sign in failed', description: 'Google is not initialized yet. Please try again.', variant: 'destructive' })
+      // If we still cannot find the button, quietly do nothing to avoid confusing toasts
     }
   }
 
@@ -483,7 +523,7 @@ const Auth: React.FC = () => {
                 {/* Original button UI */}
                 <button
                   onClick={handleCustomGoogleClick}
-                  disabled={googleLoading}
+                  disabled={googleLoading || !googleReady}
                   className="w-full h-[45px] rounded-[10px] border-[1px] border-[#686D76] bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-[#000000] text-[16px] font-semibold transition-colors"
                 >
                   {googleLoading ? (

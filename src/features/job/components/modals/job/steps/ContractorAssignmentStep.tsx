@@ -481,7 +481,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
     }
     setIsPriorityMode(true)
     // Scroll to top to mimic navigating to a dedicated screen
-    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch (_) {}
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }) } catch (_) { /* empty */ }
   }
 
   const exitPriorityMode = () => {
