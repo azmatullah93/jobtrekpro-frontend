@@ -7,8 +7,9 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import axios from '@/lib/axios'
 import { ChevronRight, Loader2, X } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
+import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
 
 interface ProfileCompletionData {
   firstName: string
@@ -25,11 +26,6 @@ interface ProfileCompletionData {
   taxId?: string
   logoUrl?: string
   phone?: string
-  // Payment fields (dummy data)
-  cardNumber?: string
-  expiration?: string
-  cvc?: string
-  country?: string
 }
 
 interface ProfileCompletionModalProps {
@@ -96,6 +92,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null)
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null)
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
+  const [paymentMethodAdded, setPaymentMethodAdded] = useState(false)
+  const [canCompleteOnboarding, setCanCompleteOnboarding] = useState(false)
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+  const addPaymentMethodRef = useRef<(() => Promise<void>) | null>(null)
   const steps = ['Business Information', 'Personal Information', 'Payment Information']
 
   const {
@@ -112,11 +112,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       firstName: (currentProfile?.firstName as string) || '',
       lastName: (currentProfile?.lastName as string) || '',
       businessName: (currentProfile?.businessName as string) || '',
-      companySize: (currentProfile?.company_size as string) || undefined,
+      companySize: (currentProfile?.company_size as string) || '',
       website: (currentProfile?.website as string) || '',
       phone: (currentProfile?.phone as string) || '',
-      industry: (currentProfile?.industry as string) ? [(currentProfile?.industry as string)] : [],
-      country: ''
+      industry: (currentProfile?.industry as string) ? [(currentProfile?.industry as string)] : []
     }
   })
 
@@ -153,6 +152,29 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
         })
         setIsSubmitting(false)
         return
+      }
+
+      // If we're on the payment step and skip is not checked, add payment method first
+      if (currentStep === 2 && !canCompleteOnboarding) {
+        toast({
+          title: 'Payment Required',
+          description: 'Please add a payment method or skip to continue',
+          variant: 'destructive'
+        })
+        setIsSubmitting(false)
+        return
+      }
+
+      // If we're on the payment step and can complete (card is complete or skip is checked), 
+      // we need to add the payment method if card is complete
+      if (currentStep === 2 && canCompleteOnboarding && !paymentMethodAdded) {
+        // This means the user has entered card details but hasn't skipped
+        // We need to add the payment method first
+        await handleAddPaymentMethod()
+        if (!paymentMethodAdded) {
+          setIsSubmitting(false)
+          return
+        }
       }
 
       const emptyToNull = (value: string | undefined) => {
@@ -265,6 +287,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       }
     } else if (currentStep === 1) {
       fieldsToValidate = ['firstName', 'lastName']
+    } else if (currentStep === 2) {
+      // For payment step, allow skipping or adding payment method
+      // The payment step is optional, so we can proceed regardless
+      // The user can add payment method later if they skipped
     }
 
     if (fieldsToValidate.length > 0) {
@@ -327,6 +353,50 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     const newIndustries = selectedIndustries.filter(i => i !== industry)
     setSelectedIndustries(newIndustries)
     setValue('industry', newIndustries)
+  }
+
+  const handlePaymentMethodSuccess = (message: string) => {
+    setPaymentMethodAdded(true)
+    toast({
+      title: 'Success',
+      description: message,
+      variant: 'default'
+    })
+  }
+
+  const handlePaymentMethodError = (message: string) => {
+    toast({
+      title: 'Payment Error',
+      description: message,
+      variant: 'destructive'
+    })
+  }
+
+  const handlePaymentMethodSkip = () => {
+    setPaymentMethodAdded(true)
+    setCanCompleteOnboarding(true)
+    toast({
+      title: 'Payment Skipped',
+      description: 'You can add a payment method later in your account settings.',
+      variant: 'default'
+    })
+  }
+
+  const handlePaymentStateChange = (canComplete: boolean) => {
+    setCanCompleteOnboarding(canComplete)
+  }
+
+  const handleAddPaymentMethod = async () => {
+    if (addPaymentMethodRef.current) {
+      setIsProcessingPayment(true)
+      try {
+        await addPaymentMethodRef.current()
+      } catch (error) {
+        console.error('Payment method addition failed:', error)
+      } finally {
+        setIsProcessingPayment(false)
+      }
+    }
   }
 
   const isFieldMissing = (fieldName: string) => {
@@ -682,83 +752,25 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               {/* Step 3: Payment Information */}
               {currentStep === 2 && (
                 <div>
-                  <h2 className="text-[24px] font-semibold text-[#000000] mb-[24px]">Payment Information</h2>
-
-                  <div className="space-y-[24px]">
-                    <div>
-                      <Label htmlFor="cardNumber">Card Number</Label>
-                      <Input
-                        id="cardNumber"
-                        {...register('cardNumber')}
-                        placeholder="XXXX-XXXX-XXXX"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                      />
-                      {errors.cardNumber && <p className="text-sm text-red-500">{errors.cardNumber.message}</p>}
-                    </div>
-
-                    <div>
-                      <Label htmlFor="expiration">Expiration</Label>
-                      <Input
-                        id="expiration"
-                        {...register('expiration')}
-                        placeholder="22/08/2029"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                      />
-                      {errors.expiration && <p className="text-sm text-red-500">{errors.expiration.message}</p>}
-                    </div>
-
-                    <div>
-                      <Label htmlFor="cvc">CVC</Label>
-                      <div className="relative">
-                        <Input
-                          id="cvc"
-                          {...register('cvc')}
-                          placeholder="XXX-X"
-                          className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                        />
-                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                          <div className="w-4 h-4 bg-gray-400 rounded-sm"></div>
-                        </div>
+                  {paymentMethodAdded ? (
+                    <div className="text-center space-y-4">
+                      <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
+                        <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                        </svg>
                       </div>
-                      {errors.cvc && <p className="text-sm text-red-500">{errors.cvc.message}</p>}
+                      <h2 className="text-[24px] font-semibold text-[#000000]">Payment Setup Complete!</h2>
+                      <p className="text-gray-600">You can now complete your profile setup.</p>
                     </div>
-
-                    <div>
-                      <Controller
-                        name="country"
-                        control={control}
-                        render={({ field }) => (
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
-                              <SelectValue placeholder="Select Country" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {COUNTRIES.map((country) => (
-                                <SelectItem key={country.value} value={country.value}>
-                                  {country.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        )}
-                      />
-                      {errors.country && <p className="text-sm text-red-500">{errors.country.message}</p>}
-                    </div>
-
-                    <div>
-                      <Label htmlFor="zipCode">Zip Code</Label>
-                      <Input
-                        id="zipCode"
-                        placeholder="Zip Code"
-                        className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                      />
-                      {/* {errors.zipCode && (
-                        <p className="text-sm text-red-500">
-                          {errors.zipCode.message}
-                        </p>
-                      )} */}
-                    </div>
-                  </div>
+                  ) : (
+                    <PaymentMethodSetup 
+                      onSuccess={handlePaymentMethodSuccess}
+                      onError={handlePaymentMethodError}
+                      onSkip={handlePaymentMethodSkip}
+                      onPaymentStateChange={handlePaymentStateChange}
+                      onAddPaymentMethodRef={(ref) => { addPaymentMethodRef.current = ref }}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -789,8 +801,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               ) : (
                 <Button
                   type="button"
-                  onClick={handleSubmit(onSubmit)}
-                  disabled={isSubmitting}
+                  onClick={currentStep === 2 ? handleSubmit(onSubmit) : handleSubmit(onSubmit)}
+                  disabled={isSubmitting || (currentStep === 2 && !canCompleteOnboarding)}
                   className="bg-blue-600 hover:bg-blue-700 rounded-[10px] w-[196px] h-[50px] text-center justify-center text-white text-base font-bold"
                 >
                   {isSubmitting ? (

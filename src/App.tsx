@@ -43,6 +43,7 @@ import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
 import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailabilityWeek'
+import MembershipPage from './pages/MembershipPage'
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -52,76 +53,78 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-              <Route path="/" element={<Auth />} />
-              <Route path="/features" element={<Features />} />
-              <Route path="/pricing" element={<Pricing />} />
-              <Route path="/auth" element={<Auth />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/va-setup" element={<VASetup />} />
-              <Route path="/contractor-signup" element={<ContractorSignup />} />
-              <Route
-                path="/contractor"
-                element={
-                  <RoleGuard allowed={['contractor']} redirectTo="/dashboard">
-                    <ContractorLayout />
-                  </RoleGuard>
-                }
-              >
-                <Route index element={<Navigate to="dashboard" replace />} />
-                <Route path="dashboard" element={<ContractorHome />} />
-                <Route path="availability" element={<ContractorAvailabilityPage />} />
-                <Route path="availability/edit/:id" element={<ContractorAvailabilityEdit />} />
-                <Route path="settings" element={<ContractorSettings />} />
+            <Route path="/" element={<Auth />} />
+            <Route path="/features" element={<Features />} />
+            <Route path="/pricing" element={<Pricing />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/va-setup" element={<VASetup />} />
+            <Route path="/contractor-signup" element={<ContractorSignup />} />
+            <Route
+              path="/contractor"
+              element={
+                <RoleGuard allowed={['contractor']} redirectTo="/dashboard">
+                  <ContractorLayout />
+                </RoleGuard>
+              }
+            >
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="dashboard" element={<ContractorHome />} />
+              <Route path="availability" element={<ContractorAvailabilityPage />} />
+              <Route path="availability/edit/:id" element={<ContractorAvailabilityEdit />} />
+              <Route path="settings" element={<ContractorSettings />} />
+
+            </Route>
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            {/* Redirect VA page to main dashboard */}
+            <Route
+              path="/va"
+              element={
+                <RoleGuard allowed={['va_admin']} redirectTo="/dashboard">
+                  <Navigate to="/dashboard" replace />
+                </RoleGuard>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <RoleGuard allowed={['owner', 'va_admin', 'admin', undefined]} redirectTo="/contractor">
+                  <DashboardLayout />
+                </RoleGuard>
+              }
+            >
+              <Route index element={<Dashboard />} />
+              <Route path="smart-routing" element={<SmartRouting />} />
+              <Route path="contractors" element={<Contractors />} />
+              <Route path="contractor-portal" element={<ContractorPortal />} />
+              <Route path="clients" element={<Clients />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="va" element={<VADashboard />} />
+              <Route path="tasks" element={<TaskManagement />} />
+              <Route path="users" element={<UserManagement />} />
+              <Route path="calendar" element={<SmartCalendar />} />
+              <Route path="price-book">
+                <Route index element={<PriceBook />} />
+                <Route path=":id" element={<PriceBookItem />} />
               </Route>
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-              {/* Redirect VA page to main dashboard */}
-              <Route
-                path="/va"
-                element={
-                  <RoleGuard allowed={['va_admin']} redirectTo="/dashboard">
-                    <Navigate to="/dashboard" replace />
-                  </RoleGuard>
-                }
-              />
-              <Route
-                path="/dashboard"
-                element={
-                  <RoleGuard allowed={['owner', 'va_admin', 'admin', undefined]} redirectTo="/contractor">
-                    <DashboardLayout />
-                  </RoleGuard>
-                }
-              >
-                <Route index element={<Dashboard />} />
-                <Route path="smart-routing" element={<SmartRouting />} />
-                <Route path="contractors" element={<Contractors />} />
-                <Route path="contractor-portal" element={<ContractorPortal />} />
-                <Route path="clients" element={<Clients />} />
-                <Route path="reports" element={<Reports />} />
-                <Route path="va" element={<VADashboard />} />
-                <Route path="tasks" element={<TaskManagement />} />
-                <Route path="users" element={<UserManagement />} />
-                <Route path="calendar" element={<SmartCalendar />} />
-                <Route path="price-book">
-                  <Route index element={<PriceBook />} />
-                  <Route path=":id" element={<PriceBookItem />} />
-                </Route>
-                <Route path="payouts" element={<Payouts />} />
-                <Route path="inbox" element={<Inbox />} />
-                <Route path="contractor-availability" element={<ContractorAvailability />} />
-                <Route path="availability-detail/:availabilityId" element={<AvailabilityDetail />} />
-                <Route path="contractor-availability-detail/:contractorId" element={<ContractorAvailabilityDetail />} />
-                <Route path="contractor-availability-week/:availabilityId" element={<ContractorAvailabilityWeek />} />
-                <Route path="jobs" element={<Jobs />} />
-                <Route path="invoices" element={<Invoices />} />
-                <Route path="settings" element={<Settings />} />
-              </Route>
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+              <Route path="payouts" element={<Payouts />} />
+              <Route path="inbox" element={<Inbox />} />
+              <Route path="contractor-availability" element={<ContractorAvailability />} />
+              <Route path="availability-detail/:availabilityId" element={<AvailabilityDetail />} />
+              <Route path="contractor-availability-detail/:contractorId" element={<ContractorAvailabilityDetail />} />
+              <Route path="contractor-availability-week/:availabilityId" element={<ContractorAvailabilityWeek />} />
+              <Route path="jobs" element={<Jobs />} />
+              <Route path="invoices" element={<Invoices />} />
+              <Route path="settings" element={<Settings />} />
+              <Route path="membership" element={<MembershipPage />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 )
 
 export default App
