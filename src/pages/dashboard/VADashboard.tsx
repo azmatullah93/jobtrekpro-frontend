@@ -5,7 +5,7 @@ import { Task } from '../../features/task-management/schemas/task-management.sch
 import TaskDetailModal from '../../features/task-management/components/modals/task-management-detail-modal';
 import { Calendar, ChevronRight, Plus, FileText, AlertTriangle } from 'lucide-react';
 
-import cardImage from '../../../public/assets/images/cards.png'
+// import cardImage from '../../../public/assets/images/cards.png'
 
 export default function VADashboard() {
   const [selectedTask, setSelectedTask] = useState<Task | undefined>();
@@ -103,7 +103,7 @@ export default function VADashboard() {
             </div>
             <div className="flex">
               <div className="w-12 h-12 rounded-lg flex items-center justify-center mr-4">
-                <img src={cardImage} alt="" className='w-10 h-10 rounded-md'/>
+                {/* <img src={cardImage} alt="" className='w-10 h-10 rounded-md'/> */}
               </div>
               <div>
                 <div className="text-3xl font-bold text-gray-900">

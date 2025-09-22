@@ -12,6 +12,7 @@ interface ContractorAssignmentStepProps {
   jobDate?: string
   jobTime?: string
   durationHours?: number
+  onContractorSelection?: (contractors: string[], priorityContractors: string[]) => void
 }
 
 const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
@@ -19,7 +20,8 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   onPrev,
   jobDate,
   jobTime,
-  durationHours
+  durationHours,
+  onContractorSelection
 }) => {
   // Availability toggles removed; availability comes from Step 2 date/time
 
@@ -147,7 +149,12 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       
       // 2) Fetch contractors and keep only those with approved status
       const contractorsRes = await api.get('/contractors', {
-        params: { status: 'approved', scope: availabilityFilter === 'all' ? 'all' : undefined, _ts: Date.now() },
+        params: { 
+          status: 'approved', 
+          scope: availabilityFilter === 'all' ? 'all' : undefined, 
+          excludeAssigned: 'true', // Exclude contractors already assigned to jobs
+          _ts: Date.now() 
+        },
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       })
       const allContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')
@@ -504,6 +511,16 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
     // Persist priority order as needed (emit event or store temporarily)
     console.log('Priority order set:', priorityList.map(c => c.id))
     setIsPriorityMode(false)
+  }
+
+  const handleNext = () => {
+    // Pass contractor data to parent before proceeding
+    if (onContractorSelection) {
+      const contractorIds = contractors.map(c => c.id)
+      const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : selectedContractors
+      onContractorSelection(contractorIds, priorityIds)
+    }
+    onNext()
   }
 
   const handleServiceSelect = (serviceId: string) => {
@@ -883,7 +900,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         <Button variant="outline" onClick={onPrev} className="px-6">
           Previous
         </Button>
-        <Button onClick={onNext} className="px-6">
+        <Button onClick={handleNext} className="px-6">
           Next
         </Button>
       </div>

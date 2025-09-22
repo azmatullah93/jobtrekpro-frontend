@@ -53,10 +53,12 @@ const IconReports = makeImgIcon('/assets/images/reports.png', 'Reports Icon')
 const IconSettings = makeImgIcon('/assets/images/settings.png', 'Settings Icon')
 const IconProfile = makeImgIcon('/assets/images/Add-User.png', 'Profile Icon')
 const IconAvailability = makeImgIcon('/assets/images/contractor-availability.png', 'Availability Icon')
+const IconJobRequest = makeImgIcon('/assets/images/create-job.png', 'Job Request Icon')
 
 const mainMenuItems: MenuItem[] = [
   { title: 'Dashboard', url: '/contractor/dashboard', icon: IconShape },
-  { title: 'Availability', url: '/contractor/availability', icon: IconAvailability }
+  { title: 'Availability', url: '/contractor/availability', icon: IconAvailability },
+  { title: 'Job Request', url: '/contractor/job-request', icon: IconJobRequest }
 ]
 
 const settingsItems: MenuItem[] = [

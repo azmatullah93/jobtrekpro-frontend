@@ -30,15 +30,38 @@ function StatCard({ label, value }: { label: string; value: number }) {
 	)
 }
 
+// Simple status pill component
+function StatusPill({ label }: { label: string }) {
+	const getStatusColor = (status: string) => {
+		switch (status) {
+			case 'Pending':
+				return 'bg-yellow-100 text-yellow-800'
+			case 'Scheduled':
+				return 'bg-blue-100 text-blue-800'
+			default:
+				return 'bg-gray-100 text-gray-800'
+		}
+	}
+
+	return (
+		<span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(label)}`}>
+			{label}
+		</span>
+	)
+}
+
 // Job interface based on backend API response
 interface Job {
 	id: string
 	title: string
 	description?: string
-	status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
+	status: 'pending' | 'scheduled' | 'in_progress' | 'completed' | 'cancelled'
 	priority: 'low' | 'medium' | 'high' | 'urgent'
 	jobTag?: string
 	selectedTags: string[]
+	// Backend may return snake_case
+	job_tag?: string
+	selected_tags?: string[]
 	locationAddress?: string
 	scheduledDate?: string
 	createdAt: string
@@ -88,18 +111,6 @@ function TagPill({ label, onClick, color }: { label: string; onClick?: () => voi
 	)
 }
 
-function StatusPill({ label }: { label: string }) {
-	const styles: Record<string, string> = {
-		scheduled: 'bg-blue-50 text-blue-700 border border-blue-200',
-		in_progress: 'bg-yellow-50 text-yellow-700 border border-yellow-200',
-		completed: 'bg-green-50 text-green-700 border border-green-200',
-		cancelled: 'bg-red-50 text-red-700 border border-red-200',
-		// Legacy support
-		Scheduled: 'bg-blue-50 text-blue-700 border border-blue-200',
-		Pending: 'bg-pink-50 text-pink-700 border border-pink-200'
-	}
-	return <span className={`px-2 py-0.5 rounded text-xs font-medium ${styles[label] || 'bg-muted text-foreground'}`}>{label}</span>
-}
 
 const Jobs = () => {
 	const [jobs, setJobs] = useState<Job[]>([])
@@ -134,14 +145,13 @@ const Jobs = () => {
 		}
 	}
 
-	// Calculate stats based on scheduled date logic
+	// Calculate stats based on job status
 	const calculateStats = (jobs: Job[]) => {
 		const total = jobs.length
-		const scheduled = jobs.filter(job => job.scheduledDate).length
-		const pending = jobs.filter(job => !job.scheduledDate).length
-		const completed = jobs.filter(job => job.status === 'completed').length
+		const scheduled = jobs.filter(job => job.status === 'scheduled').length
+		const pending = jobs.filter(job => job.status === 'pending').length
 		
-		return { total, scheduled, pending, completed }
+		return { total, scheduled, pending, completed: 0 }
 	}
 
 	// Fetch job statistics
@@ -258,14 +268,23 @@ const Jobs = () => {
 		return technician.email || 'Unassigned'
 	}
 
-	// Get display status based on scheduled date
+	// Normalize tags from either camelCase or snake_case
+	const getDisplayTags = (job: Job): string[] => {
+		if (Array.isArray(job.selectedTags) && job.selectedTags.length) return job.selectedTags
+		if (Array.isArray(job.selected_tags) && job.selected_tags.length) return job.selected_tags
+		return job.jobTag ? [job.jobTag] : job.job_tag ? [job.job_tag] : []
+	}
+
+	// Get display status based on actual job status
 	const getDisplayStatus = (job: Job) => {
-		// If job has a scheduled date, show "Scheduled"
-		if (job.scheduledDate) {
-			return 'Scheduled'
+		switch (job.status) {
+			case 'pending':
+				return 'Pending'
+			case 'scheduled':
+				return 'Scheduled'
+			default:
+				return 'Pending'
 		}
-		// If no scheduled date, show "Pending"
-		return 'Pending'
 	}
 
 	if (loading) {
@@ -319,11 +338,10 @@ const Jobs = () => {
 			</div>
 
 			{/* Stats */}
-			<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+			<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 				<StatCard label="Total Jobs" value={stats.total} />
 				<StatCard label="Scheduled Jobs" value={stats.scheduled} />
 				<StatCard label="Pending Jobs" value={stats.pending} />
-				<StatCard label="Completed Jobs" value={stats.completed} />
 			</div>
 
 			{/* Job List */}
@@ -389,13 +407,11 @@ const Jobs = () => {
 												</Button>
 											</TableCell>
 											<TableCell className="space-x-2">
-												{job.selectedTags?.length > 0 ? (
-													job.selectedTags.map((tag) => (
+							{getDisplayTags(job).length > 0 ? (
+								getDisplayTags(job).map((tag) => (
 														<TagPill key={tag} label={tag} onClick={() => setTagFilter(tag)} />
 													))
-												) : job.jobTag ? (
-													<TagPill label={job.jobTag} onClick={() => setTagFilter(job.jobTag!)} />
-												) : (
+							) : (
 													<span className="text-muted-foreground text-xs">—</span>
 												)}
 											</TableCell>

@@ -5,7 +5,7 @@ import TaskBoard from '../components/task-management-board';
 import TaskDetailModal from '../components/modals/task-management-detail-modal';
 import { Button } from '@/components/ui/button';
 import { Task } from '../schemas/task-management.schema';
-import cardImage from '../../..//../public/assets/images/cards.png'
+// import cardImage from '../../..//../public/assets/images/cards.png'
 import { ChevronDown, Filter, X } from 'lucide-react';
 
 export default function TaskListPage() {
@@ -251,7 +251,7 @@ export default function TaskListPage() {
                   <p className='text-start px-4 py-4'>{column.status}</p>
 
                   <div className='flex text-start px-6 py-6 gap-2 items-center'>
-                  <img src={cardImage} alt=""  className='w-8 h-8'/>
+                  {/* <img src={cardImage} alt=""  className='w-8 h-8'/> */}
                   <p className='font-bold text-4xl'>{column.count}</p>
                   </div>
                   </div>

@@ -41,6 +41,10 @@ export default function CreateJobModal() {
   const [showColorPicker, setShowColorPicker] = useState(false)
   const [tagToDelete, setTagToDelete] = useState<{name: string, color: string} | null>(null)
 
+  // Contractor state
+  const [selectedContractors, setSelectedContractors] = useState<string[]>([])
+  const [priorityContractors, setPriorityContractors] = useState<string[]>([])
+
   // Price book state
   const [categories, setCategories] = useState<any[]>([])
   const [subcategories, setSubcategories] = useState<any[]>([])
@@ -324,6 +328,11 @@ export default function CreateJobModal() {
   const next = () => setStep((s) => Math.min(s + 1, steps.length - 1))
   const prev = () => setStep((s) => Math.max(s - 1, 0))
 
+  const handleContractorSelection = (contractors: string[], priorityContractors: string[]) => {
+    setSelectedContractors(contractors)
+    setPriorityContractors(priorityContractors)
+  }
+
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async () => {
@@ -357,7 +366,8 @@ export default function CreateJobModal() {
           selectedSubcategoryName: selectedSubcategoryDetails?.name || null
         },
         selectedTags: jobTags.map((t) => t.name),
-        locationAddress: selectedClient.address || undefined
+        locationAddress: selectedClient.address || undefined,
+        priorityContractorIds: priorityContractors.length > 0 ? priorityContractors : selectedContractors
       }
 
       const res = await api.post('/jobs', payload)
@@ -941,6 +951,7 @@ export default function CreateJobModal() {
             jobDate={jobDate}
             jobTime={jobTime}
             durationHours={parseFloat(serviceDuration) || undefined}
+            onContractorSelection={handleContractorSelection}
           />
         )}
 
