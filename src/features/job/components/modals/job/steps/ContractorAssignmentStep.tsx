@@ -149,7 +149,12 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       
       // 2) Fetch contractors and keep only those with approved status
       const contractorsRes = await api.get('/contractors', {
-        params: { status: 'approved', scope: availabilityFilter === 'all' ? 'all' : undefined, _ts: Date.now() },
+        params: { 
+          status: 'approved', 
+          scope: availabilityFilter === 'all' ? 'all' : undefined, 
+          excludeAssigned: 'true', // Exclude contractors already assigned to jobs
+          _ts: Date.now() 
+        },
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
       })
       const allContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')

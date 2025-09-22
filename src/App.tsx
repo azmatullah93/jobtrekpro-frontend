@@ -18,6 +18,7 @@ import ContractorHome from './pages/contractor/Dashboard'
 import ContractorAvailabilityPage from './pages/contractor/Availability'
 import ContractorAvailabilityEdit from './pages/contractor/AvailabilityEdit'
 import ContractorSettings from './pages/contractor/Settings'
+import JobRequest from './pages/contractor/JobRequest'
 import ContractorSignup from './pages/ContractorSignup'
 import Clients from './pages/dashboard/Clients'
 import ContractorAvailability from './pages/dashboard/ContractorAvailability'
@@ -44,6 +45,8 @@ import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
 import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailabilityWeek'
+import ContractorJobDetails from './pages/contractor/JobDetails'
+import ContractorJobOfferLanding from './pages/contractor/JobOffer'
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -73,10 +76,13 @@ const App = () => (
                 <Route path="availability" element={<ContractorAvailabilityPage />} />
                 <Route path="availability/edit/:id" element={<ContractorAvailabilityEdit />} />
                 <Route path="settings" element={<ContractorSettings />} />
+                <Route path="job-request" element={<JobRequest />} />
+                <Route path="job-offer/:token" element={<ContractorJobOfferLanding />} />
               </Route>
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/job-approval/:token" element={<JobApproval />} />
+              <Route path="/job-offer/:token" element={<ContractorJobDetails />} />
               {/* Redirect VA page to main dashboard */}
               <Route
                 path="/va"
