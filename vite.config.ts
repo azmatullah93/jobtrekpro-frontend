@@ -10,13 +10,13 @@ export default defineConfig(({ mode }) => ({
     host: '0.0.0.0',
     port: 8080,
     allowedHosts: true,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:3000',
-        changeOrigin: true,
-        secure: false
-      }
-    }
+    // proxy: {
+    //   '/api': {
+    //     target: 'http://localhost:3000',
+    //     changeOrigin: true,
+    //     secure: false
+    //   }
+    // }
     // allowedHosts: ['ec2-34-222-130-119.us-west-2.compute.amazonaws.com']
   },
   plugins: [react(), mode === 'development' && componentTagger()].filter(Boolean),
