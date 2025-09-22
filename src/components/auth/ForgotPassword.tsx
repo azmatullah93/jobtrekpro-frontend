@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useToast } from '@/hooks/use-toast'
 import axios from '@/lib/axios'
 import { ChevronLeft, Loader2 } from 'lucide-react'
@@ -16,8 +17,15 @@ const ForgotPassword: React.FC = () => {
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submittedEmail, setSubmittedEmail] = useState('')
-  const [resending, setResending] = useState(false)
-  const [resendSuccess, setResendSuccess] = useState(false)
+  // Resend handled via main submit state
+  const centerEllipsis = (value: string, maxLength: number = 40): string => {
+    if (!value) return ''
+    if (value.length <= maxLength) return value
+    const visible = maxLength - 3
+    const start = Math.ceil(visible / 2)
+    const end = Math.floor(visible / 2)
+    return `${value.slice(0, start)}...${value.slice(value.length - end)}`
+  }
   const {
     register,
     handleSubmit,
@@ -30,82 +38,49 @@ const ForgotPassword: React.FC = () => {
   const email = useWatch({ control, name: 'email' })
   const onSubmit = async (data: ForgotPasswordForm) => {
     setIsLoading(true)
-    const { email } = data
+    const emailToUse = isSuccess ? submittedEmail : data.email
     try {
-      const response = await axios.post('/auth/reset-password', { email })
-      setSubmittedEmail(email)
-      setIsSuccess(true)
-      setError(null)
-      setResendSuccess(false)
-      reset()
+      await axios.post('/auth/reset-password', { email: emailToUse })
+      if (!isSuccess) {
+        setSubmittedEmail(emailToUse)
+        setIsSuccess(true)
+        setError(null)
+        reset()
+      }
     } catch (error: any) {
       setError(error.response?.data?.message || 'Failed to send reset link. Please try again.')
-      setIsSuccess(false)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const resendResetEmail = async () => {
-    if (!submittedEmail) {
-      toast({
-        title: 'Error',
-        description: 'No email address found',
-        variant: 'destructive'
-      })
-      return
-    }
-
-    setResending(true)
-    try {
-      const response = await axios.post('/auth/reset-password', {
-        email: submittedEmail
-      })
-
-      if (response.data.success) {
-        setResendSuccess(true)
-        toast({
-          title: 'Reset email sent',
-          description: 'Password reset email sent successfully. Please check your inbox.'
-        })
-      }
-    } catch (error: any) {
-      console.error('Resend reset email error:', error)
-      const errorMessage = error.response?.data?.message || 'Failed to resend reset email'
-      toast({
-        title: 'Error',
-        description: errorMessage,
-        variant: 'destructive'
-      })
-    } finally {
-      setResending(false)
-    }
-  }
+  // Resend handled by onSubmit when isSuccess is true
   return (
     <div className="w-screen h-screen overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
       <style>{`
             .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
           `}</style>
-      <div className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px] flex flex-col items-center pt-[227px] pb-10">
+      <div className="flex-1 overflow-y-auto lg:mr-[33%] xl:mr-[621px] flex flex-col items-center lg:pt-[227px] pt-20 pb-10">
         {/* Main Content */}
-        <div className="w-[534px] mx-auto flex flex-col forgot-form-container ">
+        <div className="lg:w-[534px] mx-auto lg:mt-0 lg:mb-[115px] mt-20 mb-20 forgot-form-container px-4 sm:px-6 lg:px-0 max-w-md lg:max-w-none">
           {/* Logo */}
-          <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px]">
+          <div className="lg:w-[368px] w-full mx-auto flex flex-col items-center text-center lg:gap-[29px] gap-[22px]">
             <div className="flex flex-col items-center">
               <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36px]" />
               <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-2" />
             </div>
             <div className="w-full">
-              <h2 className="text-black text-[45px] font-bold leading-[1.2] whitespace-nowrap text-center mb-[8px]">
+              <h2 className="text-black lg:text-[45px] text-[36px] font-bold leading-[1.2] whitespace-nowrap text-center mb-[8px]">
                 Forgot Password?
               </h2>
-              <p className="text-black text-[18px] font-normal text-center">
-                Enter your account's email and we'll send you a link to reset your password.
+              <p className="text-black lg:text-[18px] text-[15px] font-regular text-center">
+                It’s Okay! Enter your account’s email and we’ll send you a link to reset your password.
               </p>
             </div>
           </div>
 
-          <div className="w-full mt-[46px]">
+          {/* Inside the form - ONLY the form elements */}
+          <div className="w-full lg:mt-[46px] mt-[30px]">
             <form onSubmit={handleSubmit(onSubmit)} className="w-full">
               <Input
                 id="email"
@@ -119,7 +94,7 @@ const ForgotPassword: React.FC = () => {
                 type="email"
                 required
                 placeholder="Email Address"
-                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[46px]"
+                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] lg:mb-[46px] mb-[30px]"
                 aria-invalid={!!errors.email}
               />
               {errors.email && <p className="text-xs text-destructive mt-1">{errors.email.message}</p>}
@@ -127,7 +102,7 @@ const ForgotPassword: React.FC = () => {
               <div className="flex flex-col items-center">
                 <Button
                   type="submit"
-                  className="w-[167px] h-[50px] bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
+                  className={`${isSuccess ? 'lg:w-[200px] w-[180px]' : 'lg:w-[167px] w-[152px]'} lg:h-[50px] h-[46px] bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold text-[16px]`}
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -135,6 +110,8 @@ const ForgotPassword: React.FC = () => {
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       Sending...
                     </>
+                  ) : isSuccess ? (
+                    'Resend Reset Link'
                   ) : (
                     'Send Reset Link'
                   )}
@@ -143,58 +120,53 @@ const ForgotPassword: React.FC = () => {
 
               <a
                 onClick={() => navigate('/auth')}
-                className="text-[#0051FE] text-base font-bold cursor-pointer flex items-center justify-center mt-[27px]"
+                className="text-[#0051FE] lg:text-base text-[15px] font-bold cursor-pointer flex items-center justify-center lg:mt-[27px] mt-[22px]"
               >
-                <ChevronLeft className="mr-1" />
+                <ChevronLeft className="mr-1 w-[20px] h-[20px] lg:w-[22px] lg:h-[22px] " />
                 Return to Login
               </a>
-
-              {isSuccess ? (
-                <div className="space-y-4 mt-4">
-                  <div className="p-3 bg-[#02B25F] border rounded-lg flex items-start gap-3 w-[90%] ml-5">
-                    <img src="/assets/images/Check.svg" alt="Success" className="w-10 h-10 mt-0.5 bg-white rounded-md" />
-                    <p className="text-white text-sm">
-                      We sent you an email to <span className="font-semibold">{submittedEmail}</span> with instructions to
-                      reset your password.
-                    </p>
-                  </div>
-                  
-                  {resendSuccess && (
-                    <div className="p-3 bg-green-50 border border-green-200 rounded-lg w-[90%] ml-5">
-                      <p className="text-sm text-green-800">
-                        ✅ Password reset email sent successfully! Please check your email.
-                      </p>
-                    </div>
-                  )}
-                  
-                  <div className="flex flex-col items-center space-y-3">
-                    <Button
-                      onClick={resendResetEmail}
-                      disabled={resending}
-                      variant="outline"
-                      className="w-[200px] h-[40px] border-[#0051FE] text-[#0051FE] hover:bg-[#0051FE] hover:text-white"
-                    >
-                      {resending ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        'Resend Reset Email'
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                error && (
-                  <div className="p-3 bg-red-500 border rounded-lg mt-4 flex items-start gap-3 w-[90%] ml-5">
-                    <img src="/assets/images/cross.png" alt="Error" className="w-10 h-10 mt-0.5 bg-white rounded-md" />
-                    <p className="text-white text-sm">{error}</p>
-                  </div>
-                )
-              )}
             </form>
           </div>
+
+          {/* Outside the form - Success and error messages */}
+          {isSuccess && (
+            <div className="w-full px-4 fixed bottom-[50px] left-0 right-0 z-20 lg:static lg:mt-[30px]">
+              <div className="space-y-4 lg:mt-10 mt-0">
+                <div className="p-2 bg-[#02B25F] border rounded-lg flex items-start gap-3 w-full">
+                  <img
+                    src="/assets/images/Check.svg"
+                    alt="Success"
+                    className="w-[32px] h-[32px] ml-1 mt-0.5 bg-white rounded-md"
+                  />
+                  <p className="text-white text-sm font-semibold leading-tight">
+                    We sent you an email to{' '}
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span className="break-all  cursor-help">{centerEllipsis(submittedEmail, 10)}</span>
+                        </TooltipTrigger>
+                        <TooltipContent side="top">{submittedEmail}</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>{' '}
+                    with instructions to reset your password.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="w-full px-4 fixed bottom-[50px] left-0 right-0 z-20 lg:static lg:mt-[46px]">
+              <div className="p-2 bg-red-500 border rounded-lg lg:mt-4 flex items-start gap-3 w-full">
+                <img
+                  src="/assets/images/crosss.png"
+                  alt="Error"
+                  className="w-[32px] h-[32px] mt-0.5 bg-white rounded-md ml-1"
+                />
+                <p className="text-white font-semibold text-sm">{error}</p>
+              </div>
+            </div>
+          )}
         </div>
         {/* Right Side - Logo */}
         <div className="hidden lg:flex fixed top-0 right-0 h-screen w-1/3 xl:w-[621px] image-container items-center justify-center bg-white">

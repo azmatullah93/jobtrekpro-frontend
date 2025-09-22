@@ -358,6 +358,7 @@ const Auth: React.FC = () => {
       toast({ title: 'Sign in failed', description: 'Unable to initialize Google Sign-In.', variant: 'destructive' })
     } finally {
       setGoogleLoading(false)
+      toast({ title: 'Sign in failed', description: 'Google is not initialized yet. Please try again.', variant: 'destructive' })
     }
   }
 
@@ -372,60 +373,67 @@ const Auth: React.FC = () => {
   const showVerificationMessage = user && !user.emailVerified
 
   return (
-    <div className="w-screen h-screen overflow-y-auto" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
+    <div className="w-full h-screen overflow-hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
       <style>{`
             .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
+            .overflow-hidden::-webkit-scrollbar { width: 0 !important; background: transparent; }
+            body::-webkit-scrollbar { width: 0 !important; background: transparent; }
           `}</style>
       <div className="flex w-full min-h-full">
         {/* Left Side - Form */}
-        <div className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px]">
-          <div className="w-[534px] mx-auto mt-[166px] mb-[115px] auth-form-container">
+        <div
+          className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px]"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          <div className="lg:w-[534px] mx-auto lg:mt-[166px] lg:mb-[115px] mt-20 mb-20 auth-form-container px-4 sm:px-6 lg:px-0 max-w-md lg:max-w-none">
             {/* Logo and Welcome Text Container */}
-            <div className="w-[368px] mx-auto flex flex-col items-center text-center gap-[29px] ">
+            <div className="lg:w-[368px] mx-auto flex flex-col items-center text-center lg:gap-[29px] gap-[22px]">
               <div className="flex flex-col items-center">
                 <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36px]" />
                 <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-2" />
               </div>
-              <div className="w-[534px]">
-                <h2 className="text-black text-[45px] font-bold whitespace-nowrap leading-[1.2] mb-[8px]  ">
+              <div className="lg:w-[534px]">
+                <h2
+                  className={`text-black lg:text-[45px] ${isSignUp ? 'text-[30px]' : 'text-[36px]'} font-bold whitespace-nowrap leading-[1.2] mb-[8px]`}
+                >
                   {isSignUp ? 'Register Your Business' : 'Welcome back!'}
                 </h2>
-                <p className="text-black whitespace-nowrap text-[18px] font-normal">
+                <p className="text-black whitespace-nowrap lg:text-[18px] text-[15px] font-regular">
                   {isSignUp ? 'Create your account to manage your team & jobs.' : 'Please, enter your email & password'}
                 </p>
               </div>
             </div>
 
             {/* Form Container */}
-            <div className="w-full mt-[46px]">
+            <div className="w-full lg:mt-[46px] mt-[30px]">
               {!isSignUp ? (
                 // Sign In Form
-                <form onSubmit={handleSubmitSignIn(onSignIn)}>
+                <form onSubmit={handleSubmitSignIn(onSignIn)} className="">
                   <Input
                     {...registerSignIn('email')}
                     type="email"
                     required
                     placeholder="Email Address"
-                    className="w-full h-[50px] mb-[24px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
+                    className="w-full h-[50px] lg:mb-[24px] mb-[16px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
                   <Input
                     {...registerSignIn('password')}
                     type="password"
                     required
                     placeholder="Password"
-                    className="w-full h-[50px] mb-[27px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
+                    className="w-full h-[50px] lg:mb-[27px] mb-[22px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
                   />
 
-                  <div className="mb-[46px] flex justify-between items-center w-full">
+                  <div className="mb-[46px] flex justify-between items-center w-full px-1">
                     <div className="flex items-center gap-2.5 ml-4">
                       <Checkbox id="remember" className="rounded-[4px] border-2" {...registerSignIn('remember')} />
-                      <label htmlFor="remember" className="text-[#6B7280] font-medium">
+                      <label htmlFor="remember" className="text-[#6B7280] font-medium lg:text-[16px] text-[15px]">
                         Remember me
                       </label>
                     </div>
                     <a
                       onClick={() => navigate('/forgot-password')}
-                      className="text-[#0051FE] text-[16px] font-semibold cursor-pointer hover:underline mr-4"
+                      className="text-[#0051FE] lg:text-[16px] text-[15px] font-semibold cursor-pointer hover:underline mr-4"
                     >
                       Forget Password
                     </a>
@@ -435,15 +443,15 @@ const Auth: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-[145px] h-[50px] rounded-[10px] text-base font-bold"
+                      className="lg:w-[145px] lg:h-[50px] w-[133px] h-[46px] text-[16px] rounded-[10px] font-bold"
                     >
                       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Login
                     </Button>
-                    <div className="text-center mt-[27px]">
-                      <span className="text-black text-base font-medium">Don't have an account? </span>
+                    <div className="text-center lg:mt-[27px] mt-[22px]">
+                      <span className="text-black lg:text-base text-[15px] font-regular">Don't have an account? </span>
                       <span
-                        className="text-[#0051FE] text-base font-semibold cursor-pointer"
+                        className="text-[#0051FE] lg:text-base text-[15px] font-medium cursor-pointer"
                         onClick={() => setIsSignUp(true)}
                       >
                         Signup
@@ -453,103 +461,107 @@ const Auth: React.FC = () => {
                 </form>
               ) : (
                 // Sign Up Form
-                <form onSubmit={handleSubmitSignUp(onSignUp)} className="space-y-[24px]">
-                  <Input
-                    {...registerSignUp('email')}
-                    type="email"
-                    required
-                    placeholder="Email Address"
-                    className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
-                  />
-                  <Input
-                    {...registerSignUp('password', {
-                      required: 'Password is required',
-                      validate: (value) => {
-                        const errors = validatePassword(value)
-                        if (errors.length > 0) {
-                          return errors.join(', ')
-                        }
-                        return true
-                      }
-                    })}
-                    type="password"
-                    required
-                    placeholder="Create a strong password"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.password ? 'border-red-500' : 'border-[#686D76]'
-                    }`}
-                  />
-                  {signUpErrors.password && (
-                    <p className="text-red-500 text-sm mt-1">{signUpErrors.password.message}</p>
-                  )}
+                <form onSubmit={handleSubmitSignUp(onSignUp)} className="">
+                  {/* Email Field */}
+                  <div className="lg:mb-[24px] mb-[16px]">
+                    <Input
+                      {...registerSignUp('email')}
+                      type="email"
+                      required
+                      placeholder="Email Address"
+                      className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] text-black text-base font-normal placeholder:text-[#6B7280]"
+                    />
+                  </div>
 
-                  {/* Password strength indicator */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-gray-600">Password strength:</span>
-                      <span
-                        className={`font-medium ${
-                          password &&
+                  {/* Password Field */}
+                  <div className="lg:mb-[24px] mb-[16px]">
+                    <Input
+                      {...registerSignUp('password', {
+                        required: 'Password is required',
+                        validate: (value) => {
+                          const errors = validatePassword(value)
+                          if (errors.length > 0) {
+                            return errors.join(', ')
+                          }
+                          return true
+                        }
+                      })}
+                      type="password"
+                      required
+                      placeholder="Create a strong password"
+                      className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                        signUpErrors.password ? 'border-red-500' : 'border-[#686D76]'
+                      }`}
+                    />
+                    {signUpErrors.password && (
+                      <p className="text-red-500 text-sm mt-2">{signUpErrors.password.message}</p>
+                    )}
+
+                    {/* Dynamic Password strength indicator */}
+                    {password && password.length > 0 && (
+                      <p
+                        className={`text-sm mt-2 ${
                           password.length >= 8 &&
                           /[A-Z]/.test(password) &&
                           /[a-z]/.test(password) &&
                           /\d/.test(password) &&
                           /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
                             ? 'text-green-600'
-                            : password && password.length > 0
-                              ? 'text-yellow-600'
-                              : 'text-gray-400'
+                            : 'text-red-500'
                         }`}
                       >
-                        {password &&
-                        password.length >= 8 &&
+                        {password.length >= 8 &&
                         /[A-Z]/.test(password) &&
                         /[a-z]/.test(password) &&
                         /\d/.test(password) &&
                         /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
-                          ? 'Strong'
-                          : password && password.length > 0
-                            ? 'Weak'
-                            : 'Enter password'}
-                      </span>
-                    </div>
+                          ? 'Strong password'
+                          : 'Weak password'}
+                      </p>
+                    )}
                   </div>
-                  <Input
-                    {...registerSignUp('confirmPassword', {
-                      required: 'Please confirm your password',
-                      validate: (value) => value === password || 'Passwords do not match'
-                    })}
-                    type="password"
-                    required
-                    placeholder="Confirm your password"
-                    className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
-                      signUpErrors.confirmPassword ? 'border-red-500' : 'border-[#686D76]'
-                    }`}
-                  />
-                  {signUpErrors.confirmPassword && (
-                    <p className="text-red-500 text-sm mt-1">{signUpErrors.confirmPassword.message}</p>
-                  )}
 
-                  <div className="mt-[27px] relative flex items-center gap-2.5">
+                  {/* Confirm Password Field */}
+                  <div className="lg:mb-[24px] mb-[16px]">
+                    <Input
+                      {...registerSignUp('confirmPassword', {
+                        required: 'Please confirm your password',
+                        validate: (value) => value === password || 'Passwords do not match'
+                      })}
+                      type="password"
+                      required
+                      placeholder="Confirm your password"
+                      className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] ${
+                        signUpErrors.confirmPassword ? 'border-red-500' : 'border-[#686D76]'
+                      }`}
+                    />
+                    {signUpErrors.confirmPassword && (
+                      <p className="text-red-500 text-sm mt-2">{signUpErrors.confirmPassword.message}</p>
+                    )}
+                  </div>
+
+                  <div className="lg:mt-[27px] mt-[22px] relative flex items-center gap-2.5">
                     <Checkbox id="terms" className="rounded-[4px] border-2" required />
-                    <label htmlFor="terms" className="text-[#6B7280] text-base font-medium">
+                    <label htmlFor="terms" className="text-[#6B7280] lg:text-base text-[15px] font-medium">
                       I Agree to the Terms & Conditions
                     </label>
                   </div>
 
-                  <div className="mt-[46px] text-center">
+                  <div className="lg:mt-[46px] mt-[30px] text-center">
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-[167px] h-[50px] rounded-[10px] text-base font-bold"
+                      className="lg:w-[167px] lg:h-[50px] w-[152px] h-[46px] rounded-[10px] lg:text-base text-[16px] font-bold"
                     >
                       {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Create Account
                     </Button>
-                    <div className="text-center mt-[27px]">
-                      <span className="text-black text-base font-medium">Already have an account? </span>
+                    <div className="text-center lg:mt-[27px] mt-[22px]">
+                      <span className="text-black lg:text-base text-[15px] font-regular">
+                        Already have an account?{' '}
+                      </span>
                       <span
-                        className="text-[#0051FE] text-base font-semibold cursor-pointer"
+                        className="text-[#0051FE] lg:text-base text-[15px] font-medium cursor-pointer"
                         onClick={() => setIsSignUp(false)}
                       >
                         Login
@@ -570,7 +582,7 @@ const Auth: React.FC = () => {
               </div>
 
               {/* Google Sign-In (keep original styling) */}
-              <div className="w-full flex justify-center">
+              <div className="w-full flex justify-center mb-6 lg:mb-0">
                 {/* Hidden GoogleLogin button to obtain ID token */}
                 <div ref={googleBtnContainerRef} style={{ position: 'absolute', left: '-9999px', top: 0, opacity: 0 }}>
                   <GoogleLogin
