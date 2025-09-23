@@ -32,7 +32,8 @@ const Auth: React.FC = () => {
   const [googleReady, setGoogleReady] = useState(false)
 
   // Read client id directly here as a runtime fallback in case the hidden widget is not available
-  const googleClientId = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
+  const googleClientId =
+    (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
     '27638132099-uph9r8t7qs7dnj9bu949h5lq5fao23ck.apps.googleusercontent.com'
 
   useEffect(() => {
@@ -295,7 +296,9 @@ const Auth: React.FC = () => {
         resolve()
         return
       }
-      const existing = document.querySelector('script[src="https://accounts.google.com/gsi/client"]') as HTMLScriptElement | null
+      const existing = document.querySelector(
+        'script[src="https://accounts.google.com/gsi/client"]'
+      ) as HTMLScriptElement | null
       if (existing) {
         existing.addEventListener('load', () => resolve())
         existing.addEventListener('error', () => reject(new Error('Failed to load Google script')))
@@ -358,7 +361,11 @@ const Auth: React.FC = () => {
       toast({ title: 'Sign in failed', description: 'Unable to initialize Google Sign-In.', variant: 'destructive' })
     } finally {
       setGoogleLoading(false)
-      toast({ title: 'Sign in failed', description: 'Google is not initialized yet. Please try again.', variant: 'destructive' })
+      toast({
+        title: 'Sign in failed',
+        description: 'Google is not initialized yet. Please try again.',
+        variant: 'destructive'
+      })
     }
   }
 
@@ -376,14 +383,15 @@ const Auth: React.FC = () => {
     <div className="w-full h-screen overflow-hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
       <style>{`
             .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
+            .overflow-y-auto::-webkit-scrollbar-thumb { background: transparent; }
             .overflow-hidden::-webkit-scrollbar { width: 0 !important; background: transparent; }
             body::-webkit-scrollbar { width: 0 !important; background: transparent; }
           `}</style>
-      <div className="flex w-full min-h-full">
+      <div className="flex w-full h-full">
         {/* Left Side - Form */}
         <div
-          className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px]"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px] h-screen"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           <div className="lg:w-[534px] mx-auto lg:mt-[166px] lg:mb-[115px] mt-20 mb-20 auth-form-container px-4 sm:px-6 lg:px-0 max-w-md lg:max-w-none">
             {/* Logo and Welcome Text Container */}
