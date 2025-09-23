@@ -40,6 +40,7 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
     await fetchUserProfile();
     setShowProfileCompletion(false);
   };
+  
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
