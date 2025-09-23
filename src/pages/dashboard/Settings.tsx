@@ -795,7 +795,7 @@ const Settings = () => {
                                       </TooltipTrigger>
                                       <TooltipContent className="bg-white p-3 rounded-lg shadow-lg border border-gray-200 min-w-[200px] max-w-xs">
                                         <div className="flex flex-wrap gap-2">
-                                          {selectedIndustries.map((industry) => (
+                                          {selectedIndustries.slice(3).map((industry) => (
                                             <div
                                               key={industry}
                                               className="flex items-center gap-1 bg-blue-50 text-blue-800 px-2 py-1 rounded-full text-xs"
