@@ -23,13 +23,26 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
     checkProfile();
   }, [user?.id, user?.emailVerified]); // Only depend on user ID and email verification status
   useEffect(() => {
-    if (user?.role === 'va_admin') {
+    console.log("🔍 ProfileGuard Debug:", {
+      userRole: user?.role,
+      profileStatus,
+      isComplete: profileStatus?.isComplete,
+      emailVerified: user?.emailVerified,
+      willShowOnboarding: profileStatus && !profileStatus.isComplete && user?.emailVerified && (user?.role === 'admin' || user?.role === 'owner'),
+      isContractor: user?.role === 'contractor',
+      isVaAdmin: user?.role === 'va_admin'
+    });
+    
+    // Only enforce onboarding for admin and owner roles, not for contractors or va_admin
+    if (user?.role === 'va_admin' || user?.role === 'contractor') {
+      console.log("🔍 ProfileGuard: Skipping onboarding for role:", user?.role);
       setShowProfileCompletion(false);
       return;
     }
-    // Enforce onboarding for other roles when profile is incomplete
-    if (profileStatus && !profileStatus.isComplete && user?.emailVerified) {
-      console.log(":mag: ProfileGuard: Profile incomplete, showing completion modal for role:", user?.role);
+    
+    // Enforce onboarding only for admin/owner roles when profile is incomplete
+    if (profileStatus && !profileStatus.isComplete && user?.emailVerified && (user?.role === 'admin' || user?.role === 'owner')) {
+      console.log("🔍 ProfileGuard: Profile incomplete, showing completion modal for role:", user?.role);
       setShowProfileCompletion(true);
     } else {
       setShowProfileCompletion(false);
@@ -51,15 +64,9 @@ const ProfileGuard: React.FC<ProfileGuardProps> = ({ children }) => {
       </div>
     );
   }
-  // If profile is incomplete, show modal and block access for any role EXCEPT VA users
-  if (profileStatus && !profileStatus.isComplete && user?.emailVerified && user?.role !== 'va_admin') {
-    console.log(":mag: ProfileGuard Debug:", {
-      userRole: user?.role,
-      profileStatus,
-      isComplete: profileStatus?.isComplete,
-      emailVerified: user?.emailVerified,
-      willBlock: true
-    });
+  // If profile is incomplete, show modal and block access ONLY for admin/owner roles
+  if (profileStatus && !profileStatus.isComplete && user?.emailVerified && (user?.role === 'admin' || user?.role === 'owner')) {
+    console.log("🔍 ProfileGuard Debug: Blocking access for role:", user?.role, "Profile incomplete");
     return (
       <>
         <div className="min-h-screen flex items-center justify-center bg-background">
