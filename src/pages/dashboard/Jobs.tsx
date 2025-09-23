@@ -137,9 +137,15 @@ const Jobs = () => {
 			} else {
 				setError('Failed to fetch jobs')
 			}
-		} catch (err) {
+		} catch (err: any) {
 			console.error('Error fetching jobs:', err)
-			setError('Failed to fetch jobs')
+			// Treat 404 as empty list (some live backends return 404 when no jobs)
+			if (err?.response?.status === 404) {
+				setJobs([])
+				setError(null)
+			} else {
+				setError('Failed to fetch jobs')
+			}
 		} finally {
 			setLoading(false)
 		}
