@@ -358,7 +358,6 @@ const Auth: React.FC = () => {
       toast({ title: 'Sign in failed', description: 'Unable to initialize Google Sign-In.', variant: 'destructive' })
     } finally {
       setGoogleLoading(false)
-      toast({ title: 'Sign in failed', description: 'Google is not initialized yet. Please try again.', variant: 'destructive' })
     }
   }
 

@@ -106,7 +106,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const profileStatus = res.data.data.profileStatus;
       const userWithRole = {
         ...userData,
-        role: profile?.role,
+        role: profile?.role || (userData as any)?.role,
         firstName: profile?.firstName,
         lastName: profile?.lastName,
         businessName: profile?.businessName,
@@ -127,6 +127,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
       // Set user state AFTER storing to ensure consistency
       setUser(userWithRole)
+      // Persist profile status for guards/UI
+      if (profileStatus) {
+        setProfileStatus(profileStatus)
+      }
 
       // If profile is not complete, return special error
       if (profileStatus && !profileStatus.isComplete) {
