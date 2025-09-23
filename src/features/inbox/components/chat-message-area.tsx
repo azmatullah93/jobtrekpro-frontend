@@ -1,20 +1,44 @@
 import { useAuth } from '@/contexts/AuthContext'
+import pusher from '@/lib/pusher'
 import { cn } from '@/lib/utils'
 import moment from 'moment'
-import { ComponentProps } from 'react'
+import { ComponentProps, useEffect } from 'react'
 import { ChatMessage, ChatMessageSkeleton } from '.'
-import { useChatMessages } from '../hooks'
-import { ChatGroupModel } from '../schemas'
+import { useChatMessages, useMessageStore } from '../hooks'
+import { ChatGroupModel, ChatMessageModel } from '../schemas'
 
 interface Props extends ComponentProps<'div'> {
   chatGroupId: ChatGroupModel['id']
 }
 
 export default function ChatMessageArea({ chatGroupId, className, ...props }: Props) {
-  const { data: messages, isLoading } = useChatMessages(chatGroupId)
   const { user } = useAuth()
+  const { data, isLoading, isSuccess, refetch } = useChatMessages(chatGroupId, {
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false
+  })
+  const { push, pushMany, messages, clear } = useMessageStore([])
 
-  console.log({ messages })
+  useEffect(() => {
+    if (isSuccess && data) {
+      pushMany(data.data)
+    }
+  }, [data, isSuccess, pushMany])
+
+  useEffect(() => {
+    const channelId = `private-chat-group-${chatGroupId}`
+    const channel = pusher.subscribe(channelId)
+
+    channel.bind('message:created', (data: ChatMessageModel) => {
+      push(data)
+    })
+
+    return () => {
+      pusher.unsubscribe(channelId)
+      clear()
+    }
+  }, [chatGroupId, clear, push])
 
   return (
     <div className={cn('flex-col overflow-y-auto px-6 py-10', className)} {...props}>
@@ -26,7 +50,7 @@ export default function ChatMessageArea({ chatGroupId, className, ...props }: Pr
         </>
       ) : (
         <>
-          {messages.data.map((message) => {
+          {Array.from(messages).map((message) => {
             let name = ''
 
             if (message.participant.participantType === 'user') {
@@ -48,35 +72,6 @@ export default function ChatMessageArea({ chatGroupId, className, ...props }: Pr
               </ChatMessage>
             )
           })}
-          {/* <ChatMessage name="Bella Alex" time="2:32 AM">
-            Hi Tom, I hope you’re doing good.
-            <br />I hope you’re available at 2:00 PM.
-          </ChatMessage>
-
-          <ChatMessage name="Tom" time="2:30 AM" sent>
-            Hi, I’m doing great. I hope you’re doing good. I have read your project details and I’m looking forward to
-            work on this project.
-            <br />
-            <br />
-            I’m available between 3AM to 4PM.
-            <br />
-            <br />
-            Thank you
-          </ChatMessage>
-
-          <ChatMessage name="Bella Alex" time="2:32 AM">
-            Okay, That’s great! I’m sending the invoice, please check.
-          </ChatMessage>
-
-          <ChatMessage name="Bella Alex" time="2:33 AM" system>
-            <strong>Bella</strong> has made the milestone payments. Now, it's your turn to ensure the job is completed
-            on time and with high quality.
-            <br />
-            <br />
-            <strong>Title</strong>: ‘Full Work Payment’
-            <br />
-            <strong>Amount</strong>: $350 AUD
-          </ChatMessage> */}
         </>
       )}
     </div>

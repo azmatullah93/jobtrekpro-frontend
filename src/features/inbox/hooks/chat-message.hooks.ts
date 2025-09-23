@@ -1,9 +1,12 @@
 import api from '@/lib/axios'
 import { ApiResponse } from '@/types/common'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { UseQueryOptions, useMutation, useQuery } from '@tanstack/react-query'
 import { ChatGroupModel, ChatMessage, ChatMessageModel } from '../schemas'
 
-export const useChatMessages = (chatGroupId: ChatGroupModel['id']) => {
+export const useChatMessages = (
+  chatGroupId: ChatGroupModel['id'],
+  options?: Partial<UseQueryOptions<ApiResponse<ChatMessageModel[]>>>
+) => {
   return useQuery({
     enabled: !!chatGroupId,
     queryKey: ['chat-messages', chatGroupId],
@@ -11,7 +14,8 @@ export const useChatMessages = (chatGroupId: ChatGroupModel['id']) => {
       const { data } = await api.get<ApiResponse<ChatMessageModel[]>>(`/chats/${chatGroupId}/messages`)
 
       return data
-    }
+    },
+    ...options
   })
 }
 
@@ -23,8 +27,8 @@ export const useSendChatMessage = (chatGroupId: ChatGroupModel['id']) => {
     },
     meta: {
       successMessage: 'Message sent',
-      errorMessage: 'Could not send message',
-      invalidateQueries: ['chat-messages', chatGroupId]
+      errorMessage: 'Could not send message'
+      // invalidateQueries: ['chat-messages', chatGroupId]
     }
   })
 }
