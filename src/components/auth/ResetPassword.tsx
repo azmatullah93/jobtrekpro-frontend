@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import axios from '@/lib/axios'
-import { validatePassword, getPasswordStrengthColor, getPasswordStrengthText } from '@/lib/passwordValidation'
+import { getPasswordStrengthColor, getPasswordStrengthText, validatePassword } from '@/lib/passwordValidation'
 import { ArrowLeft, ChevronLeft, Loader2 } from 'lucide-react'
 import React, { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -116,7 +116,8 @@ const ResetPassword: React.FC = () => {
 
         const stored = localStorage.getItem('user')
         const u = stored ? JSON.parse(stored) : null
-        const redirectPath = u?.role === 'contractor' ? '/contractor' : u?.role === 'va_admin' ? '/dashboard/va' : '/dashboard'
+        const redirectPath =
+          u?.role === 'contractor' ? '/contractor' : u?.role === 'va_admin' ? '/dashboard/va' : '/dashboard'
         // Force page reload to ensure fresh state
         window.location.href = redirectPath
       }
@@ -226,24 +227,23 @@ const ResetPassword: React.FC = () => {
       <style>{`
             .overflow-y-auto::-webkit-scrollbar { width: 0 !important; background: transparent; }
           `}</style>
-      <div className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px] flex flex-col items-center pt-[227px] pb-10">
+      <div className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px] flex flex-col items-center lg:pt-[227px] pt-20 pb-10">
         {/* Main Content */}
-        <div className="w-[534px] mx-auto flex flex-col ">
+        <div className="lg:w-[534px] mx-auto flex flex-col px-4 sm:px-6 lg:px-0">
           {/* Logo */}
-          <div className="w-[368px] mx-auto flex flex-col items-center text-center ">
-            <div className="flex flex-col items-center mb-[29px]">
+          <div className="w-full mx-auto flex flex-col items-center text-center">
+            <div className="flex flex-col items-center lg:mb-[29px] mb-[22px]">
               <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36px]" />
-              <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-2" />
+              <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-[11px]" />
             </div>
             <div className="w-full">
-              <h2 className="text-black text-[45px] font-bold leading-[1.2] text-center w-full">
-                Choose a New <br />
-                <span className="items-center justify-center">Password?</span>
+              <h2 className="text-black text-[36px] lg:text-[45px] font-bold lg:whitespace-nowrap lg:text-left leading-[1.1]">
+                Choose a New Password
               </h2>
             </div>
           </div>
 
-          <div className="w-full mt-[46px]">
+          <div className="w-full lg:mt-[46px] mt-[30px]">
             <form onSubmit={handleSubmit(onSubmit)} className="w-full">
               <Input
                 id="newPassword"
@@ -259,14 +259,12 @@ const ResetPassword: React.FC = () => {
                 })}
                 type="password"
                 placeholder="Create a strong password"
-                className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] mb-[20px] ${
+                className={`w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] mb-[22px] lg:mb-[24px] ${
                   errors.newPassword ? 'border-red-500' : 'border-[#686D76]'
                 }`}
                 aria-invalid={!!errors.newPassword}
               />
-              {errors.newPassword && (
-                <p className="text-xs text-red-500 mt-1 mb-2">{errors.newPassword.message}</p>
-              )}
+              {errors.newPassword && <p className="text-xs text-red-500 mt-1 mb-2">{errors.newPassword.message}</p>}
 
               {/* Password strength indicator */}
               {newPassword && (
@@ -286,7 +284,7 @@ const ResetPassword: React.FC = () => {
                 })}
                 type="password"
                 placeholder="Confirm Password"
-                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] mb-[20px]"
+                className="w-full h-[50px] rounded-[10px] border-[1px] py-[11px] px-[15px] border-[#686D76] lg:mb-[46px] mb-[30px]"
                 aria-invalid={!!errors.confirmPassword}
               />
               {errors.confirmPassword && (
@@ -296,7 +294,7 @@ const ResetPassword: React.FC = () => {
               <div className="flex flex-col items-center mt-6">
                 <Button
                   type="submit"
-                  className="w-[167px] h-[50px] bg-[#0051FE] hover:bg-[#0046D9] text-white rounded-[10px] font-bold"
+                  className="lg:w-[167px] lg:h-[50px] w-[152px] h-[46px] bg-[#0051FE] hover:bg-[#0046D9] text-[16px] text-white rounded-[10px] font-bold"
                   disabled={isLoading}
                 >
                   {isLoading ? (
@@ -312,9 +310,9 @@ const ResetPassword: React.FC = () => {
 
               <a
                 onClick={() => navigate('/auth')}
-                className="text-[#0051FE] text-base font-bold cursor-pointer flex items-center justify-center mt-[27px]"
+                className="text-[#0051FE] lg:text-base text-[15px] font-bold cursor-pointer flex items-center justify-center lg:mt-[27px] mt-[22px]"
               >
-                <ChevronLeft className="mr-1" />
+                <ChevronLeft className="mr-[5px] lg:h-[22px] lg:w-[22px] h-[20px] w-[20px]" />
                 Return to Login
               </a>
             </form>
