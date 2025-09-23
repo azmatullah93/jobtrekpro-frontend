@@ -101,25 +101,25 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   //   onSubmit(processedData)
   // }
   // Fixed handleFormSubmit in TaskForm
-const handleFormSubmit = (data: Task) => {
-  console.log('Form data before processing:', data);
+  const handleFormSubmit = (data: Task) => {
+    console.log('Form data before processing:', data)
 
-  const processedData = {
-    title: data.title,
-    description: data.description === '' ? null : data.description,
-    status: data.status,
-    priority: data.priority,
-    dueDate: data.dueDate === '' ? null : data.dueDate,
-    notes: data.notes === '' ? null : data.notes,
-    assignedTo: data.assignedTo === '' || data.assignedTo === null ? null : data.assignedTo,
-    relatedJobId: data.relatedJobId === '' || data.relatedJobId === null ? null : data.relatedJobId,
-    relatedClientId: data.relatedClientId === '' || data.relatedClientId === null ? null : data.relatedClientId,
-    // Explicitly exclude assignedUser from submission data
-  };
+    const processedData = {
+      title: data.title,
+      description: data.description === '' ? null : data.description,
+      status: data.status,
+      priority: data.priority,
+      dueDate: data.dueDate === '' ? null : data.dueDate,
+      notes: data.notes === '' ? null : data.notes,
+      assignedTo: data.assignedTo === '' || data.assignedTo === null ? null : data.assignedTo,
+      relatedJobId: data.relatedJobId === '' || data.relatedJobId === null ? null : data.relatedJobId,
+      relatedClientId: data.relatedClientId === '' || data.relatedClientId === null ? null : data.relatedClientId
+      // Explicitly exclude assignedUser from submission data
+    }
 
-  console.log('Form data after processing:', processedData);
-  onSubmit(processedData);
-};
+    console.log('Form data after processing:', processedData)
+    onSubmit(processedData)
+  }
 
   // Update the user selection handler
   const handleUserSelect = (user: UserType | null) => {
@@ -190,21 +190,21 @@ const handleFormSubmit = (data: Task) => {
         <div className="grid grid-cols-2 gap-6">
           {/* Title Field */}
           <div>
-            <label className="block text-black font-semibold mb-2">Title *</label>
+            <label className="block text-black text-[14px] font-semibold mb-[16px]">Title *</label>
             <Input
               {...register('title')}
-              placeholder="Enter task title"
-              className="w-full h-12 border-gray-300 rounded-lg text-base"
+              placeholder="Enter title"
+              className="w-full h-[40px] border-[#D1D5DB] rounded-lg text-[14px] font-regular"
             />
             {errors.title?.message && <p className="text-red-500 text-sm mt-1">{errors.title.message}</p>}
           </div>
 
           {/* Assigned to */}
           <div>
-            <label className="block text-black font-semibold mb-2">Assigned to</label>
+            <label className="block text-black text-[14px] font-semibold mb-[16px]">Assigned to</label>
             <div className="relative">
               <div
-                className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
+                className="flex h-[40px] w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-[14px] font-regular items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
                 onClick={() => setShowUserDropdown(!showUserDropdown)}
               >
                 {/* // In TaskForm component, update the user selection part: */}
@@ -233,9 +233,9 @@ const handleFormSubmit = (data: Task) => {
               </div>
 
               {showUserDropdown && (
-                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-auto">
+                <div className="absolute z-20 w-full mt-1 bg-white border border-[#D1D5DB] rounded-lg shadow-lg max-h-60 overflow-auto">
                   <div
-                    className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-gray-100"
+                    className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-[#D1D5DB]"
                     onClick={() => handleUserSelect(null)}
                   >
                     <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center mr-3">
@@ -254,7 +254,7 @@ const handleFormSubmit = (data: Task) => {
                     virtualAssistants.map((va) => (
                       <div
                         key={va.id}
-                        className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-gray-100 last:border-b-0"
+                        className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-[#D1D5DB] last:border-b-0"
                         onClick={() => handleUserSelect(va)}
                       >
                         {va.avatar ? (
@@ -286,16 +286,22 @@ const handleFormSubmit = (data: Task) => {
         <div className="grid grid-cols-2 gap-6">
           {/* Due Date */}
           <div>
-            <label className="block text-black font-semibold mb-2">Due Date</label>
+            <label className="block text-black text-[14px] font-semibold mb-[16px]">Due Date</label>
             <div className="relative">
               <Input
-                type="date"
+                type="text"
                 {...register('dueDate')}
                 placeholder="Pick Date"
-                className="w-full h-12 border-gray-300 text-black font-semibold rounded-lg text-base pr-10"
+                onFocus={(e) => (e.target.type = 'date')}
+                onBlur={(e) => {
+                  if (!e.target.value) {
+                    e.target.type = 'text'
+                  }
+                }}
+                className="w-full h-[40px] border-[#D1D5DB] placeholder:text-[#000000] placeholder:text-[14px] text-black font-semibold rounded-lg text-[14px] pr-10"
               />
               <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                <Calendar className="w-5 h-5 text-gray-400" />
+                <Calendar className="w-5 h-5 text-[#0051FE]" />
               </div>
             </div>
             {errors.dueDate?.message && (
@@ -305,24 +311,24 @@ const handleFormSubmit = (data: Task) => {
 
           {/* Priority */}
           <div>
-            <label className="block text-black font-semibold mb-2">Priority</label>
+            <label className="block text-black text-[14px] font-semibold mb-[16px]">Priority</label>
             <div className="relative">
               <div
-                className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
+                className="flex h-[40px] w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-[14px] font-regular items-center justify-between cursor-pointer hover:border-[#6B7280] transition-colors"
                 onClick={() => setShowPriorityDropdown(!showPriorityDropdown)}
               >
                 <span className={priorityValue ? 'text-gray-900' : 'text-gray-500'}>
                   {getPriorityLabel(priorityValue)}
                 </span>
-                <ChevronDown className="w-5 h-5 text-gray-400" />
+                <ChevronDown className="w-5 h-5 text-[#0051FE]" />
               </div>
 
               {showPriorityDropdown && (
-                <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg">
+                <div className="absolute z-20 w-full mt-1 bg-white border border-[#D1D5DB] rounded-lg shadow-lg">
                   {(['low', 'medium', 'high', 'urgent'] as const).map((priority) => (
                     <div
                       key={priority}
-                      className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-gray-100 last:border-b-0"
+                      className="px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-[#D1D5DB] last:border-b-0"
                       onClick={() => handlePrioritySelect(priority)}
                     >
                       {getPriorityLabel(priority)}
@@ -339,10 +345,10 @@ const handleFormSubmit = (data: Task) => {
 
         {/* Status */}
         <div>
-          <label className="block text-black font-semibold mb-2">Status</label>
+          <label className="block text-black text-[14px] font-semibold mb-[16px]">Status</label>
           <div className="relative">
             <div
-              className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-base items-center justify-between cursor-pointer hover:border-gray-400 transition-colors"
+              className="flex h-[40px] w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-[14px] font-regular items-center justify-between cursor-pointer hover:border-[#6B7280] transition-colors"
               onClick={() => setShowStatusDropdown(!showStatusDropdown)}
             >
               <span className="text-gray-900 font-medium">{getStatusLabel(statusValue)}</span>
@@ -398,11 +404,11 @@ const handleFormSubmit = (data: Task) => {
         </div>
         {/* Description */}
         <div>
-          <label className="block text-black font-semibold mb-2">Description</label>
+          <label className="block text-black text-[14px] font-semibold mb-[16px]">Description</label>
           <textarea
             {...register('description')}
             placeholder="Write task description here..."
-            className="flex w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="flex w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-3 text-[14px] resize-none focus:border-transparent"
             rows={4}
           />
           {errors.description?.message && <p className="text-red-500 text-sm mt-1">{errors.description.message}</p>}
@@ -410,12 +416,12 @@ const handleFormSubmit = (data: Task) => {
 
         {/* Notes */}
         <div>
-          <label className="block text-black font-semibold mb-2">Notes</label>
+          <label className="block text-black text-[14px] font-semibold mb-[16px]">Notes</label>
           <textarea
             {...register('notes')}
             placeholder="Additional notes..."
-            className="flex w-full rounded-lg border border-gray-300 bg-white px-3 py-3 text-base resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            rows={2}
+            className="flex w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-3 text-[14px] resize-none focus:border-transparent"
+            rows={3}
           />
           {errors.notes?.message && <p className="text-red-500 text-sm mt-1">{errors.notes.message}</p>}
         </div>
@@ -428,20 +434,20 @@ const handleFormSubmit = (data: Task) => {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex justify-end space-x-3 pt-6">
+        <div className="flex justify-center space-x-3 pt-6 pb-10">
           <Button
             type="button"
             variant="outline"
             onClick={onCancel}
             disabled={isLoading}
-            className="px-6 py-2 h-11 border-gray-300 text-gray-700 hover:bg-gray-50"
+            className="px-6 py-2 h-[41px] w-[139px] text-[14px] font-bold rounded-[8px] border-[1px] border-[#9CA3AF] text-[#000000] hover:bg-gray-50"
           >
             Cancel
           </Button>
           <Button
             type="submit"
             disabled={isLoading}
-            className="px-6 py-2 h-11 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50"
+            className="px-6 py-2 h-[41px] font-bold text-[14px] bg-[#0051FE] hover:bg-blue-700 text-white rounded-[8px] "
           >
             {isLoading ? 'Loading...' : task ? 'Update Task' : 'Create Task'}
           </Button>
