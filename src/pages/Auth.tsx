@@ -385,10 +385,16 @@ const Auth: React.FC = () => {
       <div className="flex w-full h-full">
         {/* Left Side - Form */}
         <div
-          className="flex-1 bg-white overflow-y-auto lg:mr-[33%] xl:mr-[621px] h-screen"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', WebkitOverflowScrolling: 'touch' }}
+          className="flex-1 bg-white overflow-y-auto h-screen"
+          style={{
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none',
+            WebkitOverflowScrolling: 'touch',
+            minWidth: '0',
+            flex: '1 1 0%'
+          }}
         >
-          <div className="lg:w-[534px] mx-auto lg:mt-[166px] lg:mb-[115px] mt-20 mb-20 auth-form-container px-4 sm:px-6 lg:px-0 max-w-md lg:max-w-none">
+          <div className="lg:w-[534px] mx-auto 2xl:mt-[166px] lg:mt-[100px] lg:mb-[115px] mt-20 mb-20 auth-form-container px-4 sm:px-6 lg:px-0 max-w-md lg:max-w-none">
             {/* Logo and Welcome Text Container */}
             <div className="lg:w-[368px] mx-auto flex flex-col items-center text-center lg:gap-[29px] gap-[22px]">
               <div className="flex flex-col items-center">
@@ -636,7 +642,14 @@ const Auth: React.FC = () => {
         </div>
 
         {/* Right Side - Image */}
-        <div className="hidden lg:flex fixed top-0 right-0 h-screen w-1/3 xl:w-[621px] image-container items-center justify-center bg-white">
+        <div
+          className="hidden lg:flex h-screen flex-shrink-0 items-center justify-center bg-white"
+          style={{
+            width: 'min(621px, max(300px, 33.333vw))',
+            minWidth: '300px',
+            maxWidth: '621px'
+          }}
+        >
           <img src="/assets/images/SAVE.png" alt="Large Logo" className="w-full h-full object-cover" />
         </div>
       </div>
