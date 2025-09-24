@@ -53,12 +53,21 @@ const DashboardLayout = () => {
         // Fetch detailed profile
         const endpoint = user.role === 'va_admin' ? '/va/me' : '/profile'
         const profileResponse = await api.get(endpoint)
-        const raw = (profileResponse.data && profileResponse.data.data) ? profileResponse.data.data : profileResponse.data
+        const raw = profileResponse.data && profileResponse.data.data ? profileResponse.data.data : profileResponse.data
 
         // Normalize name fields from various API shapes
-        const normalizedFirst = raw.firstName || raw.first_name || (raw.full_name ? String(raw.full_name).split(' ')[0] : undefined) || coreFirstName
-        const normalizedLast = raw.lastName || raw.last_name || (raw.full_name ? String(raw.full_name).split(' ').slice(1).join(' ') : undefined) || coreLastName
-        const normalizedFull = raw.full_name || raw.fullName || [normalizedFirst, normalizedLast].filter(Boolean).join(' ')
+        const normalizedFirst =
+          raw.firstName ||
+          raw.first_name ||
+          (raw.full_name ? String(raw.full_name).split(' ')[0] : undefined) ||
+          coreFirstName
+        const normalizedLast =
+          raw.lastName ||
+          raw.last_name ||
+          (raw.full_name ? String(raw.full_name).split(' ').slice(1).join(' ') : undefined) ||
+          coreLastName
+        const normalizedFull =
+          raw.full_name || raw.fullName || [normalizedFirst, normalizedLast].filter(Boolean).join(' ')
 
         const profileData = {
           ...raw,
@@ -126,7 +135,7 @@ const DashboardLayout = () => {
   })
   if (isVA) {
     const path = location.pathname
-    const allowedPaths = ['/dashboard', '/dashboard/settings']
+    const allowedPaths = ['/dashboard', '/dashboard/settings', '/dashboard/inbox']
     if (!allowedPaths.includes(path)) {
       console.log('🔍 DashboardLayout: VA user redirected to settings from', path)
       navigate('/dashboard/settings', { replace: true })
@@ -172,16 +181,20 @@ const DashboardLayout = () => {
                           alt={profile?.full_name || user?.firstName || user?.email || 'User'}
                           className="object-cover w-full h-full"
                           onError={(e) => {
-                            console.log('Error loading image:', e.currentTarget.src);
-                            e.currentTarget.style.display = 'none';
+                            console.log('Error loading image:', e.currentTarget.src)
+                            e.currentTarget.style.display = 'none'
                           }}
                           onLoad={(e) => {
-                            console.log('Image loaded successfully:', e.currentTarget.src);
+                            console.log('Image loaded successfully:', e.currentTarget.src)
                           }}
                         />
                         <AvatarFallback className="bg-[#E5E7EB] text-[#6B7280] text-xs">
                           {profile?.full_name ? (
-                            profile.full_name.split(' ').map(n => n[0]).join('').toUpperCase()
+                            profile.full_name
+                              .split(' ')
+                              .map((n) => n[0])
+                              .join('')
+                              .toUpperCase()
                           ) : user?.firstName ? (
                             `${user.firstName[0]}${user.lastName?.[0] || ''}`.toUpperCase()
                           ) : user?.email ? (
@@ -194,7 +207,8 @@ const DashboardLayout = () => {
                       <div className="flex flex-col items-start text-sm">
                         <div>
                           <span className="text-[#1F2937] text-sm font-semibold">
-                            {profile?.firstName || user?.firstName || 'no name'} {profile?.lastName || user?.lastName || 'no name'}
+                            {profile?.firstName || user?.firstName || 'no name'}{' '}
+                            {profile?.lastName || user?.lastName || 'no name'}
                           </span>
                         </div>
                         <span className="text-[#6B7280] text-[12px] font-regular">
