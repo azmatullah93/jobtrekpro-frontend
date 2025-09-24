@@ -215,334 +215,334 @@ const Dashboard = () => {
   ];
 
   return (
-    // <div className="space-y-8">
-    //   {/* Hero Section */}
-    //   <div className="relative overflow-hidden rounded-2xl bg-gradient-primary p-8 text-muted-foreground">
-    //     <div className="absolute inset-0 bg-gray-100"></div>
-    //     <div className="relative z-10">
-    //       <h2 className="text-[30px] font-bold tracking-tight text-[#000000] mb-2">
-    //         Welcome {user?.firstName || "back"}! 👋
-    //       </h2>
-    //       <p className="font-regular text-[#6B7280] text-[14px]">
-    //         Here's an overview of your business performance today.
-    //       </p>
-    //     </div>
-    //     <div className="absolute -top-4 -right-4 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
-    //     <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-white/10 rounded-full blur-lg"></div>
-    //   </div>
+    <div className="space-y-8">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-primary p-8 text-muted-foreground">
+        <div className="absolute inset-0 bg-gray-100"></div>
+        <div className="relative z-10">
+          <h2 className="text-[30px] font-bold tracking-tight text-[#000000] mb-2">
+            Welcome {user?.firstName || "back"}! 👋
+          </h2>
+          <p className="font-regular text-[#6B7280] text-[14px]">
+            Here's an overview of your business performance today.
+          </p>
+        </div>
+        <div className="absolute -top-4 -right-4 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
+        <div className="absolute -bottom-6 -left-6 w-24 h-24 bg-white/10 rounded-full blur-lg"></div>
+      </div>
 
-    //   {/* Enhanced Stats Grid */}
-    //   <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-    //     {statCards.map((stat) => (
-    //       <Card key={stat.title} className="bg-white shadow-sm rounded-2xl p-6">
-    //         <CardHeader className="p-0 flex flex-row items-center justify-between">
-    //           <CardTitle className="text-[14px] font-semibold text-[#000000]">
-    //             {stat.title}
-    //           </CardTitle>
-    //           {stat.link && (
-    //             <Button
-    //               variant="link"
-    //               className="p-0 h-auto font-bold text-[#0051FE] text-[14px]"
-    //               // onClick={() => navigate(stat.link)}
-    //             >
-    //               View Now &gt;
-    //             </Button>
-    //           )}
-    //         </CardHeader>
-    //         <CardContent className="p-0 mt-4">
-    //           <div className="flex items-center gap-4">
-    //             <div className="p-3 bg-blue-500 rounded-lg">
-    //               <stat.icon className="h-6 w-6 text-white" />
-    //             </div>
-    //             <div className="text-[32px] text-[#000000] font-bold">
-    //               {stat.value}
-    //             </div>
-    //             {stat.change && (
-    //               <div
-    //                 className={`text-xs font-semibold px-2 py-1 rounded-md bg-green-100 ${stat.changeColor}`}>
-    //                 {stat.change}
-    //               </div>
-    //             )}
-    //           </div>
-    //           <p className="text-[12px] text-[#6B7280] font-medium mt-2 text-center justify-center">
-    //             {stat.description}
-    //           </p>
-    //         </CardContent>
-    //       </Card>
-    //     ))}
-    //   </div>
-    //   <div className="grid gap-6 lg:grid-cols-2">
-    //     <Card className="card-hover border-0 shadow-card">
-    //       <CardHeader className="bg-gradient-accent rounded-t-lg">
-    //         <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
-    //           <img
-    //             src="./assets/images/todays-jobs.png"
-    //             alt=""
-    //             className="h-[22.86px] w-[22.86px]"
-    //           />
-    //           Today's Jobs
-    //         </CardTitle>
-    //         <CardDescription className="text-[14px] text-[#6B7280] font-regular">
-    //           {stats.todayJobs} jobs scheduled for today
-    //         </CardDescription>
-    //       </CardHeader>
-    //       <CardContent className="p-6">
-    //         {loading ? (
-    //           <div className="space-y-4">
-    //             {[1, 2, 3].map((i) => (
-    //               <div
-    //                 key={i}
-    //                 className="animate-pulse flex items-center space-x-4">
-    //                 <div className="rounded-full bg-muted h-10 w-10"></div>
-    //                 <div className="flex-1 space-y-2">
-    //                   <div className="h-4 bg-muted rounded w-3/4"></div>
-    //                   <div className="h-3 bg-muted rounded w-1/2"></div>
-    //                 </div>
-    //               </div>
-    //             ))}
-    //           </div>
-    //         ) : todayJobs.length === 0 ? (
-    //           <div className="text-center py-8">
-    //             <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-    //             <p className="text-muted-foreground">
-    //               No jobs scheduled for today
-    //             </p>
-    //             <p className="text-sm text-muted-foreground">
-    //               Enjoy your free day!
-    //             </p>
-    //           </div>
-    //         ) : (
-    //           <div className="space-y-4">
-    //             {todayJobs.slice(0, 5).map((job, index) => (
-    //               <div
-    //                 key={job.id}
-    //                 className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
-    //                 style={{ animationDelay: `${index * 100}ms` }}>
-    //                 <div className="flex items-center gap-3">
-    //                   <div className="w-10 h-10 bg-gradient-primary rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
-    //                     <Briefcase className="h-5 w-5 text-white" />
-    //                   </div>
-    //                   <div>
-    //                     <p className="font-semibold text-foreground">
-    //                       {job.title}
-    //                     </p>
-    //                     <p className="text-sm text-muted-foreground flex items-center gap-1">
-    //                       <Users className="h-3 w-3" />
-    //                       {getClientName(job.client_id)}
-    //                     </p>
-    //                     {job.scheduled_date && (
-    //                       <p className="text-sm text-muted-foreground flex items-center gap-1">
-    //                         <Clock className="h-3 w-3" />
-    //                         {format(new Date(job.scheduled_date), "h:mm a")}
-    //                       </p>
-    //                     )}
-    //                   </div>
-    //                 </div>
-    //                 <div className="text-right">
-    //                   <span
-    //                     className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-    //                       job.status === "completed"
-    //                         ? "status-success"
-    //                         : job.status === "scheduled"
-    //                         ? "status-info"
-    //                         : "bg-gray-100 text-gray-800"
-    //                     }`}>
-    //                     {job.status}
-    //                   </span>
-    //                   {job.total_amount && (
-    //                     <p className="text-sm font-bold mt-1 text-green-600">
-    //                       $
-    //                       {parseFloat(
-    //                         job.total_amount.toString(),
-    //                       ).toLocaleString()}
-    //                     </p>
-    //                   )}
-    //                 </div>
-    //               </div>
-    //             ))}
-    //           </div>
-    //         )}
-    //       </CardContent>
-    //     </Card>
-    //     <Card className="card-hover border-0 shadow-card">
-    //       <CardHeader className="bg-gradient-accent rounded-t-lg">
-    //         <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
-    //           <img
-    //             src="./assets/images/upcoming-jobs.png"
-    //             alt="upcoming jobs"
-    //             className="h-[22.86px] w-[22.86px]"
-    //           />
-    //           Upcoming Jobs
-    //         </CardTitle>
-    //         <CardDescription className="text-[14px] text-[#6B7280] font-regular">
-    //           Next 3 days ({upcomingJobs.length} jobs)
-    //         </CardDescription>
-    //       </CardHeader>
-    //       <CardContent className="p-6">
-    //         {loading ? (
-    //           <div className="space-y-4">
-    //             {[1, 2, 3].map((i) => (
-    //               <div
-    //                 key={i}
-    //                 className="animate-pulse flex items-center space-x-4">
-    //                 <div className="rounded-full bg-muted h-10 w-10"></div>
-    //                 <div className="flex-1 space-y-2">
-    //                   <div className="h-4 bg-muted rounded w-3/4"></div>
-    //                   <div className="h-3 bg-muted rounded w-1/2"></div>
-    //                 </div>
-    //               </div>
-    //             ))}
-    //           </div>
-    //         ) : upcomingJobs.length === 0 ? (
-    //           <div className="text-center py-8">
-    //             <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-    //             <p className="text-muted-foreground">
-    //               No upcoming jobs in the next 3 days
-    //             </p>
-    //             <p className="text-sm text-muted-foreground">
-    //               Time to book more appointments!
-    //             </p>
-    //           </div>
-    //         ) : (
-    //           <div className="space-y-4">
-    //             {upcomingJobs.slice(0, 5).map((job, index) => (
-    //               <div
-    //                 key={job.id}
-    //                 className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
-    //                 style={{ animationDelay: `${index * 100}ms` }}>
-    //                 <div className="flex items-center gap-3">
-    //                   <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
-    //                     <Briefcase className="h-5 w-5 text-white" />
-    //                   </div>
-    //                   <div>
-    //                     <p className="font-semibold text-foreground">
-    //                       {job.title}
-    //                     </p>
-    //                     <p className="text-sm text-muted-foreground flex items-center gap-1">
-    //                       <Users className="h-3 w-3" />
-    //                       {getClientName(job.client_id)}
-    //                     </p>
-    //                     {job.scheduled_date && (
-    //                       <p className="text-sm text-muted-foreground">
-    //                         {format(
-    //                           new Date(job.scheduled_date),
-    //                           "MMM dd, h:mm a",
-    //                         )}
-    //                       </p>
-    //                     )}
-    //                   </div>
-    //                 </div>
-    //                 <div className="text-right">
-    //                   <span
-    //                     className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-    //                       job.status === "completed"
-    //                         ? "status-success"
-    //                         : job.status === "scheduled"
-    //                         ? "status-info"
-    //                         : "bg-gray-100 text-gray-800"
-    //                     }`}>
-    //                     {job.status}
-    //                   </span>
-    //                   {job.total_amount && (
-    //                     <p className="text-sm font-bold mt-1 text-green-600">
-    //                       $
-    //                       {parseFloat(
-    //                         job.total_amount.toString(),
-    //                       ).toLocaleString()}
-    //                     </p>
-    //                   )}
-    //                 </div>
-    //               </div>
-    //             ))}
-    //           </div>
-    //         )}
-    //       </CardContent>
-    //     </Card>
-    //   </div>
+      {/* Enhanced Stats Grid */}
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {statCards.map((stat) => (
+          <Card key={stat.title} className="bg-white shadow-sm rounded-2xl p-6">
+            <CardHeader className="p-0 flex flex-row items-center justify-between">
+              <CardTitle className="text-[14px] font-semibold text-[#000000]">
+                {stat.title}
+              </CardTitle>
+              {stat.link && (
+                <Button
+                  variant="link"
+                  className="p-0 h-auto font-bold text-[#0051FE] text-[14px]"
+                  // onClick={() => navigate(stat.link)}
+                >
+                  View Now &gt;
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="p-0 mt-4">
+              <div className="flex items-center gap-4">
+                <div className="p-3 bg-blue-500 rounded-lg">
+                  <stat.icon className="h-6 w-6 text-white" />
+                </div>
+                <div className="text-[32px] text-[#000000] font-bold">
+                  {stat.value}
+                </div>
+                {stat.change && (
+                  <div
+                    className={`text-xs font-semibold px-2 py-1 rounded-md bg-green-100 ${stat.changeColor}`}>
+                    {stat.change}
+                  </div>
+                )}
+              </div>
+              <p className="text-[12px] text-[#6B7280] font-medium mt-2 text-center justify-center">
+                {stat.description}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="card-hover border-0 shadow-card">
+          <CardHeader className="bg-gradient-accent rounded-t-lg">
+            <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
+              <img
+                src="./assets/images/todays-jobs.png"
+                alt=""
+                className="h-[22.86px] w-[22.86px]"
+              />
+              Today's Jobs
+            </CardTitle>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
+              {stats.todayJobs} jobs scheduled for today
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse flex items-center space-x-4">
+                    <div className="rounded-full bg-muted h-10 w-10"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-muted rounded w-3/4"></div>
+                      <div className="h-3 bg-muted rounded w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : todayJobs.length === 0 ? (
+              <div className="text-center py-8">
+                <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-muted-foreground">
+                  No jobs scheduled for today
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Enjoy your free day!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {todayJobs.slice(0, 5).map((job, index) => (
+                  <div
+                    key={job.id}
+                    className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
+                    style={{ animationDelay: `${index * 100}ms` }}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-gradient-primary rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Briefcase className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          {job.title}
+                        </p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          <Users className="h-3 w-3" />
+                          {getClientName(job.client_id)}
+                        </p>
+                        {job.scheduled_date && (
+                          <p className="text-sm text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {format(new Date(job.scheduled_date), "h:mm a")}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          job.status === "completed"
+                            ? "status-success"
+                            : job.status === "scheduled"
+                            ? "status-info"
+                            : "bg-gray-100 text-gray-800"
+                        }`}>
+                        {job.status}
+                      </span>
+                      {job.total_amount && (
+                        <p className="text-sm font-bold mt-1 text-green-600">
+                          $
+                          {parseFloat(
+                            job.total_amount.toString(),
+                          ).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card className="card-hover border-0 shadow-card">
+          <CardHeader className="bg-gradient-accent rounded-t-lg">
+            <CardTitle className="flex items-center gap-2 text-[#000000] font-semibold text-[24px]">
+              <img
+                src="./assets/images/upcoming-jobs.png"
+                alt="upcoming jobs"
+                className="h-[22.86px] w-[22.86px]"
+              />
+              Upcoming Jobs
+            </CardTitle>
+            <CardDescription className="text-[14px] text-[#6B7280] font-regular">
+              Next 3 days ({upcomingJobs.length} jobs)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="animate-pulse flex items-center space-x-4">
+                    <div className="rounded-full bg-muted h-10 w-10"></div>
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 bg-muted rounded w-3/4"></div>
+                      <div className="h-3 bg-muted rounded w-1/2"></div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : upcomingJobs.length === 0 ? (
+              <div className="text-center py-8">
+                <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                <p className="text-muted-foreground">
+                  No upcoming jobs in the next 3 days
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Time to book more appointments!
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {upcomingJobs.slice(0, 5).map((job, index) => (
+                  <div
+                    key={job.id}
+                    className="flex items-center justify-between p-4 border rounded-xl hover:shadow-card transition-all duration-200 hover:border-primary/20 group"
+                    style={{ animationDelay: `${index * 100}ms` }}>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <Briefcase className="h-5 w-5 text-white" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-foreground">
+                          {job.title}
+                        </p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          <Users className="h-3 w-3" />
+                          {getClientName(job.client_id)}
+                        </p>
+                        {job.scheduled_date && (
+                          <p className="text-sm text-muted-foreground">
+                            {format(
+                              new Date(job.scheduled_date),
+                              "MMM dd, h:mm a",
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                          job.status === "completed"
+                            ? "status-success"
+                            : job.status === "scheduled"
+                            ? "status-info"
+                            : "bg-gray-100 text-gray-800"
+                        }`}>
+                        {job.status}
+                      </span>
+                      {job.total_amount && (
+                        <p className="text-sm font-bold mt-1 text-green-600">
+                          $
+                          {parseFloat(
+                            job.total_amount.toString(),
+                          ).toLocaleString()}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
-    //   {/* Quick Actions Section */}
-    //   <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-    //     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
-    //       <div className="w-full sm:w-auto sm:min-w-[200px]">
-    //         <h2 className="flex items-center gap-2 text-[24px] font-semibold text-[#000000]">
-    //           <img
-    //             src="./assets/images/quick-actions.png"
-    //             alt="quick actions"
-    //             className="h-[22.86px] w-[22.86px]"
-    //           />
-    //           Quick Actions
-    //         </h2>
-    //         <p className="text-[14px] text-[#6B7280] font-regular ml-8">
-    //           Get started with these common
-    //           <br />
-    //           tasks to grow your business
-    //         </p>
-    //       </div>
+      {/* Quick Actions Section */}
+      <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+          <div className="w-full sm:w-auto sm:min-w-[200px]">
+            <h2 className="flex items-center gap-2 text-[24px] font-semibold text-[#000000]">
+              <img
+                src="./assets/images/quick-actions.png"
+                alt="quick actions"
+                className="h-[22.86px] w-[22.86px]"
+              />
+              Quick Actions
+            </h2>
+            <p className="text-[14px] text-[#6B7280] font-regular ml-8">
+              Get started with these common
+              <br />
+              tasks to grow your business
+            </p>
+          </div>
 
-    //       <div className="flex-1 flex flex-col sm:flex-row gap-4 ml-16">
-    //         {/* New Booking Card */}
-    //         <div
-    //           onClick={() => navigate("/dashboard/calendar")}
-    //           className=" w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#c4d2f1] border-2 rounded-sm cursor-pointer group border-[#5485ee] hover:shadow-md ">
-    //           <div className="text-left">
-    //             <h3 className="font-semibold text-[14px] text-[#000000]">
-    //               New Booking
-    //             </h3>
-    //             <p className="text-[12px] text-[#000000] font-regular">
-    //               Schedule a service appointment
-    //             </p>
-    //           </div>
-    //           <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
-    //             <Plus className="w-5 h-5 text-[#0051FE]" />
-    //           </div>
-    //         </div>
+          <div className="flex-1 flex flex-col sm:flex-row gap-4 ml-16">
+            {/* New Booking Card */}
+            <div
+              onClick={() => navigate("/dashboard/calendar")}
+              className=" w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#c4d2f1] border-2 rounded-sm cursor-pointer group border-[#5485ee] hover:shadow-md ">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  New Booking
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Schedule a service appointment
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <Plus className="w-5 h-5 text-[#0051FE]" />
+              </div>
+            </div>
 
-    //         {/* Add Client Card */}
-    //         <div
-    //           onClick={() => navigate("/dashboard/clients")}
-    //           className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#ebcdb3] border-2 rounded-sm cursor-pointer group border-[#e78631] hover:shadow-md ">
-    //           <div className="text-left">
-    //             <h3 className="font-semibold text-[14px] text-[#000000]">
-    //               Add Client
-    //             </h3>
-    //             <p className="text-[12px] text-[#000000] font-regular">
-    //               Grow your customer base
-    //             </p>
-    //           </div>
-    //           <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
-    //             <Users className="w-5 h-5 text-[#FA7E16]" />
-    //           </div>
-    //         </div>
+            {/* Add Client Card */}
+            <div
+              onClick={() => navigate("/dashboard/clients")}
+              className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#ebcdb3] border-2 rounded-sm cursor-pointer group border-[#e78631] hover:shadow-md ">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  Add Client
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Grow your customer base
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <Users className="w-5 h-5 text-[#FA7E16]" />
+              </div>
+            </div>
 
-    //         {/* Create Invoice Card */}
-    //         <div
-    //           onClick={() => navigate("/dashboard/reports")}
-    //           className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#f8e9bc] border-2 rounded-sm cursor-pointer group border-[#f1be24] hover:shadow-md">
-    //           <div className="text-left">
-    //             <h3 className="font-semibold text-[14px] text-[#000000]">
-    //               View Reports
-    //             </h3>
-    //             <p className="text-[12px] text-[#000000] font-regular">
-    //               Track your performance
-    //             </p>
-    //           </div>
-    //           <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
-    //             <TrendingUp className="w-5 h-5 text-[#FABE15]" />
-    //           </div>
-    //         </div>
-    //       </div>
-    //     </div>
-    //   </div>
-    // </div>
-
-    <div className="flex-1 flex items-center justify-center min-h-[80vh] w-full">
-      <div className="text-center p-8">
-        <h2 className="text-4xl font-bold text-gray-800 mb-4">Coming Soon</h2>
-        <p className="text-xl text-gray-600">
-          We're working on something awesome!
-        </p>
+            {/* Create Invoice Card */}
+            <div
+              onClick={() => navigate("/dashboard/reports")}
+              className="w-[251px] h-[71px] flex items-center p-4 transition-all duration-200 bg-[#f8e9bc] border-2 rounded-sm cursor-pointer group border-[#f1be24] hover:shadow-md">
+              <div className="text-left">
+                <h3 className="font-semibold text-[14px] text-[#000000]">
+                  View Reports
+                </h3>
+                <p className="text-[12px] text-[#000000] font-regular">
+                  Track your performance
+                </p>
+              </div>
+              <div className="flex-shrink-0 flex items-center justify-center w-[28px] h-[28px] rounded-sm bg-white transition-colors ml-auto mb-auto">
+                <TrendingUp className="w-5 h-5 text-[#FABE15]" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+
+    // <div className="flex-1 flex items-center justify-center min-h-[80vh] w-full">
+    //   <div className="text-center p-8">
+    //     <h2 className="text-4xl font-bold text-gray-800 mb-4">Coming Soon</h2>
+    //     <p className="text-xl text-gray-600">
+    //       We're working on something awesome!
+    //     </p>
+    //   </div>
+    // </div>
   );
 };
 

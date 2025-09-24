@@ -29,7 +29,8 @@ class MembershipApi {
 
   // Cancel subscription
   async cancelSubscription(): Promise<{ success: boolean; message: string }> {
-    const response = await fetch('/api/billing/owners/cancel-subscription', {
+    const baseUrl = import.meta.env.VITE_API_URL
+    const response = await fetch(`${baseUrl}/api/billing/owners/cancel-subscription`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -47,7 +48,8 @@ class MembershipApi {
 
   // Reactivate subscription
   async reactivateSubscription(): Promise<{ success: boolean; message: string }> {
-    const response = await fetch('/api/billing/owners/reactivate-subscription', {
+    const baseUrl = import.meta.env.VITE_API_URL
+    const response = await fetch(`${baseUrl}/api/billing/owners/reactivate-subscription`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -65,7 +67,8 @@ class MembershipApi {
 
   // Get billing history
   async getBillingHistory(page = 1, limit = 10): Promise<BillingHistory> {
-    const response = await fetch(`/api/billing/owners/billing-history?page=${page}&limit=${limit}`, {
+    const baseUrl = import.meta.env.VITE_API_URL
+    const response = await fetch(`${baseUrl}/api/billing/owners/billing-history?page=${page}&limit=${limit}`, {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
@@ -81,7 +84,8 @@ class MembershipApi {
 
   // Download invoice
   async downloadInvoice(invoiceId: string): Promise<{ downloadUrl: string }> {
-    const response = await fetch(`/api/billing/owners/invoices/${invoiceId}/download`, {
+    const baseUrl = import.meta.env.VITE_API_URL
+    const response = await fetch(`${baseUrl}/api/billing/owners/invoices/${invoiceId}/download`, {
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
