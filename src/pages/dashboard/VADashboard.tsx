@@ -85,9 +85,9 @@ export default function VADashboard() {
     <div className="min-h-screen bg-gray-50 p-3">
       <div className="mx-auto">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-[30px] font-bold text-[#000000] mb-[8px]">VA Dashboard</h1>
+            <h1 className="lg:text-[30px] text-[24px] font-bold text-[#000000] mb-[8px]">VA Dashboard</h1>
             <p className="text-[#6B7280] text-sm font-regular ">Manage tasks and support operations efficiently</p>
           </div>
           <Button
@@ -99,7 +99,7 @@ export default function VADashboard() {
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-3 gap-[13px] mb-[30px]">
+        <div className="grid lg:grid-cols-3 grid-cols-2 gap-[13px] mb-[30px]">
           {/* Active Tasks */}
           <div className="bg-[#FFFFFF] rounded-[12px] p-6 shadow-sm h-[150px] border-none">
             <div className="flex items-center justify-between mb-4">

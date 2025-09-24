@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button'
 import { DragDropContext, DropResult } from '@hello-pangea/dnd'
 import { ChevronDown, Filter, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import cardImage from '../../..//../public/assets/images/card-image.png'
 import TaskDetailModal from '../components/modals/task-management-detail-modal'
 import TaskBoard from '../components/task-management-board'
 import {
@@ -278,7 +277,7 @@ export default function TaskListPage() {
                   </p>
 
                   <div className="flex text-start px-6 py-1 gap-2 items-center">
-                    <img src={cardImage} alt="" className="w-[36px] h-[36px]" />
+                    <img src="../assets/images/card-image.png" alt="" className="w-[36px] h-[36px]" />
                     <p className="text-[32px] font-bold text-[#000000]">{card.count}</p>
                   </div>
                 </div>
