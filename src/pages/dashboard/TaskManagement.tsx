@@ -100,7 +100,7 @@ export default function TaskManagement() {
     inProgress: tasks.filter((t) => t.status === 'in_progress').length,
     todo: tasks.filter((t) => t.status === 'todo').length
   }
-
+ 
   return (
     // <div className="min-h-screen bg-gradient-secondary/20">
     //   {/* Hero Section */}
