@@ -479,7 +479,7 @@ const MembershipPage: React.FC = () => {
                                         </span>
                                         {isAnnual && (
                                             <div className="text-xs text-blue-600 mt-1">
-                                                Billed annually (${plan.price * 12})
+                                                Billed annually (${plan.price})
                                             </div>
                                         )}
                                     </div>
