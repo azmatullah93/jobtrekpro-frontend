@@ -82,7 +82,7 @@ export default function VADashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-3">
+    <div className="min-h-screen bg-gray-50 lg:p-3">
       <div className="mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">
@@ -107,7 +107,11 @@ export default function VADashboard() {
             </div>
             <div className="flex">
               <div className="w-12 h-12 rounded-lg flex items-center justify-center mr-[12px]">
-                <img src="../assets/images/card-image.png" alt="" className="w-[36px] h-[36px]" />
+                <img
+                  src="../assets/images/card-image.png"
+                  alt=""
+                  className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                />
               </div>
               <div>
                 <div className="text-[32px] font-bold text-[#000000]">
@@ -125,7 +129,11 @@ export default function VADashboard() {
             </div>
             <div className="flex">
               <div className="w-12 h-12 rounded-lg flex items-center justify-center mr-[12px]">
-                <img src="../assets/images/pending-review.png" alt="" className="w-[36px] h-[36px]" />
+                <img
+                  src="../assets/images/pending-review.png"
+                  alt=""
+                  className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                />
               </div>
               <div>
                 <div className="text-[32px] font-bold text-[#000000]">{countsData?.data.completed || 0}</div>
@@ -142,7 +150,7 @@ export default function VADashboard() {
 
             <div className="flex">
               <div className="w-12 h-12 rounded-lg flex items-center justify-center mr-[12px]">
-                <img src="../assets/images/overdue.png" alt="" className="w-[36px] h-[36px]" />
+                <img src="../assets/images/overdue.png" alt="" className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]" />
               </div>
               <div>
                 <div className="text-[32px] font-bold text-[#000000]">
@@ -170,7 +178,7 @@ export default function VADashboard() {
               <div className="border-[0.95px] rounded-[3.81px] border-[#D1D5DB] mr-2">
                 <img src="../assets/images/Work.svg" alt="" className="w-[18px] h-[18px]" />
               </div>
-              <h2 className="text-[24px] font-semibold text-[#000000]">Recent Tasks</h2>
+              <h2 className="lg:text-[24px] text-[22px] font-semibold text-[#000000]">Recent Tasks</h2>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="xs" className="rounded-[8px] border-[1px] border-[#DCDDDF]">
@@ -250,18 +258,81 @@ export default function VADashboard() {
         </div>
 
         {/* Quick Actions */}
-        <div className="bg-white items-center flex justify-between  rounded-[12px] p-6 shadow-sm border-none">
-          <div className="">
+        <div className="bg-white rounded-[12px] p-6 shadow-sm border-none">
+          {/* Mobile & Tablet Layout */}
+          <div className="block xl:hidden">
             <div className="flex items-center mb-2">
               <div className="mr-2">
                 <img src="../assets/images/quick-actions.png" alt="" className="w-[22.86px] h-[22.86px]" />
               </div>
               <h2 className="2xl:text-[24px] font-semibold text-[#000000]">Quick Actions</h2>
             </div>
-            <p className="text-[#6B7280] font-regular 2xl:text-sm lg:text-xs mb-6 ml-8">Common tasks and shortcuts</p>
+            <p className="text-[#6B7280] font-regular 2xl:text-sm xl:text-xs mb-6 ml-8">Common tasks and shortcuts</p>
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
+          {/* Desktop Layout */}
+          <div className="hidden xl:flex items-center justify-between">
+            <div className="">
+              <div className="flex items-center mb-2">
+                <div className="mr-2">
+                  <img src="../assets/images/quick-actions.png" alt="" className="w-[22.86px] h-[22.86px]" />
+                </div>
+                <h2 className="2xl:text-[24px] font-semibold text-[#000000]">Quick Actions</h2>
+              </div>
+              <p className="text-[#6B7280] font-regular 2xl:text-sm xl:text-xs mb-6 ml-8">Common tasks and shortcuts</p>
+            </div>
+
+            {/* Cards Grid - Desktop Only */}
+            <div className="grid grid-cols-3 gap-4">
+              {/* Create New Task */}
+              <div
+                className="bg-[#DFE9FF] rounded-[8px] border-[1px] p-4 gap-[8px] cursor-pointer hover:bg-blue-200 transition-colors border-[#0051FE]"
+                onClick={handleCreateTask}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-sm text-[#000000] mb-2">Create New Task</h3>
+                    <p className="text-xs font-regular text-[#000000]">Add a new task to your workflow</p>
+                  </div>
+                  <div className="mb-3">
+                    <img src={createNewTaskIcon} alt="Create Task" className="2xl:w-7 2xl:h-7 ml-4" />
+                  </div>
+                </div>
+              </div>
+
+              {/* View All Tasks */}
+              <div
+                className="bg-[#FFE3CC] rounded-[8px] border-[1px] p-4  gap-[8px] cursor-pointer hover:bg-orange-200 transition-colors border-[#FA7E16]"
+                onClick={() => (window.location.href = '/dashboard/tasks')}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-[#000000] mb-2">View All Tasks</h3>
+                    <p className="text-xs font-regular text-[#000000]">See your complete task list</p>
+                  </div>
+                  <div className="mb-3">
+                    <img src={viewAllTasksIcon} alt="View Tasks" className="2xl:w-7 2xl:h-7 ml-4" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Report Issue */}
+              <div className="bg-[#FFF2CE] rounded-[8px] border-[1px] p-4 gap-[8px] cursor-pointer hover:bg-yellow-200 transition-colors border-[#FABE15]">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-[#000000] mb-2">Report Issue</h3>
+                    <p className="text-xs font-regular text-[#000000]">Get help with any problems</p>
+                  </div>
+                  <div className="mb-3">
+                    <img src={reportIssueIcon} alt="Report Issue" className="2xl:w-7 2xl:h-7 ml-4" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile & Tablet Cards Grid */}
+          <div className="grid grid-cols-1 gap-4 xl:hidden">
             {/* Create New Task */}
             <div
               className="bg-[#DFE9FF] rounded-[8px] border-[1px] p-4 gap-[8px] cursor-pointer hover:bg-blue-200 transition-colors border-[#0051FE]"
