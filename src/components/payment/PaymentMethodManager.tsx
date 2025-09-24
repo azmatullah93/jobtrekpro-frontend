@@ -46,6 +46,16 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
   }
 
   const handleRemove = async (paymentMethodId: string) => {
+    // Prevent removal if this is the only payment method
+    if (paymentMethods.length === 1) {
+      toast({
+        title: 'Cannot Remove Payment Method',
+        description: 'You must have at least one payment method. Please add another payment method before removing this one.',
+        variant: 'destructive'
+      })
+      return
+    }
+
     if (!confirm('Are you sure you want to remove this payment method?')) {
       return
     }
@@ -170,8 +180,13 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
                   onClick={() => handleRemove(method.id)}
                   variant="outline"
                   size="sm"
-                  disabled={loading === method.id}
-                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  disabled={loading === method.id || paymentMethods.length === 1}
+                  className={`text-red-600 hover:text-red-700 hover:bg-red-50 ${
+                    paymentMethods.length === 1 
+                      ? 'opacity-50 cursor-not-allowed' 
+                      : ''
+                  }`}
+                  title={paymentMethods.length === 1 ? 'Cannot remove the only payment method. Add another payment method first.' : 'Remove payment method'}
                 >
                   {loading === method.id ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
