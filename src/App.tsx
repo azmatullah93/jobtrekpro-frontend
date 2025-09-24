@@ -5,7 +5,7 @@ import { AuthProvider } from '@/contexts/AuthContext'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
-// Your pages
+import { Inbox } from '@/features/inbox/pages'
 import { PriceBook, PriceBookItem } from '@/features/price-book/pages'
 import TaskListPage from '@/features/task-management/pages/task-management-list'
 import { queryClient } from '@/lib/query'
@@ -31,7 +31,6 @@ import ContractorAvailabilityWeek from './pages/dashboard/ContractorAvailability
 import ContractorPortal from './pages/dashboard/ContractorPortal'
 import Contractors from './pages/dashboard/Contractors'
 import Dashboard from './pages/dashboard/Dashboard'
-import Inbox from './pages/dashboard/Inbox'
 import Invoices from './pages/dashboard/Invoices'
 import Jobs from './pages/dashboard/Jobs'
 import Payouts from './pages/dashboard/Payouts'

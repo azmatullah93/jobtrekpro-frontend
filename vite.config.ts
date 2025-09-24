@@ -1,5 +1,4 @@
 import react from '@vitejs/plugin-react-swc'
-import { componentTagger } from 'lovable-tagger'
 import path from 'path'
 import { defineConfig } from 'vite'
 
@@ -19,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     // }
     // allowedHosts: ['ec2-34-222-130-119.us-west-2.compute.amazonaws.com']
   },
-  plugins: [react(), mode === 'development' && componentTagger()].filter(Boolean),
+  plugins: [react()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src')
