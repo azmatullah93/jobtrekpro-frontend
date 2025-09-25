@@ -66,11 +66,15 @@ const PaymentMethodForm: React.FC<{
     setLoading(true)
 
     try {
+      // Check if user has existing payment methods
+      const { paymentMethods } = await billingApi.getPaymentMethods()
+      const hasExistingPaymentMethods = paymentMethods.length > 0
+
       // Get client secret from backend
       const { clientSecret } = await billingApi.setupPaymentMethod()
       
       // Confirm setup intent
-      const { error } = await stripe.confirmCardSetup(clientSecret, {
+      const { error, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
         payment_method: {
           card: elements.getElement(CardElement)!,
           billing_details: {
@@ -83,6 +87,16 @@ const PaymentMethodForm: React.FC<{
       if (error) {
         onError(error.message || 'Payment method setup failed')
       } else {
+        // If this is the first payment method, set it as default
+        if (!hasExistingPaymentMethods && setupIntent?.payment_method) {
+          try {
+            await billingApi.setDefaultPaymentMethod(setupIntent.payment_method as string)
+            console.log('Set first payment method as default')
+          } catch (error) {
+            console.error('Failed to set default payment method:', error)
+            // Don't fail the whole operation if setting default fails
+          }
+        }
         onSuccess('Payment method added successfully!')
       }
     } catch (error: any) {
@@ -122,11 +136,15 @@ const PaymentMethodForm: React.FC<{
     setLoading(true)
 
     try {
+      // Check if user has existing payment methods
+      const { paymentMethods } = await billingApi.getPaymentMethods()
+      const hasExistingPaymentMethods = paymentMethods.length > 0
+
       // Get client secret from backend
       const { clientSecret } = await billingApi.setupPaymentMethod()
       
       // Confirm setup intent
-      const { error } = await stripe.confirmCardSetup(clientSecret, {
+      const { error, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
         payment_method: {
           card: elements.getElement(CardElement)!,
           billing_details: {
@@ -139,6 +157,16 @@ const PaymentMethodForm: React.FC<{
       if (error) {
         onError(error.message || 'Payment method setup failed')
       } else {
+        // If this is the first payment method, set it as default
+        if (!hasExistingPaymentMethods && setupIntent?.payment_method) {
+          try {
+            await billingApi.setDefaultPaymentMethod(setupIntent.payment_method as string)
+            console.log('Set first payment method as default')
+          } catch (error) {
+            console.error('Failed to set default payment method:', error)
+            // Don't fail the whole operation if setting default fails
+          }
+        }
         onSuccess('Payment method added successfully!')
       }
     } catch (error: any) {

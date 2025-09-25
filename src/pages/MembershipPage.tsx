@@ -593,8 +593,8 @@ const MembershipPage: React.FC = () => {
                                 onSuccess={handlePaymentMethodSuccess}
                                 onError={handlePaymentMethodError}
                                 onSkip={handlePaymentMethodSkip}
-                                onPaymentStateChange={() => {}}
-                                onAddPaymentMethodRef={() => {}}
+                                onPaymentStateChange={() => { }}
+                                onAddPaymentMethodRef={() => { }}
                                 showSkipOption={false}
                             />
                         </div>
