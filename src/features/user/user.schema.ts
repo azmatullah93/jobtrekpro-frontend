@@ -1,5 +1,6 @@
 import { ModelSchema, TimestampSchema } from '@/lib/schemas'
 import { z } from 'zod'
+import { ProfileModelSchema } from './profile.schema'
 
 export const UserRole = z.enum(['owner', 'va_admin', 'contractor'])
 
@@ -11,7 +12,9 @@ export const UserSchema = z.object({
   metadata: z.object()
 })
 
-export const UserModelSchema = ModelSchema.extend(UserSchema.shape)
+export const UserModelSchema = ModelSchema.extend(UserSchema.shape).extend({
+  profile: ProfileModelSchema.nullish()
+})
 
 export type User = z.infer<typeof UserSchema>
 export type UserRole = z.infer<typeof UserRole>
