@@ -112,12 +112,7 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
       {paymentMethods.length > 0 && (
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
-          <Button
-            onClick={() => setShowAddForm(true)}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-          >
+          <Button onClick={() => setShowAddForm(true)} variant="outline" size="sm" className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Add Payment Method
           </Button>

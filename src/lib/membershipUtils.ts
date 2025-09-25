@@ -1,7 +1,10 @@
 import { Plan, SubscriptionStatus, UsageData } from '@/types/membership'
 
-export const formatPrice = (price: number, interval: string): string => {
-  return `$${price}/${interval}`
+export const formatPrice = (price: number, interval: string): { price: string; interval: string } => {
+  return {
+    price: `$${price}`,
+    interval: `/${interval}`
+  }
 }
 
 export const calculateSavings = (monthlyPrice: number, annualPrice: number): number => {
