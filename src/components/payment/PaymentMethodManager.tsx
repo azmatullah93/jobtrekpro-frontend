@@ -1,9 +1,9 @@
-import React, { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
-import { PaymentMethod } from '@/types/membership'
 import { formatCardNumber, getCardBrandColor } from '@/lib/membershipUtils'
-import { CreditCard, Trash2, Star, Plus, Loader2 } from 'lucide-react'
+import { PaymentMethod } from '@/types/membership'
+import { CreditCard, Loader2, Plus, Star, Trash2 } from 'lucide-react'
+import React, { useState } from 'react'
 import PaymentMethodSetup from './PaymentMethodSetup'
 
 interface PaymentMethodManagerProps {
@@ -50,7 +50,8 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
     if (paymentMethods.length === 1) {
       toast({
         title: 'Cannot Remove Payment Method',
-        description: 'You must have at least one payment method. Please add another payment method before removing this one.',
+        description:
+          'You must have at least one payment method. Please add another payment method before removing this one.',
         variant: 'destructive'
       })
       return
@@ -111,12 +112,7 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
       {paymentMethods.length > 0 && (
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
-          <Button
-            onClick={() => setShowAddForm(true)}
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-          >
+          <Button onClick={() => setShowAddForm(true)} variant="outline" size="sm" className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Add Payment Method
           </Button>
@@ -127,10 +123,7 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
         <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg">
           <CreditCard className="w-12 h-12 text-gray-400 mx-auto mb-4" />
           <p className="text-gray-500 mb-4">No payment methods added yet</p>
-          <Button
-            onClick={() => setShowAddForm(true)}
-            className="bg-blue-600 hover:bg-blue-700"
-          >
+          <Button onClick={() => setShowAddForm(true)} className="bg-blue-600 hover:bg-blue-700">
             Add Payment Method
           </Button>
         </div>
@@ -142,7 +135,9 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
               className="flex items-center justify-between p-4 border border-gray-200 rounded-lg bg-white"
             >
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-6 ${getCardBrandColor(method.card?.brand || '')} rounded text-white text-xs font-bold flex items-center justify-center`}>
+                <div
+                  className={`w-10 h-6 ${getCardBrandColor(method.card?.brand || '')} rounded text-white text-xs font-bold flex items-center justify-center`}
+                >
                   {method.card?.brand?.toUpperCase() || 'CARD'}
                 </div>
                 <div>
@@ -184,11 +179,13 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
                   size="sm"
                   disabled={loading === method.id || paymentMethods.length === 1}
                   className={`text-red-600 hover:text-red-700 hover:bg-red-50 ${
-                    paymentMethods.length === 1 
-                      ? 'opacity-50 cursor-not-allowed' 
-                      : ''
+                    paymentMethods.length === 1 ? 'opacity-50 cursor-not-allowed' : ''
                   }`}
-                  title={paymentMethods.length === 1 ? 'Cannot remove the only payment method. Add another payment method first.' : 'Remove payment method'}
+                  title={
+                    paymentMethods.length === 1
+                      ? 'Cannot remove the only payment method. Add another payment method first.'
+                      : 'Remove payment method'
+                  }
                 >
                   {loading === method.id ? (
                     <Loader2 className="w-3 h-3 animate-spin" />
@@ -209,10 +206,7 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl font-bold">Add Payment Method</h2>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowAddForm(false)}
-                >
+                <Button variant="outline" onClick={() => setShowAddForm(false)}>
                   Close
                 </Button>
               </div>
@@ -232,4 +226,3 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
 }
 
 export default PaymentMethodManager
-

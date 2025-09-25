@@ -67,6 +67,7 @@ const IconPermissions = makeImgIcon('/assets/images/permissions.png', 'Permissio
 const IconInvoices = makeImgIcon('/assets/images/invoices.png', 'Invoices Icon')
 const IconPaymentsHistory = makeImgIcon('/assets/images/payment-history.png', 'Payments History Icon')
 const IconPriceBook = makeImgIcon('/assets/images/price-book.png', 'Price Book Icon')
+const IconMembership = makeImgIcon('/assets/images/membership1.svg', 'Membership Icon')
 
 const taskManagementItems: MenuItem[] = [
   { title: 'Jobs', url: '/dashboard/jobs', icon: IconJobs },
@@ -78,7 +79,7 @@ const taskManagementItems: MenuItem[] = [
 ]
 
 const billingItems: MenuItem[] = [
-  { title: 'Membership', url: '/dashboard/membership', icon: IconSettings },
+  { title: 'Membership', url: '/dashboard/membership', icon: IconMembership },
   { title: 'Invoices', url: '/dashboard/invoices', icon: IconInvoices },
   { title: 'Price Book', url: '/dashboard/price-book', icon: IconPriceBook }
 ]
@@ -118,7 +119,7 @@ const settingsItems: MenuItem[] = [
     url: '/dashboard/va',
     icon: IconVADashboard
   },
-  { title: 'Settings', url: '/dashboard/settings', icon: IconSettings },
+  { title: 'Settings', url: '/dashboard/settings', icon: IconSettings }
 ]
 
 const vaMenuItems = [
@@ -190,10 +191,11 @@ export function AppSidebar() {
                   }}
                 >
                   <item.icon
-                    className={`h-[24px] w-[24px] flex-shrink-0 ${isActive(item.url)
+                    className={`h-[24px] w-[24px] flex-shrink-0 ${
+                      isActive(item.url)
                         ? '[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]'
                         : ''
-                      }`}
+                    }`}
                   />
                   {!collapsed && <span className="truncate">{item.title}</span>}
                 </NavLink>
@@ -207,8 +209,9 @@ export function AppSidebar() {
 
   return (
     <Sidebar
-      className={`${collapsed ? 'w-14' : 'w-[254px]'
-        } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
+      className={`${
+        collapsed ? 'w-14' : 'w-[254px]'
+      } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
       style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       collapsible="icon"
     >

@@ -1,7 +1,10 @@
 import { Plan, SubscriptionStatus, UsageData } from '@/types/membership'
 
-export const formatPrice = (price: number, interval: string): string => {
-  return `$${price}/${interval}`
+export const formatPrice = (price: number, interval: string): { price: string; interval: string } => {
+  return {
+    price: `$${price}`,
+    interval: `/${interval}`
+  }
 }
 
 export const calculateSavings = (monthlyPrice: number, annualPrice: number): number => {
@@ -46,7 +49,7 @@ export const getStatusColor = (status: SubscriptionStatus['subscriptionStatus'])
 export const getStatusText = (status: SubscriptionStatus['subscriptionStatus']): string => {
   switch (status) {
     case 'trialing':
-      return 'Free Trial'
+      return `You're on a 14-day free trial`
     case 'trialing_ending_soon':
       return 'Trial Ending Soon'
     case 'trial_ended':

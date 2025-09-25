@@ -145,7 +145,7 @@ const DashboardLayout = () => {
   return (
     <ProfileGuard>
       <SidebarProvider>
-        <div className="flex min-h-screen w-full bg-[#F5F8FF]">
+        <div className="flex min-h-screen lg:w-full bg-[#F5F8FF]">
           <AppSidebar />
           <div className="flex flex-col flex-1">
             <header className="h-16 border-b bg-card/80 backdrop-blur-md flex items-center justify-between px-2 z-10">
