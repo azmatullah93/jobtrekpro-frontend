@@ -1,8 +1,3 @@
-import React, { useState, useEffect } from 'react'
-import { useMembership } from '@/hooks/useMembership'
-import { useToast } from '@/hooks/use-toast'
-import { Button } from '@/components/ui/button'
-import { Loader2, CreditCard, Download, AlertTriangle, CheckCircle, XCircle, Phone } from 'lucide-react'
 import PaymentMethodManager from '@/components/payment/PaymentMethodManager'
 import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
 import {
@@ -15,6 +10,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
+import { Button } from '@/components/ui/button'
+import { useToast } from '@/hooks/use-toast'
+import { useMembership } from '@/hooks/useMembership'
+import { AlertTriangle, Loader2, Phone, XCircle } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 // import { Button } from '@/components/ui/button'
 // import { useToast } from '@/hooks/use-toast'
 // import { useMembership } from '@/hooks/useMembership'
@@ -146,23 +146,22 @@ const MembershipPage: React.FC = () => {
     })
   }
 
-    const handlePaymentMethodSkip = () => {
-        toast({
-            title: 'Payment Skipped',
-            description: 'You can add a payment method later in your account settings.',
-            variant: 'default'
-        })
-        setShowPaymentSetup(false)
-    }
+  const handlePaymentMethodSkip = () => {
+    toast({
+      title: 'Payment Skipped',
+      description: 'You can add a payment method later in your account settings.',
+      variant: 'default'
+    })
+    setShowPaymentSetup(false)
+  }
 
-    const handleBookCall = () => {
-        toast({
-            title: 'Book a Call',
-            description: 'Contact us feature coming soon!',
-            variant: 'default'
-        })
-    }
-
+  const handleBookCall = () => {
+    toast({
+      title: 'Book a Call',
+      description: 'Contact us feature coming soon!',
+      variant: 'default'
+    })
+  }
 
   const handlePaymentMethodManagerSuccess = () => {
     loadMembershipData()
@@ -504,7 +503,7 @@ const MembershipPage: React.FC = () => {
       </div>
 
       {/* Plans Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
         {plans
           .filter((plan) => (isAnnual ? plan.interval === 'year' : plan.interval === 'month'))
           .map((plan) => {
@@ -533,12 +532,12 @@ const MembershipPage: React.FC = () => {
                 )}
 
                 <div className="mt-2">
-                  <h3 className="text-[22px] font-bold text-[#000000] mb-1">{plan.name}</h3>
-                  <p className="text-[16px] font-regular text-[#575757] mb-4">{plan.tagline}</p>
+                  <h3 className="2xl:text-[22px] lg:text-[18px] font-bold text-[#000000] mb-1">{plan.name}</h3>
+                  <p className="2xl:text-[16px] lg:text-[11px] font-regular text-[#575757] mb-4">{plan.tagline}</p>
 
                   <div className="mb-[17px] mt-[17px] ">
                     <div className="flex items-baseline">
-                      <span className="text-4xl font-bold text-[#000000]">
+                      <span className="2xl:text-4xl lg:text-3xl font-bold text-[#000000]">
                         {formatPrice(plan.price, plan.interval).price}
                       </span>
                       <span className="text-sm font-regular text-[#575757] ml-1">
@@ -554,13 +553,16 @@ const MembershipPage: React.FC = () => {
                     <div key={feature.id} className="flex items-start gap-[7px]">
                       <div className="w-5 h-5 rounded-full flex items-center justify-center mt-0.5 flex-shrink-0">
                         {feature.included ? (
-                          <img src="/assets/images/thumbs-up.jpg" className="w-[18px] h-[15px] text-blue-600" />
+                          <img
+                            src="/assets/images/thumbs-up.jpg"
+                            className="2xl:w-[18px] 2xl:h-[15px] lg:w-[13px] lg:h-[12px] lg:mb-1 2xl:mb-0 text-blue-600"
+                          />
                         ) : (
                           <XCircle className="w-[14px] h-[15px] text-gray-400" />
                         )}
                       </div>
                       <span
-                        className={`text-[16px] font-regular ${feature.included ? 'text-[#575757]' : 'text-gray-400'}`}
+                        className={`2xl:text-[16px] lg:text-[12px] font-regular ${feature.included ? 'text-[#575757]' : 'text-gray-400'}`}
                       >
                         {feature.name}
                       </span>
@@ -583,46 +585,51 @@ const MembershipPage: React.FC = () => {
                   </div>
                 )}
 
-                                {plan.price === 0 ? (
-                                    // Enterprise Plus plan - Contact us pricing
-                                    <Button
-                                        onClick={handleBookCall}
-                                        className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
-                                    >
-                                        <Phone className="w-4 h-4" />
-                                        BOOK A CALL
-                                    </Button>
-                                ) : (
-                                    // Regular plans
-                                    <Button
-                                        onClick={() => {
-                                            setSelectedPlan(plan)
-                                            handlePlanChange(plan)
-                                        }}
-                                        disabled={isCurrentPlan || isChanging}
-                                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
-                                    >
-                                        {isChanging ? (
-                                            <>
-                                                <Loader2 className="w-4 h-4 animate-spin" />
-                                                Switching...
-                                            </>
-                                        ) : isCurrentPlan ? (
-                                            'CURRENT PLAN'
-                                        ) : (
-                                            <>
-                                                SWITCH PLAN
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                                </svg>
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
-                            </div>
-                        )
-                    })}
-            </div>
+                {plan.price === 0 ? (
+                  // Enterprise Plus plan - Contact us pricing
+                  <Button
+                    onClick={handleBookCall}
+                    className="w-full xl:text-[10px] 2xl:text-[14px] bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Phone className="mr-1" />
+                    BOOK A CALL
+                  </Button>
+                ) : (
+                  // Regular plans
+                  <Button
+                    onClick={() => {
+                      setSelectedPlan(plan)
+                      handlePlanChange(plan)
+                    }}
+                    disabled={isCurrentPlan || isChanging}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium 2xl:text-[14px] xl:text-[10px] py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                  >
+                    {isChanging ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Switching...
+                      </>
+                    ) : isCurrentPlan ? (
+                      'CURRENT PLAN'
+                    ) : (
+                      <>
+                        SWITCH PLAN
+                        {/* <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg> */}
+                        <img
+                          src="/assets/images/button-arrow.svg"
+                          className="xl:w-2.5 xl:h-2.5 2xl:w-4 2xl:h-4 2xl:ml-2 "
+                          alt=""
+                        />
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            )
+          })}
+      </div>
 
       {/* Bottom Features */}
       {/* <div className="flex items-center justify-center gap-8 text-gray-600 mt-12">
