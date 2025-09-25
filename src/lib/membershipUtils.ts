@@ -46,7 +46,7 @@ export const getStatusColor = (status: SubscriptionStatus['subscriptionStatus'])
 export const getStatusText = (status: SubscriptionStatus['subscriptionStatus']): string => {
   switch (status) {
     case 'trialing':
-      return 'Free Trial'
+      return `You're on a 14-day free trial`
     case 'trialing_ending_soon':
       return 'Trial Ending Soon'
     case 'trial_ended':
