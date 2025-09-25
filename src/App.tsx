@@ -78,6 +78,7 @@ const App = () => (
             >
               <Route index element={<Navigate to="dashboard" replace />} />
               <Route path="dashboard" element={<ContractorHome />} />
+              <Route path="inbox" element={<Inbox />} />
               <Route path="availability" element={<ContractorAvailabilityPage />} />
               <Route path="availability/edit/:id" element={<ContractorAvailabilityEdit />} />
               <Route path="settings" element={<ContractorSettings />} />

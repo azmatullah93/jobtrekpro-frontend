@@ -1,11 +1,12 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useVas } from '@/features/virtual-assistant/hooks'
+import { VaModel } from '@/features/virtual-assistant/schemas'
+import { zodResolver } from '@/lib/utils'
 import { ChevronDown, User } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useVirtualAssistants } from '../hooks/task-management-hooks'
-import { Task, taskSchema, User as UserType } from '../schemas/task-management.schema'
+import { Task, taskSchema } from '../schemas/task-management.schema'
 
 interface TaskFormProps {
   task?: Task
@@ -18,7 +19,8 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   const [showUserDropdown, setShowUserDropdown] = useState(false)
   const [showPriorityDropdown, setShowPriorityDropdown] = useState(false)
   const [showStatusDropdown, setShowStatusDropdown] = useState(false)
-  const { data: vasData, isLoading: vasLoading } = useVirtualAssistants()
+  const { data: vasData, isLoading: vasLoading } = useVas()
+  // const { data: vasData, isLoading: vasLoading } = useVirtualAssistants()
   const virtualAssistants = vasData?.data || []
 
   const {
@@ -80,7 +82,7 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   const priorityValue = watch('priority')
   const statusValue = watch('status')
 
-  const selectedVA = virtualAssistants.find((va) => va.id === assignedToValue)
+  const selectedVA = virtualAssistants.find((va) => va.userId === assignedToValue)
 
   // Process form data before submission
   // const handleFormSubmit = (data: Task) => {
@@ -111,9 +113,9 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
       priority: data.priority,
       dueDate: data.dueDate === '' ? null : data.dueDate,
       notes: data.notes === '' ? null : data.notes,
-      assignedTo: data.assignedTo === '' || data.assignedTo === null ? null : data.assignedTo,
-      relatedJobId: data.relatedJobId === '' || data.relatedJobId === null ? null : data.relatedJobId,
-      relatedClientId: data.relatedClientId === '' || data.relatedClientId === null ? null : data.relatedClientId
+      assignedTo: data.assignedTo === '' || data.assignedTo === null ? null : data.assignedTo
+      // relatedJobId: data.relatedJobId === '' || data.relatedJobId === null ? null : data.relatedJobId,
+      // relatedClientId: data.relatedClientId === '' || data.relatedClientId === null ? null : data.relatedClientId
       // Explicitly exclude assignedUser from submission data
     }
 
@@ -122,10 +124,15 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
   }
 
   // Update the user selection handler
-  const handleUserSelect = (user: UserType | null) => {
-    if (user) {
-      setValue('assignedTo', user.id)
-      setValue('assignedUser', user)
+  const handleUserSelect = (va: VaModel | null) => {
+    if (va) {
+      setValue('assignedTo', va.userId)
+      setValue('assignedUser', {
+        name: va.firstName + ' ' + va.lastName,
+        email: va.email,
+        id: va.userId,
+        role: 'va_admin'
+      })
     } else {
       setValue('assignedTo', null)
       setValue('assignedUser', null)
@@ -210,10 +217,10 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                 {/* // In TaskForm component, update the user selection part: */}
                 {selectedVA ? (
                   <div className="flex items-center space-x-3">
-                    {selectedVA.avatar ? (
+                    {selectedVA.user?.profile?.logoUrl ? (
                       <img
-                        src={selectedVA.avatar}
-                        alt={selectedVA.name}
+                        src={selectedVA.user?.profile?.logoUrl}
+                        alt={selectedVA.user?.profile?.fullName}
                         className="w-8 h-8 rounded-full object-cover"
                       />
                     ) : (
@@ -222,7 +229,9 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                       </div>
                     )}
                     <div className="text-left">
-                      <div className="text-gray-900 font-medium">{selectedVA.name || selectedVA.email}</div>
+                      <div className="text-gray-900 font-medium">
+                        {selectedVA.firstName} {selectedVA.lastName}
+                      </div>
                       <div className="text-sm text-gray-500">{selectedVA.email}</div>
                     </div>
                   </div>
@@ -257,15 +266,21 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
                         className="flex items-center px-4 py-3 hover:bg-gray-50 cursor-pointer text-base border-b border-[#D1D5DB] last:border-b-0"
                         onClick={() => handleUserSelect(va)}
                       >
-                        {va.avatar ? (
-                          <img src={va.avatar} alt={va.name} className="w-8 h-8 rounded-full object-cover mr-3" />
+                        {va.user?.profile?.logoUrl ? (
+                          <img
+                            src={va.user?.profile?.logoUrl}
+                            alt={va.user?.profile?.fullName}
+                            className="w-8 h-8 rounded-full object-cover mr-3"
+                          />
                         ) : (
                           <div className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center mr-3">
                             <User className="w-4 h-4 text-white" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <div className="text-gray-900 font-medium truncate">{va.name}</div>
+                          <div className="text-gray-900 font-medium truncate">
+                            {va.firstName} {va.lastName}
+                          </div>
                           <div className="text-sm text-gray-500 truncate">{va.email}</div>
                         </div>
                       </div>
@@ -361,16 +376,16 @@ export default function TaskForm({ task, onSubmit, onCancel, isLoading }: TaskFo
           <div
             key={status}
             className={`px-4 py-3 cursor-pointer text-base border-b border-gray-100 last:border-b-0 ${
-              statusValue === status 
-                ? 'bg-blue-50 text-blue-700' 
+              statusValue === status
+                ? 'bg-blue-50 text-blue-700'
                 : 'hover:bg-gray-50 text-gray-700'
             }`}
             onClick={() => {
               console.log('Selected status:', status);
-              setValue('status', status, { 
+              setValue('status', status, {
                 shouldValidate: true,
                 shouldDirty: true,
-                shouldTouch: true 
+                shouldTouch: true
               });
               setShowStatusDropdown(false);
             }}
