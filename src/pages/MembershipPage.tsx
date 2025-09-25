@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useMembership } from '@/hooks/useMembership'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import { Loader2, CreditCard, Download, AlertTriangle, CheckCircle, XCircle } from 'lucide-react'
+import { Loader2, CreditCard, Download, AlertTriangle, CheckCircle, XCircle, Phone } from 'lucide-react'
 import {
     AlertDialog,
     AlertDialogAction,
@@ -152,6 +152,14 @@ const MembershipPage: React.FC = () => {
             variant: 'default'
         })
         setShowPaymentSetup(false)
+    }
+
+    const handleBookCall = () => {
+        toast({
+            title: 'Book a Call',
+            description: 'Contact us feature coming soon!',
+            variant: 'default'
+        })
     }
 
 
@@ -498,13 +506,21 @@ const MembershipPage: React.FC = () => {
                                     <p className="text-gray-600 text-sm mb-4">{plan.tagline}</p>
 
                                     <div className="mb-6">
-                                        <span className="text-3xl font-bold text-gray-900">
-                                            {formatPrice(plan.price, plan.interval)}
-                                        </span>
-                                        {isAnnual && (
-                                            <div className="text-xs text-blue-600 mt-1">
-                                                Billed annually (${plan.price})
-                                            </div>
+                                        {plan.price === 0 ? (
+                                            <span className="text-2xl font-bold text-gray-900">
+                                                Contact us
+                                            </span>
+                                        ) : (
+                                            <>
+                                                <span className="text-3xl font-bold text-gray-900">
+                                                    {formatPrice(plan.price, plan.interval)}
+                                                </span>
+                                                {isAnnual && (
+                                                    <div className="text-xs text-blue-600 mt-1">
+                                                        Billed annually (${plan.price})
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -538,30 +554,42 @@ const MembershipPage: React.FC = () => {
                                     </div>
                                 )}
 
-                                <Button
-                                    onClick={() => {
-                                        setSelectedPlan(plan)
-                                        handlePlanChange(plan)
-                                    }}
-                                    disabled={isCurrentPlan || isChanging}
-                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
-                                >
-                                    {isChanging ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                            Switching...
-                                        </>
-                                    ) : isCurrentPlan ? (
-                                        'CURRENT PLAN'
-                                    ) : (
-                                        <>
-                                            SWITCH PLAN
-                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                            </svg>
-                                        </>
-                                    )}
-                                </Button>
+                                {plan.price === 0 ? (
+                                    // Enterprise Plus plan - Contact us pricing
+                                    <Button
+                                        onClick={handleBookCall}
+                                        className="w-full bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        <Phone className="w-4 h-4" />
+                                        BOOK A CALL
+                                    </Button>
+                                ) : (
+                                    // Regular plans
+                                    <Button
+                                        onClick={() => {
+                                            setSelectedPlan(plan)
+                                            handlePlanChange(plan)
+                                        }}
+                                        disabled={isCurrentPlan || isChanging}
+                                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+                                    >
+                                        {isChanging ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                Switching...
+                                            </>
+                                        ) : isCurrentPlan ? (
+                                            'CURRENT PLAN'
+                                        ) : (
+                                            <>
+                                                SWITCH PLAN
+                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                                </svg>
+                                            </>
+                                        )}
+                                    </Button>
+                                )}
                             </div>
                         )
                     })}
