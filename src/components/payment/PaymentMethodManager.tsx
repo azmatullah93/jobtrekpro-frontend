@@ -108,18 +108,20 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
-        <Button
-          onClick={() => setShowAddForm(true)}
-          variant="outline"
-          size="sm"
-          className="flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Add Payment Method
-        </Button>
-      </div>
+      {paymentMethods.length > 0 && (
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-gray-900">Payment Methods</h3>
+          <Button
+            onClick={() => setShowAddForm(true)}
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Payment Method
+          </Button>
+        </div>
+      )}
 
       {paymentMethods.length === 0 ? (
         <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg">
