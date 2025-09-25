@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useMembership } from '@/hooks/useMembership'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
-import { Loader2, CreditCard, Download, AlertTriangle, CheckCircle, XCircle } from 'lucide-react'
+import { Loader2, CreditCard, Download, AlertTriangle, CheckCircle, XCircle, Phone } from 'lucide-react'
 import PaymentMethodManager from '@/components/payment/PaymentMethodManager'
 import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
 import {
