@@ -21,7 +21,7 @@ const JobRequest: React.FC = () => {
     client: { name: string; email: string; phone: string }
     businessName: string
     isAssigned: boolean
-    offers: Array<{ 
+    offers?: Array<{ 
       token: string; 
       status: string; 
       sentAt?: string; 
@@ -47,7 +47,15 @@ const JobRequest: React.FC = () => {
         } else {
           // No token: show all contractor jobs (pending and approved)
           const res = await api.get('/jobs/contractor/jobs')
-          if (res.data?.success) setJobs(res.data.data || [])
+          if (res.data?.success) {
+            const jobsData = res.data.data || []
+            // Ensure each job has an offers array
+            const jobsWithOffers = jobsData.map(job => ({
+              ...job,
+              offers: job.offers || []
+            }))
+            setJobs(jobsWithOffers)
+          }
         }
       } catch (e: any) {
         setError(e.response?.data?.message || 'Failed to load jobs')
@@ -189,7 +197,7 @@ const JobRequest: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-3">
-              {jobs.length === 0 ? (
+              {!jobs || jobs.length === 0 ? (
                 <p className="text-sm text-gray-600">No jobs available.</p>
               ) : (
                 <div className="space-y-4">
@@ -242,69 +250,75 @@ const JobRequest: React.FC = () => {
                             </Button>
                           </div>
                         </div>
-                      ) : job.offers.length > 0 ? (
+                      ) : job.offers && job.offers.length > 0 ? (
                         <div className="space-y-2">
-                          <div className="text-sm font-medium text-gray-700">Offers:</div>
-                          {job.offers.map((offer, index) => (
-                            <div key={offer.token} className="flex items-center justify-between p-2 bg-gray-50 rounded border">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                                    offer.status === 'sent' 
-                                      ? 'bg-green-100 text-green-800'
-                                      : offer.status === 'accepted'
-                                      ? 'bg-blue-100 text-blue-800'
-                                      : offer.status === 'declined'
-                                      ? 'bg-red-100 text-red-800'
-                                      : 'bg-gray-100 text-gray-800'
-                                  }`}>
-                                    {offer.status === 'sent' ? 'Active' : 
-                                     offer.status === 'accepted' ? 'Accepted' :
-                                     offer.status === 'declined' ? 'Declined' : 
-                                     offer.status}
-                                  </span>
-                                  {index > 0 && <span className="text-xs text-gray-500">Offer #{index + 1}</span>}
+                          <div className="text-sm font-medium text-gray-700">Job Request:</div>
+                          {(() => {
+                            const activeOffer = job.offers.find(offer => 
+                              offer.status === 'sent' && getRemainingMs(offer.expiresAt) > 0
+                            )
+                            const requestCount = job.offers.filter(offer => 
+                              offer.status === 'sent' || offer.status === 'expired'
+                            ).length
+                            
+                            return activeOffer ? (
+                              <div className="flex items-center justify-between p-3 bg-green-50 rounded border border-green-200">
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                      Active Request
+                                    </span>
+                                    {requestCount > 1 && (
+                                      <span className="text-xs text-gray-500">
+                                        (Request #{requestCount})
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-xs text-gray-500">
+                                    <span>Sent: {formatDate(activeOffer.sentAt)}</span>
+                                    <span className="ml-2">
+                                      Expires: {formatDate(activeOffer.expiresAt)} 
+                                      <span className="ml-1 text-red-600 font-medium">
+                                        ({formatRemaining(getRemainingMs(activeOffer.expiresAt))} remaining)
+                                      </span>
+                                    </span>
+                                  </div>
                                 </div>
-                                <div className="text-xs text-gray-500">
-                                  {offer.sentAt && <span>Sent: {formatDate(offer.sentAt)}</span>}
-                                  {offer.expiresAt && (
-                                    <span className="ml-2">
-                                      Expires: {formatDate(offer.expiresAt)} 
-                                      {offer.status === 'sent' && (
-                                        <span className="ml-1 text-red-600 font-medium">
-                                          ({formatRemaining(getRemainingMs(offer.expiresAt))} remaining)
-                                        </span>
-                                      )}
-                                    </span>
-                                  )}
-                                  {offer.respondedAt && (
-                                    <span className="ml-2">
-                                      Responded: {formatDate(offer.respondedAt)}
-                                    </span>
-                                  )}
+                                <div className="flex gap-2">
+                                  <Button 
+                                    size="sm" 
+                                    onClick={() => {
+                                      const url = new URL(window.location.href)
+                                      url.searchParams.set('token', activeOffer.token)
+                                      window.location.href = url.toString()
+                                    }}
+                                    className="bg-green-600 hover:bg-green-700 text-white"
+                                  >
+                                    Accept
+                                  </Button>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline" 
+                                    onClick={() => {
+                                      const url = new URL(window.location.href)
+                                      url.searchParams.set('token', activeOffer.token)
+                                      url.searchParams.set('action', 'decline')
+                                      window.location.href = url.toString()
+                                    }}
+                                    className="border-red-300 text-red-600 hover:bg-red-50"
+                                  >
+                                    Decline
+                                  </Button>
                                 </div>
                               </div>
-                              <div className="flex gap-2">
-                                {offer.status === 'sent' ? (
-                                  <Button size="sm" onClick={() => {
-                                    const url = new URL(window.location.href)
-                                    url.searchParams.set('token', offer.token)
-                                    window.location.href = url.toString()
-                                  }}>
-                                    Respond
-                                  </Button>
-                                ) : (
-                                  <Button size="sm" variant="outline" onClick={() => {
-                                    const url = new URL(window.location.href)
-                                    url.searchParams.set('token', offer.token)
-                                    window.location.href = url.toString()
-                                  }}>
-                                    View Details
-                                  </Button>
-                                )}
+                            ) : (
+                              <div className="p-3 bg-gray-50 rounded border">
+                                <div className="text-sm text-gray-600">
+                                  No active requests. Total requests sent: {requestCount}
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            )
+                          })()}
                         </div>
                       ) : (
                         <div className="text-sm text-gray-500 italic">
@@ -340,6 +354,8 @@ const JobRequest: React.FC = () => {
                         ? 'You have accepted this job offer.' 
                         : job.offerStatus === 'declined'
                         ? 'You have declined this job offer.'
+                        : job.offerStatus === 'expired' || job.isExpired
+                        ? 'This offer has expired and is no longer available.'
                         : 'This offer has been processed.'}
                     </p>
                   </div>
@@ -347,7 +363,7 @@ const JobRequest: React.FC = () => {
               )}
               
               {/* Show Accept/Reject buttons only for active offers */}
-              {(!job?.offerStatus || job.offerStatus === 'sent') && (
+              {job?.canRespond && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <Button onClick={handleAccept} disabled={actionLoading || !token} className="w-full bg-green-600 hover:bg-green-700">
                     <CheckCircle className="h-4 w-4 mr-2" />

@@ -86,7 +86,14 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       try {
         // Fetch approved contractors to get their tags
         const contractorsRes = await api.get('/contractors', {
-          params: { status: 'approved', _ts: Date.now() },
+          params: { 
+            status: 'approved', 
+            // Add time-based filtering parameters for tag loading too
+            ...(jobDate && { jobDate }),
+            ...(jobTime && { jobTime }),
+            ...(durationHours && { durationHours }),
+            _ts: Date.now() 
+          },
           headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
         })
         const approvedContractors = (contractorsRes.data?.data || []).filter(contractor => contractor.status === 'approved')
@@ -153,6 +160,10 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
           status: 'approved', 
           scope: availabilityFilter === 'all' ? 'all' : undefined, 
           excludeAssigned: 'true', // Exclude contractors already assigned to jobs
+          // Add time-based filtering parameters
+          ...(jobDate && { jobDate }),
+          ...(jobTime && { jobTime }),
+          ...(durationHours && { durationHours }),
           _ts: Date.now() 
         },
         headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
