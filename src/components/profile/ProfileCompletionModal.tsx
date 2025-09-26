@@ -1,3 +1,4 @@
+import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -7,9 +8,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import axios from '@/lib/axios'
 import { ChevronRight, Loader2, X } from 'lucide-react'
-import React, { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
 
 interface ProfileCompletionData {
   firstName: string
@@ -95,6 +95,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   const [paymentMethodAdded, setPaymentMethodAdded] = useState(false)
   const [canCompleteOnboarding, setCanCompleteOnboarding] = useState(false)
   const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+  const [hasAttemptedValidation, setHasAttemptedValidation] = useState(false)
   const addPaymentMethodRef = useRef<(() => Promise<void>) | null>(null)
   const steps = ['Business Information', 'Personal Information', 'Payment Information']
 
@@ -115,7 +116,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       companySize: (currentProfile?.company_size as string) || '',
       website: (currentProfile?.website as string) || '',
       phone: (currentProfile?.phone as string) || '',
-      industry: (currentProfile?.industry as string) ? [(currentProfile?.industry as string)] : []
+      industry: (currentProfile?.industry as string) ? [currentProfile?.industry as string] : []
     }
   })
 
@@ -129,7 +130,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
   // Sync selectedIndustries with form data
   useEffect(() => {
-    const currentIndustry = (currentProfile?.industry as string)
+    const currentIndustry = currentProfile?.industry as string
     if (currentIndustry) {
       setSelectedIndustries([currentIndustry])
     }
@@ -165,7 +166,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
         return
       }
 
-      // If we're on the payment step and can complete (card is complete or skip is checked), 
+      // If we're on the payment step and can complete (card is complete or skip is checked),
       // we need to add the payment method if card is complete
       if (currentStep === 2 && canCompleteOnboarding && !paymentMethodAdded) {
         // This means the user has entered card details but hasn't skipped
@@ -228,9 +229,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
       if (response.data.success) {
         // Update local storage with new user data
-        const storedUser = localStorage.getItem('user');
+        const storedUser = localStorage.getItem('user')
         if (storedUser) {
-          const userData = JSON.parse(storedUser);
+          const userData = JSON.parse(storedUser)
           const updatedUser = {
             ...userData,
             firstName: data.firstName,
@@ -240,26 +241,26 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             companySize: data.companySize,
             industry: selectedIndustries.join(', '),
             website: data.website || null
-          };
-          localStorage.setItem('user', JSON.stringify(updatedUser));
+          }
+          localStorage.setItem('user', JSON.stringify(updatedUser))
 
           // Redirect to appropriate dashboard based on role
-          const redirectPath = userData.role === 'contractor' ? '/contractor' : '/dashboard';
-          
+          const redirectPath = userData.role === 'contractor' ? '/contractor' : '/dashboard'
+
           toast({
             title: 'Profile Updated',
             description: 'Your profile has been completed successfully! Redirecting to dashboard...',
             variant: 'default'
-          });
+          })
 
           // Clean up and redirect
-          setPendingLogoFile(null);
-          setPendingAvatarFile(null);
-          
+          setPendingLogoFile(null)
+          setPendingAvatarFile(null)
+
           // Use window.location to force a full page reload with the new state
           setTimeout(() => {
-            window.location.href = redirectPath;
-          }, 1500);
+            window.location.href = redirectPath
+          }, 1500)
         }
       }
     } catch (error: unknown) {
@@ -277,6 +278,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   }
 
   const handleNext = async () => {
+    setHasAttemptedValidation(true)
     let fieldsToValidate: (keyof ProfileCompletionData)[] = []
 
     if (currentStep === 0) {
@@ -300,6 +302,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
     if (currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1)
+      setHasAttemptedValidation(false) // Reset validation state for next step
     }
   }
 
@@ -346,13 +349,21 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       const newIndustries = [...selectedIndustries, industry]
       setSelectedIndustries(newIndustries)
       setValue('industry', newIndustries)
+      // Reset validation state when user makes a change
+      if (hasAttemptedValidation && newIndustries.length > 0) {
+        setHasAttemptedValidation(false)
+      }
     }
   }
 
   const handleRemoveIndustry = (industry: string) => {
-    const newIndustries = selectedIndustries.filter(i => i !== industry)
+    const newIndustries = selectedIndustries.filter((i) => i !== industry)
     setSelectedIndustries(newIndustries)
     setValue('industry', newIndustries)
+    // Reset validation state when user makes a change
+    if (hasAttemptedValidation && newIndustries.length === 0) {
+      setHasAttemptedValidation(false)
+    }
   }
 
   const handlePaymentMethodSuccess = (message: string) => {
@@ -416,28 +427,28 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   return (
     <div className="fixed inset-0 flex min-h-screen overflow-y-auto bg-white">
       {/* Left side - Form content with scrollable container */}
-      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] p-5 xl:p-0">
         <div className="flex items-center justify-center min-h-full py-8">
           <div className="w-[534px] mx-auto px-0 py-6">
             {/* Logo */}
-            <div className="flex flex-col items-center mb-[29px]">
+            <div className="flex flex-col items-center xl:mb-[29px] mb-[22px]">
               <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36.36px]" />
               <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-[11px]" />
             </div>
 
             {/* Header */}
-            <div className="mb-[46px]">
-              <h1 className="text-center items-center justify-center text-black text-[45px] font-bold leading-[49.95px]">
+            <div className="xl:mb-[46px] mb-[30px]">
+              <h1 className="text-center items-center justify-center text-black xl:text-[45px] text-[36px] font-bold leading-[49.95px]">
                 Onboarding Form
               </h1>
             </div>
 
             {/* Steps Indicator */}
-            <div className="mb-8">
+            <div className="xl:mb-[46px] mb-[30px]">
               <div className="flex justify-center">
                 <div className="flex flex-col items-center">
                   {/* Colored background div - same width as three lines (223px * 3 = 669px) */}
-                  <div className="w-[676px] h-[48px] bg-[#F6F7F9]"></div>
+                  <div className="xl:w-[720px] xl:h-[48px] bg-[#F6F7F9]"></div>
 
                   {/* Step indicator lines and labels */}
                   <div className="flex items-start space-x-1">
@@ -445,10 +456,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <div key={index} className="flex flex-col items-center">
                         {/* Step indicator line */}
                         <div
-                          className={`w-[223px] h-[8px] ${index === currentStep ? 'bg-[#0051FE]' : 'bg-[#E0EAFE]'}`}
+                          className={`w-[237px] h-[8px] ${index === currentStep ? 'bg-[#0051FE]' : 'bg-[#E0EAFE]'}`}
                         ></div>
                         {/* Step label */}
-                        <span className="text-sm mt-2 text-center font-medium text-black">
+                        <span className="xl:text-[16px] text-sm mt-2 text-center whitespace-nowrap font-semibold text-black">
                           Step {index + 1} - {step}
                         </span>
                       </div>
@@ -463,7 +474,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               {/* Step 1: Business Information */}
               {currentStep === 0 && (
                 <div>
-                  <h2 className="text-lg font-semibold text-gray-900 mb-4">Business Information</h2>
+                  <h2 className="xl:text-2xl text-xl font-semibold text-[#000000] mb-[24px]">Business Information</h2>
 
                   {/* Business Profile */}
                   <div className="space-y-[24px]">
@@ -521,100 +532,116 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
                     </div>
 
-                    <Input
-                      {...register('businessName', {
-                        required: 'Business name is required'
-                      })}
-                      placeholder="Business Name"
-                      className="w-full h-[50px] mb-[24px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                    />
-                    {errors.businessName && <p className="text-sm text-red-500">{errors.businessName.message}</p>}
-
-                    <Input
-                      {...register('businessEmail', {
-                        required: 'Business email is required',
-                        pattern: {
-                          value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                          message: 'Invalid email address'
-                        }
-                      })}
-                      placeholder="Business Email"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                    />
-                    {errors.businessEmail && <p className="text-sm text-red-500">{errors.businessEmail.message}</p>}
-
-                    <Input
-                      {...register('businessPhone', {
-                        required: 'Business phone is required'
-                      })}
-                      placeholder="Business Phone Number"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                    />
-                    {errors.businessPhone && <p className="text-sm text-red-500">{errors.businessPhone.message}</p>}
-
-                    <div className="space-y-2">
-                      <Label className="text-sm font-semibold text-black">Industry / Service Type</Label>
-                      
-                      {/* Selected Industries Display */}
-                      {selectedIndustries.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-2">
-                          {selectedIndustries.map((industry) => (
-                            <div
-                              key={industry}
-                              className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
-                            >
-                              <span>{industry}</span>
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveIndustry(industry)}
-                                className="ml-1 text-blue-600 hover:text-blue-800"
-                              >
-                                <X className="w-3 h-3" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Industry Selection Dropdown */}
-                      <Select onValueChange={handleAddIndustry}>
-                        <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px text-black text-base font-regular">
-                          <SelectValue placeholder="Select Industry / Service Type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {INDUSTRIES.filter(industry => !selectedIndustries.includes(industry.value)).map((industry) => (
-                            <SelectItem key={industry.value} value={industry.value}>
-                              {industry.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      
-                      {selectedIndustries.length === 0 && (
-                        <p className="text-sm text-red-500">Please select at least one industry</p>
+                    <div>
+                      <Input
+                        {...register('businessName', {
+                          required: 'Business name is required'
+                        })}
+                        placeholder="Business Name"
+                        className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
+                      />
+                      {errors.businessName && (
+                        <p className="text-sm text-red-500 mb-5">{errors.businessName.message}</p>
                       )}
                     </div>
 
-                    <Controller
-                      name="companySize"
-                      control={control}
-                      rules={{ required: 'Company size is required' }}
-                      render={({ field }) => (
-                        <Select value={field.value} onValueChange={field.onChange}>
-                          <SelectTrigger className="w-full h-12 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
-                            <SelectValue placeholder="No. of Employees" />
+                    <div>
+                      <Input
+                        {...register('businessEmail', {
+                          required: 'Business email is required',
+                          pattern: {
+                            value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                            message: 'Invalid email address'
+                          }
+                        })}
+                        placeholder="Business Email"
+                        className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
+                      />
+                      {errors.businessEmail && (
+                        <p className="text-sm text-red-500 mb-5">{errors.businessEmail.message}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <Input
+                        {...register('businessPhone', {
+                          required: 'Business phone is required'
+                        })}
+                        placeholder="Business Phone Number"
+                        className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
+                      />
+                      {errors.businessPhone && (
+                        <p className="text-sm text-red-500 mb-5">{errors.businessPhone.message}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <div className="space-y-2">
+                        {/* Selected Industries Display */}
+                        {selectedIndustries.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-2">
+                            {selectedIndustries.map((industry) => (
+                              <div
+                                key={industry}
+                                className="flex items-center gap-1 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm"
+                              >
+                                <span>{industry}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveIndustry(industry)}
+                                  className="ml-1 text-blue-600 hover:text-blue-800"
+                                >
+                                  <X className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Industry Selection Dropdown */}
+                        <Select onValueChange={handleAddIndustry}>
+                          <SelectTrigger className="w-full h-12 mb-1 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px text-black text-base font-regular">
+                            <SelectValue placeholder="Select Industry / Service Type" />
                           </SelectTrigger>
                           <SelectContent>
-                            {COMPANY_SIZES.map((size) => (
-                              <SelectItem key={size.value} value={size.value}>
-                                {size.label}
-                              </SelectItem>
-                            ))}
+                            {INDUSTRIES.filter((industry) => !selectedIndustries.includes(industry.value)).map(
+                              (industry) => (
+                                <SelectItem key={industry.value} value={industry.value}>
+                                  {industry.label}
+                                </SelectItem>
+                              )
+                            )}
                           </SelectContent>
                         </Select>
-                      )}
-                    />
-                    {errors.companySize && <p className="text-sm text-red-500">{errors.companySize.message}</p>}
+
+                        {selectedIndustries.length === 0 && hasAttemptedValidation && (
+                          <p className="text-sm text-red-500 mb-5">Please select at least one industry</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <Controller
+                        name="companySize"
+                        control={control}
+                        rules={{ required: 'Company size is required' }}
+                        render={({ field }) => (
+                          <Select value={field.value} onValueChange={field.onChange}>
+                            <SelectTrigger className="w-full h-12 mb-1 [&>svg]:text-[#0051FE] rounded-[10px] placeholder:text-[#686D76] border-[#686D76] border-[1px] py-11px px-15px  text-black text-base font-regular">
+                              <SelectValue placeholder="No. of Employees" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {COMPANY_SIZES.map((size) => (
+                                <SelectItem key={size.value} value={size.value}>
+                                  {size.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                      {errors.companySize && <p className="text-sm text-red-500 mb-5">{errors.companySize.message}</p>}
+                    </div>
 
                     <Input
                       id="businessAddress"
@@ -658,6 +685,14 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     />
                     {errors.taxId && <p className="text-sm text-red-500">{errors.taxId.message}</p>}
                   </div>
+
+                  {/* Consent Text for Business Information Step */}
+                  <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
+                    By clicking next, you provide your express written consent to receive marketing calls and text
+                    messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
+                    voice, or AI generated voice technology. Your consent is not required to use our services. To
+                    proceed without consenting, call 123-456-7890.
+                  </p>
                 </div>
               )}
 
@@ -721,23 +756,27 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       </div>
                     </div>
 
-                    <Input
-                      {...register('firstName', {
-                        required: 'First name is required'
-                      })}
-                      placeholder="First Name"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                    />
-                    {errors.firstName && <p className="text-sm text-red-500">{errors.firstName.message}</p>}
+                    <div>
+                      <Input
+                        {...register('firstName', {
+                          required: 'First name is required'
+                        })}
+                        placeholder="First Name"
+                        className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
+                      />
+                      {errors.firstName && <p className="text-sm text-red-500 mb-5">{errors.firstName.message}</p>}
+                    </div>
 
-                    <Input
-                      {...register('lastName', {
-                        required: 'Last name is required'
-                      })}
-                      placeholder="Last Name"
-                      className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
-                    />
-                    {errors.lastName && <p className="text-sm text-red-500">{errors.lastName.message}</p>}
+                    <div>
+                      <Input
+                        {...register('lastName', {
+                          required: 'Last name is required'
+                        })}
+                        placeholder="Last Name"
+                        className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
+                      />
+                      {errors.lastName && <p className="text-sm text-red-500 mb-5">{errors.lastName.message}</p>}
+                    </div>
 
                     <Input
                       {...register('phone')}
@@ -746,6 +785,14 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     />
                     {errors.phone && <p className="text-sm text-red-500">{errors.phone.message}</p>}
                   </div>
+
+                  {/* Consent Text for Personal Information Step */}
+                  <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
+                    By clicking next, you provide your express written consent to receive marketing calls and text
+                    messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
+                    voice, or AI generated voice technology. Your consent is not required to use our services. To
+                    proceed without consenting, call 123-456-7890.
+                  </p>
                 </div>
               )}
 
@@ -763,12 +810,14 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                       <p className="text-gray-600">You can now complete your profile setup.</p>
                     </div>
                   ) : (
-                    <PaymentMethodSetup 
+                    <PaymentMethodSetup
                       onSuccess={handlePaymentMethodSuccess}
                       onError={handlePaymentMethodError}
                       onSkip={handlePaymentMethodSkip}
                       onPaymentStateChange={handlePaymentStateChange}
-                      onAddPaymentMethodRef={(ref) => { addPaymentMethodRef.current = ref }}
+                      onAddPaymentMethodRef={(ref) => {
+                        addPaymentMethodRef.current = ref
+                      }}
                     />
                   )}
                 </div>
@@ -780,7 +829,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               {currentStep > 0 && (
                 <Button
                   type="button"
-                  onClick={() => setCurrentStep((prev) => prev - 1)}
+                  onClick={() => {
+                    setCurrentStep((prev) => prev - 1)
+                    setHasAttemptedValidation(false) // Reset validation state when going back
+                  }}
                   variant="outline"
                   className="w-[196px] h-[50px] rounded-[10px] border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-center justify-center text-base font-bold"
                 >
@@ -821,7 +873,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       </div>
 
       {/* Right side - Logo/Image */}
-      <div className="w-auto flex items-center justify-center relative">
+      <div className="w-auto lg:flex items-center justify-center relative hidden">
         <img src="/assets/images/SAVE.png" alt="Large Logo" className="w-full h-full object-contain" />
       </div>
     </div>
