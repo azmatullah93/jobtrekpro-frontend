@@ -3,10 +3,11 @@ import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
 import { ChevronLeft, ChevronRight, Edit, Loader2, Search, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 
 export default function ContractorAvailability() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { toast } = useToast()
   const [contractor, setContractor] = useState<{
     id: string
@@ -138,6 +139,31 @@ export default function ContractorAvailability() {
     }
     fetchContractorData()
   }, [])
+
+  // Handle updated availability data when returning from edit page
+  useEffect(() => {
+    const state = (location.state as any)?.updatedAvailability
+    
+    if (state) {
+      setWeeks((prevWeeks) =>
+        prevWeeks.map((week) =>
+          week.id === state.id
+            ? {
+                ...week,
+                status: state.status,
+                availability: state.availability,
+                totalHours: state.totalHours,
+                workingDays: state.workingDays,
+                isFixed: true
+              }
+            : week
+        )
+      )
+      
+      // Clear the state to prevent re-processing
+      navigate(location.pathname, { replace: true })
+    }
+  }, [location.state, navigate, location.pathname])
 
   // Load existing availability data when month changes
   useEffect(() => {
@@ -889,7 +915,7 @@ export default function ContractorAvailability() {
                       if (!template || Object.keys(template).length === 0) {
                         const dayNames = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
                         dayNames.forEach((n, i) => {
-                          template[n] = { selected: i <= 4, from: '10:00', to: '20:00' }
+                          template[n] = { selected: i <= 4, from: '09:00', to: '17:00' }
                         })
                       }
                       setAvailabilityData(template)
@@ -917,15 +943,6 @@ export default function ContractorAvailability() {
         </div>
       </div>
 
-      {/* Loading Overlay for Availability Data */}
-      {availabilityDataLoading && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
-          <div className="bg-white rounded-lg p-6 flex items-center gap-3 shadow-lg">
-            <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-            <span className="text-gray-700 font-medium">Loading availability data...</span>
-          </div>
-        </div>
-      )}
 
       {/* Contractor Info */}
       <div className="mb-6 p-5 bg-[#FFFFFF] rounded-lg h-[129px] shadow-sm">
