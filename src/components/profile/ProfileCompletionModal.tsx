@@ -427,9 +427,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
   return (
     <div className="fixed inset-0 flex min-h-screen overflow-y-auto bg-white">
       {/* Left side - Form content with scrollable container */}
-      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] p-5 xl:p-0">
+      <div className="flex-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] px-4 py-5 sm:px-6 md:px-8 md:py-0">
         <div className="flex items-center justify-center min-h-full py-8">
-          <div className="w-[534px] mx-auto px-0 py-6">
+          <div className="w-full max-w-[534px] mx-auto px-0 py-6 md:px-0">
             {/* Logo */}
             <div className="flex flex-col items-center xl:mb-[29px] mb-[22px]">
               <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36.36px]" />
@@ -448,19 +448,20 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
               <div className="flex justify-center">
                 <div className="flex flex-col items-center">
                   {/* Colored background div - same width as three lines (223px * 3 = 669px) */}
-                  <div className="xl:w-[720px] xl:h-[48px] bg-[#F6F7F9]"></div>
+                  <div className="w-full max-w-[720px] xl:h-[48px] h-[36px] bg-[#F6F7F9]"></div>
 
                   {/* Step indicator lines and labels */}
-                  <div className="flex items-start space-x-1">
+                  <div className="flex items-start space-x-1 w-full max-w-[720px]">
                     {steps.map((step, index) => (
-                      <div key={index} className="flex flex-col items-center">
+                      <div key={index} className="flex flex-col items-center flex-1">
                         {/* Step indicator line */}
                         <div
-                          className={`w-[237px] h-[8px] ${index === currentStep ? 'bg-[#0051FE]' : 'bg-[#E0EAFE]'}`}
+                          className={`w-full xl:w-[237px] xl:h-[8px] h-[6px] ${index === currentStep ? 'bg-[#0051FE]' : 'bg-[#E0EAFE]'}`}
                         ></div>
                         {/* Step label */}
-                        <span className="xl:text-[16px] text-sm mt-2 text-center whitespace-nowrap font-semibold text-black">
-                          Step {index + 1} - {step}
+                        <span className="xl:text-[16px] text-xs mt-2 text-center font-semibold text-black px-1">
+                          <span className="xl:inline block">Step {index + 1} -</span>
+                          <span className="xl:inline block">{step}</span>
                         </span>
                       </div>
                     ))}
@@ -477,10 +478,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   <h2 className="xl:text-2xl text-xl font-semibold text-[#000000] mb-[24px]">Business Information</h2>
 
                   {/* Business Profile */}
-                  <div className="space-y-[24px]">
+                  <div className="xl:space-y-[24px] space-y-[16px]">
                     <div>
                       <Label className="justify-start text-black text-sm font-semibold">Business Profile</Label>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-4 mt-5">
                         <div className="relative">
                           <label
                             htmlFor="business-logo-upload"
@@ -700,10 +701,10 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                 <div>
                   <h2 className="text-[24px] font-semibold text-[#000000] mb-[24px]">Personal Information</h2>
 
-                  <div className="space-y-[24px]">
+                  <div className="xl:space-y-[24px] space-y-[16px]">
                     <div>
                       <Label className="justify-start text-black text-sm font-semibold">Your Profile</Label>
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-4 mt-5">
                         <div className="relative">
                           <label
                             htmlFor="avatar-upload"
@@ -789,8 +790,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
                     By clicking next, you provide your express written consent to receive marketing calls and text
                     messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
-                    voice, or AI generated voice technology. Your consent is not required to use our services. To
-                    proceed without consenting, call 123-456-7890.
+                    voice, or AI generated voice technology. Your consent is not required to use our services.
                   </p>
                 </div>
               )}
@@ -824,7 +824,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             </div>
 
             {/* Navigation Buttons */}
-            <div className={`flex ${currentStep > 0 ? 'justify-between' : 'justify-center'} mt-[46px]`}>
+            <div className={`flex ${currentStep > 0 ? 'justify-between' : 'justify-end lg:justify-center'} mt-[46px]`}>
               {currentStep > 0 && (
                 <Button
                   type="button"
@@ -833,7 +833,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     setHasAttemptedValidation(false) // Reset validation state when going back
                   }}
                   variant="outline"
-                  className="w-[196px] h-[50px] rounded-[10px] border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-center justify-center text-base font-bold"
+                  className="lg:w-[196px] lg:h-[50px] w-[152px] h-[46px] rounded-[10px] border-gray-300 text-gray-700 bg-white hover:bg-gray-50 text-center justify-center text-base font-bold"
                 >
                   Back
                 </Button>
@@ -842,7 +842,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                 <Button
                   type="button"
                   onClick={handleNext}
-                  className={`w-[196px] h-[50px] rounded-[10px] bg-blue-600 text-center justify-center text-white text-base font-bold ${
+                  className={`lg:w-[196px] lg:h-[50px] w-[152px] h-[46px] rounded-[10px] bg-[#0051FE] text-center justify-center text-white text-base font-bold ${
                     currentStep > 0 ? '' : 'ml-0'
                   }`}
                 >
@@ -854,7 +854,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   type="button"
                   onClick={currentStep === 2 ? handleSubmit(onSubmit) : handleSubmit(onSubmit)}
                   disabled={isSubmitting || (currentStep === 2 && !canCompleteOnboarding)}
-                  className="bg-blue-600 hover:bg-blue-700 rounded-[10px] w-[196px] h-[50px] text-center justify-center text-white text-base font-bold"
+                  className="bg-[#0051FE] hover:bg-blue-700 rounded-[10px] w-[196px] h-[50px] text-center justify-center text-white text-base font-bold"
                 >
                   {isSubmitting ? (
                     <>
@@ -872,7 +872,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
       </div>
 
       {/* Right side - Logo/Image */}
-      <div className="w-auto lg:flex items-center justify-center relative hidden">
+      <div className="w-auto xl:flex items-center justify-center relative hidden">
         <img src="/assets/images/SAVE.png" alt="Large Logo" className="w-full h-full object-contain" />
       </div>
     </div>
