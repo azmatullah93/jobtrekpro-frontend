@@ -1,0 +1,35 @@
+import { UserModelSchema, UserRole } from '@/features/user/user.schema'
+import z from 'zod'
+
+export const DirectoryUserSchema = z.object({
+    userId: UserModelSchema.shape.id,
+    name: z.string(),
+    avatar: z.string().nullish(),
+    role: UserRole
+})
+
+const AdminUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('owner') })
+const VAUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('va_admin') })
+const ContractorUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('contractor') })
+const ClientUserSchema = DirectoryUserSchema.omit({ userId: true }).extend({
+    id: z.string(),
+    role: z.literal('client')
+})
+
+export const BusinessDirectorySchema = z.object({
+    admin: AdminUserSchema,
+    vas: z.array(VAUserSchema),
+    contractors: z.array(ContractorUserSchema),
+    clients: z.array(ClientUserSchema)
+})
+
+export const MixedBusinessDirectorySchema = z.discriminatedUnion('role', [
+    AdminUserSchema,
+    VAUserSchema,
+    ContractorUserSchema,
+    ClientUserSchema
+])
+
+export type DirectoryUser = z.infer<typeof DirectoryUserSchema>
+export type BusinessDirectory = z.infer<typeof BusinessDirectorySchema>
+export type MixedBusinessDirectory = z.infer<typeof MixedBusinessDirectorySchema>
