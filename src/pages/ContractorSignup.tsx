@@ -197,12 +197,32 @@ const ContractorSignup: React.FC = () => {
             </div>
             <div>
               <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <Input id="confirmPassword" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter your password" />
+              <Input 
+                id="confirmPassword" 
+                type="password" 
+                value={confirmPassword} 
+                onChange={(e) => setConfirmPassword(e.target.value)} 
+                placeholder="Re-enter your password" 
+              />
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Accept Invitation
+            <Button 
+              type="submit" 
+              className="w-full" 
+              disabled={
+                loading || 
+                !passwordValidation.isValid || 
+                password !== confirmPassword
+              }
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'Accept Invitation'
+              )}
             </Button>
           </form>
         </CardContent>
@@ -212,5 +232,3 @@ const ContractorSignup: React.FC = () => {
 };
 
 export default ContractorSignup;
-
-
