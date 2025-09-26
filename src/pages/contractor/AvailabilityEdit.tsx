@@ -161,7 +161,18 @@ export default function ContractorAvailabilityEdit() {
 
       if (data?.success) {
         toast({ title: 'Success', description: 'Availability updated successfully' })
-        navigate('/contractor/availability')
+        // Pass updated data back to parent page to avoid full reload
+        navigate('/contractor/availability', { 
+          state: { 
+            updatedAvailability: {
+              id: week.id,
+              availability: availabilityData,
+              totalHours: Math.round(totalHours),
+              workingDays: workingDays,
+              status: 'set'
+            }
+          } 
+        })
       }
     } catch (error: any) {
       const msg = error?.response?.data?.message || 'Failed to update availability'
