@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw, Trash2, Edit } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw, Trash2, Edit, Clock, User, CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
 import { useMemo, useState, useEffect } from 'react'
 import { useEvent } from '@/hooks'
 import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
@@ -80,6 +81,20 @@ interface Job {
 			lastName?: string
 		}
 	}
+	jobOffers?: {
+		id: string
+		status: 'pending' | 'sent' | 'accepted' | 'declined' | 'expired' | 'cancelled'
+		rank: number
+		sent_at?: string
+		expires_at?: string
+		responded_at?: string
+		contractor: {
+			id: string
+			firstName?: string
+			lastName?: string
+			email: string
+		}
+	}[]
 }
 
 function TagPill({ label, onClick, color }: { label: string; onClick?: () => void; color?: string }) {
@@ -274,6 +289,141 @@ const Jobs = () => {
 		return technician.email || 'Unassigned'
 	}
 
+	// Get contractor assignment display
+	const getContractorAssignment = (job: Job) => {
+		// If someone accepted the offer, show only that contractor
+		const acceptedOffer = job.jobOffers?.find(offer => offer.status === 'accepted')
+		if (acceptedOffer) {
+			const contractor = acceptedOffer.contractor
+			const name = contractor.firstName && contractor.lastName 
+				? `${contractor.firstName} ${contractor.lastName}`
+				: contractor.email
+			return { type: 'accepted', name, contractor }
+		}
+
+		// Show all contractors (including expired, declined, etc.) if any offers were sent
+		const allOffers = job.jobOffers || []
+		
+		if (allOffers.length > 0) {
+			return { 
+				type: 'offers_sent', 
+				offers: allOffers,
+				count: allOffers.length
+			}
+		}
+
+		// No offers sent yet
+		return { type: 'unassigned' }
+	}
+
+	// Format time for display
+	const formatTime = (dateString?: string) => {
+		if (!dateString) return '—'
+		return new Date(dateString).toLocaleString('en-US', {
+			month: 'short',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			hour12: true
+		})
+	}
+
+	// Get status badge for offer
+	const getOfferStatusBadge = (status: string) => {
+		switch (status) {
+			case 'sent':
+				return <Badge variant="default" className="bg-blue-100 text-blue-800">Sent</Badge>
+			case 'pending':
+				return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Pending</Badge>
+			case 'accepted':
+				return <Badge variant="default" className="bg-green-100 text-green-800">Accepted</Badge>
+			case 'declined':
+				return <Badge variant="destructive" className="bg-red-100 text-red-800">Declined</Badge>
+			case 'expired':
+				return <Badge variant="destructive" className="bg-gray-100 text-gray-800">Expired</Badge>
+			default:
+				return <Badge variant="secondary">{status}</Badge>
+		}
+	}
+
+	// Contractor Assignment Component
+	const ContractorAssignment = ({ job }: { job: Job }) => {
+		const assignment = getContractorAssignment(job)
+
+		if (assignment.type === 'accepted') {
+			return (
+				<Button variant="link" className="p-0 h-auto text-green-600">
+					<CheckCircle className="h-4 w-4 mr-1" />
+					{assignment.name}
+				</Button>
+			)
+		}
+
+		if (assignment.type === 'offers_sent') {
+			return (
+				<Dialog>
+					<DialogTrigger asChild>
+						<Button variant="link" className="p-0 h-auto text-gray-500">
+							<AlertTriangle className="h-4 w-4 mr-1" />
+							Unassigned
+						</Button>
+					</DialogTrigger>
+					<DialogContent className="max-w-2xl">
+						<DialogHeader>
+							<DialogTitle>Contractor Offers</DialogTitle>
+							<DialogDescription>
+								Job offers sent to contractors for "{job.title}"
+							</DialogDescription>
+						</DialogHeader>
+						<div className="space-y-4">
+							{assignment.offers
+								.sort((a, b) => a.rank - b.rank) // Sort by rank
+								.map((offer, index) => {
+								const contractor = offer.contractor
+								const contractorName = contractor.firstName && contractor.lastName 
+									? `${contractor.firstName} ${contractor.lastName}`
+									: contractor.email
+
+								return (
+									<div key={offer.id} className="flex items-center justify-between p-4 border rounded-lg">
+										<div className="flex items-center space-x-4">
+											<div className="flex items-center space-x-2">
+												<Badge variant="outline">#{offer.rank}</Badge>
+												<span className="font-medium">{contractorName}</span>
+											</div>
+											<div className="text-sm text-gray-500">
+												{contractor.email}
+											</div>
+										</div>
+										<div className="flex items-center space-x-4">
+											{getOfferStatusBadge(offer.status)}
+											<div className="text-sm text-gray-500">
+												{offer.sent_at && (
+													<div className="flex items-center space-x-1">
+														<Clock className="h-3 w-3" />
+														<span>Sent: {formatTime(offer.sent_at)}</span>
+													</div>
+												)}
+											</div>
+										</div>
+									</div>
+								)
+							})}
+						</div>
+					</DialogContent>
+				</Dialog>
+			)
+		}
+
+		// Unassigned
+		return (
+			<Button variant="link" className="p-0 h-auto text-gray-500">
+				<AlertTriangle className="h-4 w-4 mr-1" />
+				Unassigned
+			</Button>
+		)
+	}
+
 	// Normalize tags from either camelCase or snake_case
 	const getDisplayTags = (job: Job): string[] => {
 		if (Array.isArray(job.selectedTags) && job.selectedTags.length) return job.selectedTags
@@ -408,9 +558,7 @@ const Jobs = () => {
 												{formatDateTime(job.scheduledDate)}
 											</TableCell>
 											<TableCell>
-												<Button variant="link" className="p-0 h-auto">
-													{getTechnicianName(job.assignedTechnician)}
-												</Button>
+												<ContractorAssignment job={job} />
 											</TableCell>
 											<TableCell className="space-x-2">
 							{getDisplayTags(job).length > 0 ? (
