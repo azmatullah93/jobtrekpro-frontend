@@ -146,133 +146,17 @@ export function AppSidebar() {
     const location = useLocation()
     const currentPath = location.pathname
 
-  useEffect(() => {
-    const fetchProfile = async () => {
-      try {
-        const response = await api.get('/profile')
-        if (response.data.success) {
-          setProfile(response.data.data)
-        }
-      } catch (error) {
-        console.error('Error fetching profile:', error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    if (user) {
-      fetchProfile()
-    }
-  }, [user])
-
-  const isActive = (path: string) => currentPath === path
-  const getNavCls = (isActive: boolean) => {
-    const baseClasses =
-      'w-full h-[52px] pl-6 pr-2 flex items-center justify-start gap-[12px] text-[16px] font-regular transition-all duration-200 rounded-l-none rounded-r-none'
-    const activeClasses = 'bg-gradient-to-r from-primary/20 to-primary/10  font-semibold border-primary shadow-sm'
-
-    return isActive ? `${baseClasses} ${activeClasses}` : `${baseClasses}`
-  }
-
-  const renderMenuGroup = (title: string, items: MenuItem[]) => (
-    <SidebarGroup className="w-full -p-2">
-      <SidebarGroupLabel className="text-[#202020] font-regular text-[14px] opacity-70 mb-[13px] pl-[25px] flex items-center">
-        {title}
-      </SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu className="w-[254px]">
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild>
-                <NavLink
-                  to={item.url}
-                  className={getNavCls(isActive(item.url))}
-                  style={{
-                    color: isActive(item.url) ? 'hsl(var(--primary))' : 'inherit'
-                  }}
-                >
-                  <item.icon
-                    className={`h-[24px] w-[24px] flex-shrink-0 ${
-                      isActive(item.url)
-                        ? '[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]'
-                        : ''
-                    }`}
-                  />
-                  {!collapsed && <span className="truncate">{item.title}</span>}
-                </NavLink>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  )
-
-  return (
-    <Sidebar
-      className={`${
-        collapsed ? 'w-14' : 'w-[254px]'
-      } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
-      style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      collapsible="icon"
-    >
-      <SidebarContent
-        className="bg-gradient-to-b from-background via-muted/20 to-background overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden w-full"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        <div className="px-5 py-4 border-border/50 w-full">
-          <div className="flex items-center gap-3">
-            {/* Brand logo */}
-            <img
-              src="/assets/images/Group.svg"
-              alt="JobTrek Logo"
-              className={`${collapsed ? 'h-6 w-6' : 'h-8 w-8'} transition-all duration-200`}
-            />
-            {/* Wordmark when expanded */}
-            {!collapsed && <img src="/assets/images/Group1.svg" alt="JobTrek" className="h-5" />}
-          </div>
-          {!collapsed && user && (
-            <div className="mt-8 flex flex-col items-center justify-center w-[209px] min-h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#E0EAFE] pt-[17px] pr-[33px] pb-[16px] pl-[33px]">
-              {loading ? (
-                <div className="w-[75px] h-[75px] rounded-full bg-gray-200 animate-pulse" />
-              ) : profile?.logo_url ? (
-                <img
-                  src={profile.logo_url}
-                  alt="Business Logo"
-                  className="w-[75px] h-[75px]  rounded-full object-cover mt-[17px]"
-                />
-              ) : (
-                <div className="w-[75px] h-[75px] mb-[8px] rounded-full bg-[#FABE15] flex items-center justify-center">
-                  <span className="text-2xl font-semibold text-black">
-                    {profile?.business_name?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'B'}
-                  </span>
-                </div>
-              )}
-              <p className="text-center text-[18px] font-semibold text-[#000000] mt-[8px] w-full">
-                {profile?.business_name || 'Business Name'}
-              </p>
-              <p className="text-[#202020] text-center font-regular text-[13px] line-height-[100%] opacity-70">
-                {profile?.business_email || 'email@example.com'}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {user?.role !== 'va_admin' ? (
-          <>
-            {renderMenuGroup('Main Menu', menuItems)}
-            {renderMenuGroup('Team Management', teamManagementItems)}
-            {renderMenuGroup('Task Management', taskManagementItems)}
-            {renderMenuGroup('Reports & Analytics', reportsItems)}
-            {renderMenuGroup('Billing & Invoicing', billingItems)}
-            {renderMenuGroup('Settings & Controls', settingsItems)}
-          </>
-        ) : (
-          renderMenuGroup('Settings', [
-            {
-              title: 'Settings',
-              url: '/dashboard/settings',
-              icon: IconSettings
+    useEffect(() => {
+        const fetchProfile = async () => {
+            try {
+                const response = await api.get('/profile')
+                if (response.data.success) {
+                    setProfile(response.data.data)
+                }
+            } catch (error) {
+                console.error('Error fetching profile:', error)
+            } finally {
+                setLoading(false)
             }
         }
 
