@@ -690,8 +690,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                   <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
                     By clicking next, you provide your express written consent to receive marketing calls and text
                     messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
-                    voice, or AI generated voice technology. Your consent is not required to use our services. To
-                    proceed without consenting, call 123-456-7890.
+                    voice, or AI generated voice technology. Your consent is not required to use our services.
                   </p>
                 </div>
               )}
