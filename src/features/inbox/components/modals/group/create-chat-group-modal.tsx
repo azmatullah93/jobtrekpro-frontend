@@ -100,7 +100,7 @@ export default function CreateChatGroupModal() {
 
         handlers.close()
         form.reset()
-        setParticipants([])
+        // setParticipants([])
     }
 
     const addParticipant = (participantId: Id) => {
