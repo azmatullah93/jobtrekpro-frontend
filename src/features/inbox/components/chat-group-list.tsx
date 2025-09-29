@@ -1,6 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext'
 import { usePresence } from '@/hooks/use-presence'
-import moment from 'moment'
 import { Fragment } from 'react'
 import { ChatContact } from '.'
 import { useChatGroups } from '../hooks'
@@ -37,17 +36,8 @@ export default function ChatGroupList() {
                 return (
                     <ChatContact
                         key={chatGroup.id}
-                        id={chatGroup.id}
-                        type={chatGroup.type}
-                        name={
-                            chatGroup.type === 'Individual'
-                                ? otherUserParticipants[0].user.profile.firstName
-                                : chatGroup.name
-                        }
-                        lastMessage="Last message"
-                        lastMessageTime={moment(chatGroup.lastActivityAt).fromNow()}
+                        chatGroup={chatGroup}
                         onClick={() => setActiveChatId(chatGroup.id)}
-                        online={isOnline(otherUserParticipants[0].user.id)}
                     />
                 )
             })}

@@ -3,6 +3,7 @@ import { ProfileModelSchema } from '@/features/user/profile.schema'
 import { UserModelSchema, UserRole } from '@/features/user/user.schema'
 import { ModelSchema, TimestampSchema } from '@/lib/schemas'
 import z from 'zod'
+import { ChatMessageModelSchema } from '.'
 
 export const ChatGroupParticipantSchema = z.object({
     participantType: z.enum(['user', 'client']),
@@ -35,7 +36,8 @@ export const ChatGroupSchema = z.object({
 
 export const ChatGroupModelSchema = ModelSchema.extend(ChatGroupSchema.shape).extend({
     lastActivityAt: TimestampSchema,
-    participants: z.array(ChatGroupParticipantModelSchema)
+    participants: z.array(ChatGroupParticipantModelSchema),
+    messages: z.array(ChatMessageModelSchema).nullish()
 })
 
 // export const IndividualChatGroupSchema = ChatGroupSchema.extend({
