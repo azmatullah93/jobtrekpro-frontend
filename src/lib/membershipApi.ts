@@ -27,6 +27,26 @@ class MembershipApi {
     return billingApi.changePlan(planId)
   }
 
+  // Select a plan (for users without a plan)
+  async selectPlan(planId: string): Promise<{ success: boolean; message: string }> {
+    const baseUrl = import.meta.env.VITE_API_URL
+    const response = await fetch(`${baseUrl}/api/billing/owners/select-plan`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
+      },
+      body: JSON.stringify({ planId })
+    })
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.message || 'Failed to select plan')
+    }
+
+    return response.json()
+  }
+
   // Cancel subscription
   async cancelSubscription(): Promise<{ success: boolean; message: string }> {
     const baseUrl = import.meta.env.VITE_API_URL

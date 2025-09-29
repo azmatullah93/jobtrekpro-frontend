@@ -61,6 +61,21 @@ export const useMembership = () => {
     }
   }
 
+  const selectPlan = async (planId: string) => {
+    try {
+      setError(null)
+      const result = await membershipApi.selectPlan(planId)
+      if (result.success) {
+        // Reload data to reflect changes
+        await loadMembershipData()
+      }
+      return result
+    } catch (err: any) {
+      setError(err.message || 'Failed to select plan')
+      throw err
+    }
+  }
+
   const cancelSubscription = async () => {
     try {
       setError(null)
@@ -134,6 +149,7 @@ export const useMembership = () => {
     loadMembershipData,
     loadBillingHistory,
     changePlan,
+    selectPlan,
     cancelSubscription,
     reactivateSubscription,
     setDefaultPaymentMethod,
