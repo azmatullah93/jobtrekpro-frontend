@@ -18,11 +18,21 @@ export default function VASetup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [vaInfo, setVaInfo] = useState<any>(null);
+  const [isStrongPassword, setIsStrongPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     password: "",
     confirmPassword: "",
   });
+
+  // Strong password: 8+ chars, uppercase, lowercase, number, special char
+  const checkStrongPassword = (password: string) => {
+    const strongRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).{8,}$/;
+    return strongRegex.test(password);
+  };
+
+  const passwordsMatch = formData.password && formData.password === formData.confirmPassword;
+  const canSubmit = !isLoading && tokenValid && isStrongPassword && passwordsMatch;
 
   const token = searchParams.get("token");
 
@@ -91,10 +101,10 @@ export default function VASetup() {
       return;
     }
 
-    if (formData.password.length < 8) {
+    if (!checkStrongPassword(formData.password)) {
       toast({
         title: "Error",
-        description: "Password must be at least 8 characters long",
+        description: "Password must be 8+ chars and include uppercase, lowercase, number, and special character",
         variant: "destructive",
       });
       return;
@@ -178,7 +188,11 @@ export default function VASetup() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setFormData({ ...formData, password: value });
+                    setIsStrongPassword(checkStrongPassword(value));
+                  }}
                   placeholder="Enter your password"
                   className="pr-10"
                   required
@@ -198,9 +212,15 @@ export default function VASetup() {
                   )}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Must be at least 8 characters long
-              </p>
+              {formData.password.length === 0 && formData.confirmPassword.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Must be 8+ chars, include uppercase, lowercase, number, and special character
+                </p>
+              ) : formData.password.length > 0 ? (
+                <p className={`text-xs ${isStrongPassword ? "text-green-600" : "text-red-600"}`}>
+                  {isStrongPassword ? "Strong password" : "Weak password"}
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-2">
@@ -230,12 +250,15 @@ export default function VASetup() {
                   )}
                 </Button>
               </div>
+              {formData.confirmPassword && !passwordsMatch && (
+                <p className="text-xs text-red-600">Passwords do not match</p>
+              )}
             </div>
 
             <Button
               type="submit"
               className="w-full"
-              disabled={isLoading}
+              disabled={!canSubmit}
             >
               {isLoading ? (
                 <>
