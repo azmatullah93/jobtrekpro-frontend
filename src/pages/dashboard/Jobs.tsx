@@ -316,6 +316,11 @@ const Jobs = () => {
 		return { type: 'unassigned' }
 	}
 
+	// Check if job has been accepted by a contractor
+	const isJobAccepted = (job: Job) => {
+		return job.jobOffers?.some(offer => offer.status === 'accepted') || false
+	}
+
 	// Format time for display
 	const formatTime = (dateString?: string) => {
 		if (!dateString) return '—'
@@ -580,18 +585,28 @@ const Jobs = () => {
 														</Button>
 													</DropdownMenuTrigger>
 													<DropdownMenuContent align="end">
-														<DropdownMenuItem>
+														<DropdownMenuItem 
+															disabled={isJobAccepted(job)}
+															className={isJobAccepted(job) ? "opacity-50 cursor-not-allowed" : ""}
+														>
 															<Edit className="h-4 w-4 mr-2" />
 															Edit Job
+															{isJobAccepted(job) && (
+																<span className="ml-2 text-xs text-gray-500">(Job accepted)</span>
+															)}
 														</DropdownMenuItem>
 														<AlertDialog>
 															<AlertDialogTrigger asChild>
 																<DropdownMenuItem 
 																	onSelect={(e) => e.preventDefault()}
-																	className="text-red-600 focus:text-red-600"
+																	className={`text-red-600 focus:text-red-600 ${isJobAccepted(job) ? "opacity-50 cursor-not-allowed" : ""}`}
+																	disabled={isJobAccepted(job)}
 																>
 																	<Trash2 className="h-4 w-4 mr-2" />
 																	Delete Job
+																	{isJobAccepted(job) && (
+																		<span className="ml-2 text-xs text-gray-500">(Job accepted)</span>
+																	)}
 																</DropdownMenuItem>
 															</AlertDialogTrigger>
 															<AlertDialogContent>
@@ -606,7 +621,7 @@ const Jobs = () => {
 																	<AlertDialogCancel>Cancel</AlertDialogCancel>
 																	<AlertDialogAction
 																		onClick={() => deleteJob(job.id)}
-																		disabled={deletingJobId === job.id}
+																		disabled={deletingJobId === job.id || isJobAccepted(job)}
 																		className="bg-red-600 hover:bg-red-700"
 																	>
 																		{deletingJobId === job.id ? (

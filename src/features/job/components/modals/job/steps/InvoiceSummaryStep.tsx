@@ -3,9 +3,11 @@ import { Button } from '@/components/ui/button'
 interface InvoiceSummaryStepProps {
   onPrev: () => void
   onSubmit: () => void
+  isStepValid?: boolean
+  validationMessage?: string
 }
 
-export default function InvoiceSummaryStep({ onPrev, onSubmit }: InvoiceSummaryStepProps) {
+export default function InvoiceSummaryStep({ onPrev, onSubmit, isStepValid = true, validationMessage = '' }: InvoiceSummaryStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -23,8 +25,12 @@ export default function InvoiceSummaryStep({ onPrev, onSubmit }: InvoiceSummaryS
         <Button variant="outline" onClick={onPrev}>
           Previous
         </Button>
-        <Button onClick={onSubmit}>
+        <Button 
+          onClick={onSubmit}
+          disabled={!isStepValid}
+        >
           Create Job
+          {!isStepValid && <span className="ml-2 text-xs">({validationMessage})</span>}
         </Button>
       </div>
     </div>

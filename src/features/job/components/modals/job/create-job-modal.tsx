@@ -44,6 +44,7 @@ export default function CreateJobModal() {
   // Contractor state
   const [selectedContractors, setSelectedContractors] = useState<string[]>([])
   const [priorityContractors, setPriorityContractors] = useState<string[]>([])
+  const [contractorCount, setContractorCount] = useState(0)
 
   // Price book state
   const [categories, setCategories] = useState<any[]>([])
@@ -97,14 +98,7 @@ export default function CreateJobModal() {
   const [lightness, setLightness] = useState(50)
   const [opacity, setOpacity] = useState(100)
 
-  const suggestedTags = [
-    { name: 'Urgent', color: '#EF4444' },
-    { name: 'Regular', color: '#10B981' },
-    { name: 'Maintenance', color: '#F59E0B' },
-    { name: 'Emergency', color: '#8B5CF6' },
-    { name: 'High Priority', color: '#DC2626' },
-    { name: 'Low Priority', color: '#6B7280' }
-  ]
+  const suggestedTags: Array<{name: string, color: string}> = []
 
   // Combine suggested and custom tags
   const allAvailableTags = [...suggestedTags, ...customTags]
@@ -283,7 +277,10 @@ export default function CreateJobModal() {
     if (tagExists) return
     
     const newTag = { name: newTagName.trim(), color: newTagColor }
-    setCustomTags([...customTags, newTag])
+    // Clear existing custom tags and add only the new one
+    setCustomTags([newTag])
+    // Auto-select the newly added tag (single selection only)
+    setJobTags([newTag])
     setNewTagName('')
     setShowColorPicker(false)
   }
@@ -325,12 +322,46 @@ export default function CreateJobModal() {
     setTagToDelete(null)
   }
 
-  const next = () => setStep((s) => Math.min(s + 1, steps.length - 1))
+  // Step validation functions
+  const isStepValid = (stepNumber: number): boolean => {
+    switch (stepNumber) {
+      case 0: // Select Client
+        return !!selectedClient?.id
+      case 1: // Tags & Preferences
+        return !!(jobDate && jobTime && jobTags.length > 0)
+      case 2: // Service Details
+        return !!(
+          selectedCategory && 
+          selectedSubcategory && 
+          serviceDuration && 
+          serviceBasePrice && 
+          serviceMaterialsCost && 
+          serviceMarkup && 
+          serviceKeywords
+        )
+      case 3: // Contractor Assignment
+        return contractorCount > 0
+      case 4: // Invoice Summary
+        return contractorCount > 0
+      default:
+        return false
+    }
+  }
+
+  const next = () => {
+    if (isStepValid(step)) {
+      setStep((s) => Math.min(s + 1, steps.length - 1))
+    }
+  }
   const prev = () => setStep((s) => Math.max(s - 1, 0))
 
   const handleContractorSelection = (contractors: string[], priorityContractors: string[]) => {
     setSelectedContractors(contractors)
     setPriorityContractors(priorityContractors)
+  }
+
+  const handleContractorCountUpdate = (count: number) => {
+    setContractorCount(count)
   }
 
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -467,7 +498,10 @@ export default function CreateJobModal() {
             )}
 
             <div className="flex justify-end">
-              <Button onClick={next} disabled={!selectedClient}>Next</Button>
+              <Button onClick={next} disabled={!isStepValid(0)}>
+                Next
+                {!isStepValid(0) && <span className="ml-2 text-xs">(Select a client)</span>}
+              </Button>
             </div>
 
             <AddClientModal open={addClientOpen} onOpenChange={setAddClientOpen} onClientAdded={handleClientAdded} />
@@ -798,7 +832,10 @@ export default function CreateJobModal() {
             </div>
             <div className="flex justify-between mt-2">
               <Button variant="outline" onClick={prev}>Previous</Button>
-              <Button onClick={next}>Next</Button>
+                <Button onClick={next} disabled={!isStepValid(1)}>
+                  Next
+                  {!isStepValid(1) && <span className="ml-2 text-xs">(Fill date, time & add tag)</span>}
+                </Button>
             </div>
           </div>
         )}
@@ -866,8 +903,16 @@ export default function CreateJobModal() {
                     <Input 
                       placeholder="0" 
                       value={serviceDuration}
-                      onChange={(e) => setServiceDuration(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive integers (no decimals, no negatives)
+                        if (value === '' || /^\d+$/.test(value)) {
+                          setServiceDuration(value)
+                        }
+                      }}
                       type="number"
+                      min="0"
+                      step="1"
                     />
                   </div>
                   
@@ -876,8 +921,17 @@ export default function CreateJobModal() {
                     <Input 
                       placeholder="0" 
                       value={serviceBasePrice}
-                      onChange={(e) => setServiceBasePrice(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceBasePrice(value)
+                        }
+                      }}
                       type="number"
+                      min="0"
+                      step="0.01"
+                      required
                     />
                   </div>
                   
@@ -886,8 +940,17 @@ export default function CreateJobModal() {
                     <Input 
                       placeholder="0" 
                       value={serviceMaterialsCost}
-                      onChange={(e) => setServiceMaterialsCost(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMaterialsCost(value)
+                        }
+                      }}
                       type="number"
+                      min="0"
+                      step="0.01"
+                      required
                     />
                   </div>
                   
@@ -896,8 +959,17 @@ export default function CreateJobModal() {
                     <Input 
                       placeholder="0" 
                       value={serviceMarkup}
-                      onChange={(e) => setServiceMarkup(e.target.value)}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMarkup(value)
+                        }
+                      }}
                       type="number"
+                      min="0"
+                      step="0.01"
+                      required
                     />
                   </div>
                   
@@ -913,6 +985,7 @@ export default function CreateJobModal() {
                       placeholder="Keywords (separate with commas)" 
                       value={serviceKeywords}
                       onChange={(e) => setServiceKeywords(e.target.value)}
+                      required
                     />
                   </div>
                   
@@ -939,7 +1012,10 @@ export default function CreateJobModal() {
             </div>
             <div className="flex justify-between mt-2">
               <Button variant="outline" onClick={prev}>Previous</Button>
-              <Button onClick={next}>Next</Button>
+              <Button onClick={next} disabled={!isStepValid(2)}>
+                Next
+                {!isStepValid(2) && <span className="ml-2 text-xs">(Fill all service details)</span>}
+              </Button>
             </div>
           </div>
         )}
@@ -952,11 +1028,19 @@ export default function CreateJobModal() {
             jobTime={jobTime}
             durationHours={parseFloat(serviceDuration) || undefined}
             onContractorSelection={handleContractorSelection}
+            onContractorCountUpdate={handleContractorCountUpdate}
+            isStepValid={isStepValid(3)}
+            validationMessage="No contractors found"
           />
         )}
 
         {step === 4 && (
-          <InvoiceSummaryStep onPrev={prev} onSubmit={handleSubmit} />
+          <InvoiceSummaryStep 
+            onPrev={prev} 
+            onSubmit={handleSubmit}
+            isStepValid={isStepValid(4)}
+            validationMessage="Complete all steps"
+          />
         )}
       </DialogContent>
     </Dialog>
