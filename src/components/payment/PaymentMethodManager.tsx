@@ -4,7 +4,7 @@ import { formatCardNumber, getCardBrandColor } from '@/lib/membershipUtils'
 import { PaymentMethod } from '@/types/membership'
 import { CreditCard, Loader2, Plus, Star, Trash2 } from 'lucide-react'
 import React, { useState } from 'react'
-import PaymentMethodSetup from './PaymentMethodSetup'
+import PaymentMethodSetupMembership from './PaymentMethodSetupMembership'
 
 interface PaymentMethodManagerProps {
   paymentMethods: PaymentMethod[]
@@ -98,14 +98,6 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
     })
   }
 
-  const handleAddSkip = () => {
-    toast({
-      title: 'Payment Skipped',
-      description: 'You can add a payment method later.',
-      variant: 'default'
-    })
-    setShowAddForm(false)
-  }
 
   return (
     <div className="space-y-4">
@@ -205,16 +197,14 @@ const PaymentMethodManager: React.FC<PaymentMethodManagerProps> = ({
           <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold">Add Payment Method</h2>
+                <h2 className="text-2xl font-bold"></h2>
                 <Button variant="outline" onClick={() => setShowAddForm(false)}>
                   Close
                 </Button>
               </div>
-              <PaymentMethodSetup
+              <PaymentMethodSetupMembership
                 onSuccess={handleAddSuccess}
                 onError={handleAddError}
-                onSkip={handleAddSkip}
-                onPaymentStateChange={() => {}}
                 onAddPaymentMethodRef={() => {}}
               />
             </div>
