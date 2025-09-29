@@ -53,9 +53,10 @@
     "date-fns": "^3.0.0",
     "embla-carousel-react": "^8.3.0",
     "emoji-picker-react": "^4.13.3",
+    "framer-motion": "^12.23.22",
     "input-otp": "^1.2.4",
     "jwt-decode": "^4.0.0",
-    "lucide-react": "^0.462.0",
+    "lucide-react": "^0.544.0",
     "mapbox-gl": "^3.13.0",
     "moment": "^2.30.1",
     "next-themes": "^0.3.0",
@@ -74,7 +75,8 @@
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7",
-    "vaul": "^0.9.3"
+    "vaul": "^0.9.3",
+    "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",
