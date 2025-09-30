@@ -1,9 +1,11 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/contexts/AuthContext'
+import { useEvent } from '@/hooks'
 import { usePresence } from '@/hooks/use-presence'
 import { cn, initials } from '@/lib/utils'
 import { useHotkeys } from '@mantine/hooks'
 import { ChatMessageComposer } from '.'
+import { OPEN_EDIT_INBOX_GROUP_MODAL } from '../events'
 import { useInbox } from '../hooks/use-inbox'
 import { ChatGroupUserParticipantModel } from '../schemas'
 import ChatActivityStatus from './chat-activity-status'
@@ -13,6 +15,7 @@ export default function ChatPreview() {
     const { user } = useAuth()
     const { activeChatId, activeChat, setActiveChatId } = useInbox()
     const { isOnline } = usePresence()
+    const { emit } = useEvent()
 
     // Use activeChat from context instead of making separate API call
     const chatGroup = activeChat
@@ -94,17 +97,23 @@ export default function ChatPreview() {
                 )}
 
                 <div className="flex items-center gap-x-2 divide-[#D1D5DB]">
-                    {isLoading ? (
-                        <Skeleton className="h-6 w-24 rounded shrink-0" />
-                    ) : (
-                        <span className="text-primary font-medium">View Job</span>
-                    )}
-                    <span className="w-px h-4 bg-[#D1D5DB]" />
-                    {isLoading ? (
+                    {chatGroup?.type === 'Group' &&
+                        (isLoading ? (
+                            <Skeleton className="h-6 w-24 rounded shrink-0" />
+                        ) : (
+                            <span
+                                className="text-primary font-medium"
+                                onClick={() => emit(OPEN_EDIT_INBOX_GROUP_MODAL)}
+                            >
+                                Edit Group
+                            </span>
+                        ))}
+                    {/* <span className="w-px h-4 bg-[#D1D5DB]" /> */}
+                    {/* {isLoading ? (
                         <Skeleton className="h-6 w-24 rounded shrink-0" />
                     ) : (
                         <span className="text-primary font-medium">Client Info</span>
-                    )}
+                    )} */}
                 </div>
             </div>
 
