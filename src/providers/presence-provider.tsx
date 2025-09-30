@@ -2,10 +2,11 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { OnlineUser, PresenceContext } from '@/contexts/presence-context'
-import { UserRole } from '@/features/user/user.schema'
+import { UserModel, UserRole } from '@/features/user/user.schema'
 import api from '@/lib/axios'
 import pusher from '@/lib/pusher'
 import { ApiResponse } from '@/types/common'
+import { useCounter, useInterval } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { PresenceChannel } from 'pusher-js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -21,15 +22,40 @@ interface PusherPresenceMember {
 export default function PresenceProvider({ children }: { children: React.ReactNode }) {
     const { user } = useAuth()
     const [onlineUsers, setOnlineUsers] = useState<Record<string, OnlineUser>>({})
+    const [lastSeen, setLastSeen] = useState<Record<UserModel['id'], string | null>>({})
+    const [counter, { increment }] = useCounter()
 
     const { data: business } = useQuery({
-        enabled: !!user,
-        queryKey: ['my-business'],
+        enabled: !!user?.id,
+        queryKey: ['my-business', user?.id],
         queryFn: async () => {
             const { data } = await api.get<ApiResponse<{ id: string }>>('/business/my-business')
             return data.data
         }
     })
+
+    const { data: lastSeenData, isLoading: lastSeenLoading } = useQuery({
+        enabled: !!user?.id,
+        queryKey: ['last-seen', user?.id, counter],
+        queryFn: async () => {
+            const { data } = await api.get<ApiResponse<Record<UserModel['id'], string | null>>>('/business/last-seen')
+            return data.data
+        }
+    })
+
+    const interval = useInterval(() => !lastSeenLoading && increment(), 1000)
+
+    useEffect(() => {
+        interval.start()
+
+        return interval.stop
+    }, [interval])
+
+    useEffect(() => {
+        if (lastSeenData) {
+            setLastSeen(lastSeenData)
+        }
+    }, [lastSeenData])
 
     useEffect(() => {
         if (!business?.id || !user) return
@@ -112,9 +138,10 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
             onlineCount,
             isOnline,
             isOffline,
-            getOnlineUser
+            getOnlineUser,
+            lastSeen
         }),
-        [online, onlineCount, isOnline, isOffline, getOnlineUser]
+        [online, onlineCount, isOnline, isOffline, getOnlineUser, lastSeen]
     )
 
     return <PresenceContext.Provider value={value}>{children}</PresenceContext.Provider>

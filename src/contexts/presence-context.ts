@@ -1,6 +1,6 @@
 'use client'
 
-import { UserRole } from '@/features/user/user.schema'
+import { UserModel, UserRole } from '@/features/user/user.schema'
 import { createContext } from 'react'
 
 export interface OnlineUser {
@@ -11,6 +11,7 @@ export interface OnlineUser {
 
 export interface PresenceContextType {
     online: OnlineUser[]
+    lastSeen: Record<UserModel['id'], string | null>
     onlineCount: number
     isOnline: (id: string) => boolean
     isOffline: (id: string) => boolean

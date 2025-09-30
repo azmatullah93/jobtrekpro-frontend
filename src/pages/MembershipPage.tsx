@@ -1,5 +1,5 @@
 import PaymentMethodManager from '@/components/payment/PaymentMethodManager'
-import PaymentMethodSetup from '@/components/payment/PaymentMethodSetup'
+import PaymentMethodSetupMembership from '@/components/payment/PaymentMethodSetupMembership'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,6 +50,7 @@ const MembershipPage: React.FC = () => {
     loading,
     error,
     changePlan,
+    selectPlan,
     cancelSubscription,
     reactivateSubscription,
     loadBillingHistory,
@@ -73,18 +74,34 @@ const MembershipPage: React.FC = () => {
 
     setIsChangingPlan(true)
     try {
-      const result = await changePlan(plan.id)
+      // Use selectPlan if user has no current plan, otherwise use changePlan
+      const hasCurrentPlan = billingData?.plan?.id
+      const result = hasCurrentPlan 
+        ? await changePlan(plan.id)
+        : await selectPlan(plan.id)
+      
       toast({
         title: 'Success',
-        description: result.message || 'Plan changed successfully',
+        description: result.message || (hasCurrentPlan ? 'Plan changed successfully' : 'Plan selected successfully'),
         variant: 'default'
       })
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to change plan',
-        variant: 'destructive'
-      })
+      // Check if it's a payment method error
+      if (error.message?.includes('Payment method required')) {
+        toast({
+          title: 'Payment Method Required',
+          description: 'Please add a payment method before selecting a plan.',
+          variant: 'destructive'
+        })
+        // Optionally show payment method setup modal
+        setShowPaymentSetup(true)
+      } else {
+        toast({
+          title: 'Error',
+          description: error.message || 'Failed to select plan',
+          variant: 'destructive'
+        })
+      }
     } finally {
       setIsChangingPlan(false)
     }
@@ -249,18 +266,52 @@ const MembershipPage: React.FC = () => {
                         </svg>
                       </div>
                       <div className="space-y-2">
-                        <p className="text-sm text-blue-800 font-medium">
-                          You'll be automatically charged for the {billingData.plan.name} plan after your 14-day trial
-                          ends.
-                        </p>
-                        <div className="text-xs text-blue-700 space-y-1">
-                          <p>• You can cancel anytime during or after the trial</p>
-                          <p>• Switch between plans at any time</p>
-                          <p>
-                            • Selected plan: {billingData.plan.name} (${billingData.plan.price}/
-                            {billingData.plan.interval === 'year' ? 'year' : 'month'})
-                          </p>
-                        </div>
+                        {billingData.plan?.id ? (
+                          <>
+                            {subscriptionStatus?.cancelAtPeriodEnd ? (
+                              <>
+                                <p className="text-sm text-orange-800 font-medium">
+                                  Your subscription will end on {subscriptionStatus.currentPeriodEnd ? formatDate(subscriptionStatus.currentPeriodEnd) : 'the end of your billing period'}.
+                                </p>
+                                <div className="text-xs text-orange-700 space-y-1">
+                                  <p>• You'll retain access until the end of your billing period</p>
+                                  <p>• You can reactivate your subscription anytime before it ends</p>
+                                  <p>
+                                    • Current plan: {billingData.plan.name} (${billingData.plan.price}/
+                                    {billingData.plan.interval === 'year' ? 'year' : 'month'})
+                                  </p>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <p className="text-sm text-blue-800 font-medium">
+                                  You'll be automatically charged for the {billingData.plan.name} plan after your 14-day trial
+                                  ends.
+                                </p>
+                                <div className="text-xs text-blue-700 space-y-1">
+                                  <p>• You can cancel anytime during or after the trial</p>
+                                  <p>• Switch between plans at any time</p>
+                                  <p>
+                                    • Selected plan: {billingData.plan.name} (${billingData.plan.price}/
+                                    {billingData.plan.interval === 'year' ? 'year' : 'month'})
+                                  </p>
+                                </div>
+                              </>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm text-blue-800 font-medium">
+                              Please select a plan to continue after your 14-day trial ends.
+                            </p>
+                            <div className="text-xs text-blue-700 space-y-1">
+                              <p>• Choose from our available plans below</p>
+                              <p>• You can change your plan anytime</p>
+                              <p>• No plan selected yet - please choose one</p>
+                              <p>• <strong>Payment method required</strong> before plan selection</p>
+                            </div>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -291,112 +342,149 @@ const MembershipPage: React.FC = () => {
         {/* Current Plan */}
         {billingData && (
           <div className="bg-white rounded-lg p-6 shadow-sm border-none">
-            <div className="min-w-[244px] max-w-[264px] bg-gradient-to-r from-[#FABE15] to-[#FA7E16] -ml-6 mt-2 mb-4 flex rounded-r-full items-center justify-center h-[33px] text-[#000000] lg:text-[16px] text-[14px] font-semibold">
-              {billingData.plan.name} ({billingData.plan.interval})
+            {billingData.plan?.id ? (
+              <div className="min-w-[244px] max-w-[264px] bg-gradient-to-r from-[#FABE15] to-[#FA7E16] -ml-6 mt-2 mb-4 flex rounded-r-full items-center justify-center h-[33px] text-[#000000] lg:text-[16px] text-[14px] font-semibold">
+                {billingData.plan.name} ({billingData.plan.interval})
+              </div>
+            ) : (
+              <div className="min-w-[244px] max-w-[264px] bg-gradient-to-r from-[#EF4444] to-[#DC2626] -ml-6 mt-2 mb-4 flex rounded-r-full items-center justify-center h-[33px] text-white lg:text-[16px] text-[14px] font-semibold">
+                NO PLAN SELECTED
+              </div>
+            )}
+
+            <h2 className="text-[24px] font-bold text-[#000000] mb-4 lg:block hidden">
+              {billingData.plan?.id ? 'Current Plan' : 'Plan Selection Required'}
+            </h2>
+
+            {billingData.plan?.id ? (
+              <div className="space-y-3">
+                {/* Header Row - Only show on desktop */}
+                <div className="hidden lg:grid grid-cols-4 gap-4">
+                  <div className="font-semibold text-[#000000] text-[16px]">Status</div>
+                  {billingData.trialEndsAt && (
+                    <>
+                      <div className="font-semibold text-[#000000] text-[16px]">Start Date</div>
+                      <div className="font-semibold text-[#000000] text-[16px]">Next Billing Date</div>
+                    </>
+                  )}
+                  <div className="font-semibold text-[#000000] text-[16px]">Amount</div>
+                </div>
+
+                {/* Values Row */}
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  <div className="order-1">
+                    <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Status</div>
+                    <div className="text-[#000000] font-medium text-[13px]">
+                      {getStatusText(billingData.subscriptionStatus as any)}
+                    </div>
+                  </div>
+                  {billingData.trialEndsAt && (
+                    <>
+                      <div className="order-2">
+                        <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Start Date</div>
+                        <div className="text-[#000000] font-medium text-[13px]">
+                          {formatDate(billingData.createdAt || billingData.trialStartedAt || new Date().toISOString())}
+                        </div>
+                      </div>
+                      <div className="order-3">
+                        <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Next Billing Date</div>
+                        <div className="text-[#000000] font-medium text-[13px]">
+                          {formatDate(billingData.trialEndsAt)}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  <div className="order-4">
+                    <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Amount</div>
+                    <div className="text-[#000000] font-medium text-[13px] flex items-baseline">
+                      <span>{formatPrice(billingData.plan.price, billingData.plan.interval).price}</span>
+                      <span className="text-[#000000] font-medium text-[13px] ml-0.5">
+                        {formatPrice(billingData.plan.price, billingData.plan.interval).interval}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-full bg-red-100 flex items-center justify-center mt-0.5 flex-shrink-0">
+                      <svg className="w-3 h-3 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path
+                          fillRule="evenodd"
+                          d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                    <div className="space-y-2">
+                      <p className="text-sm text-red-800 font-medium">
+                        No plan selected. Please choose a plan to continue after your trial ends.
+                      </p>
+                      <div className="text-xs text-red-700 space-y-1">
+                        <p>• Select a plan from the options below</p>
+                        <p>• You can change your plan anytime</p>
+                        <p>• Trial ends in {billingData.trialEndsAt ? getTrialDaysLeft(billingData.trialEndsAt) : 'N/A'} days</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Payment Method Section */}
+            <div className="pt-4 border-t border-gray-200">
+              <PaymentMethodManager
+                paymentMethods={paymentMethods}
+                defaultPaymentMethod={defaultPaymentMethod}
+                onSetDefault={handleSetDefaultPaymentMethod}
+                onRemove={handleRemovePaymentMethod}
+                onAddSuccess={handlePaymentMethodManagerSuccess}
+              />
             </div>
 
-            <h2 className="text-[24px] font-bold text-[#000000] mb-4 lg:block hidden">Current Plan</h2>
-
-            <div className="space-y-3">
-              {/* Header Row - Only show on desktop */}
-              <div className="hidden lg:grid grid-cols-4 gap-4">
-                <div className="font-semibold text-[#000000] text-[16px]">Status</div>
-                {billingData.trialEndsAt && (
-                  <>
-                    <div className="font-semibold text-[#000000] text-[16px]">Start Date</div>
-                    <div className="font-semibold text-[#000000] text-[16px]">Next Billing Date</div>
-                  </>
-                )}
-                <div className="font-semibold text-[#000000] text-[16px]">Amount</div>
+            {subscriptionStatus?.cancelAtPeriodEnd && (
+              <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
+                <AlertTriangle className="h-4 w-4 text-orange-600" />
+                <span className="text-orange-700 text-sm">Subscription will cancel at period end</span>
+                <Button size="sm" variant="outline" onClick={handleReactivateSubscription} className="ml-auto">
+                  Reactivate
+                </Button>
               </div>
+            )}
 
-              {/* Values Row */}
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <div className="order-1">
-                  <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Status</div>
-                  <div className="text-[#000000] font-medium text-[13px]">
-                    {getStatusText(billingData.subscriptionStatus as any)}
-                  </div>
-                </div>
-                {billingData.trialEndsAt && (
-                  <>
-                    <div className="order-2">
-                      <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Start Date</div>
-                      <div className="text-[#000000] font-medium text-[13px]">
-                        {formatDate(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())}
-                      </div>
+            {/* {billingData && billingData.subscriptionStatus === 'active' && !subscriptionStatus?.cancelAtPeriodEnd && ( */}
+            {/* Cancellation Section - Show for active subscriptions with a plan selected */}
+            {billingData &&
+              billingData.plan &&
+              (billingData.subscriptionStatus === 'active' || billingData.subscriptionStatus === 'trialing') &&
+              !subscriptionStatus?.cancelAtPeriodEnd && (
+                <div className="pt-4 border-t border-gray-200">
+                  <div className="flex items-center justify-between">
+                    <div className="lg:mr-4">
+                      <h3 className="text-sm font-medium text-gray-900">Cancel Subscription</h3>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Cancel your subscription and retain access until the end of your billing period.
+                      </p>
                     </div>
-                    <div className="order-3">
-                      <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Next Billing Date</div>
-                      <div className="text-[#000000] font-medium text-[13px]">
-                        {formatDate(billingData.trialEndsAt)}
-                      </div>
-                    </div>
-                  </>
-                )}
-                <div className="order-4">
-                  <div className="text-sm text-[#000000] font-semibold lg:hidden mb-2">Amount</div>
-                  <div className="text-[#000000] font-medium text-[13px] flex items-baseline">
-                    <span>{formatPrice(billingData.plan.price, billingData.plan.interval).price}</span>
-                    <span className="text-[#000000] font-medium text-[13px] ml-0.5">
-                      {formatPrice(billingData.plan.price, billingData.plan.interval).interval}
-                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowCancelDialog(true)}
+                      className="text-red-600 border-red-300 hover:bg-red-50 "
+                    >
+                      Cancel Subscription
+                    </Button>
                   </div>
-                </div>
-              </div>
-
-              {/* Payment Method Section */}
-              <div className="pt-4 border-t border-gray-200">
-                <PaymentMethodManager
-                  paymentMethods={paymentMethods}
-                  defaultPaymentMethod={defaultPaymentMethod}
-                  onSetDefault={handleSetDefaultPaymentMethod}
-                  onRemove={handleRemovePaymentMethod}
-                  onAddSuccess={handlePaymentMethodManagerSuccess}
-                />
-              </div>
-
-              {subscriptionStatus?.cancelAtPeriodEnd && (
-                <div className="flex items-center gap-2 p-3 bg-orange-50 rounded-lg">
-                  <AlertTriangle className="h-4 w-4 text-orange-600" />
-                  <span className="text-orange-700 text-sm">Subscription will cancel at period end</span>
-                  <Button size="sm" variant="outline" onClick={handleReactivateSubscription} className="ml-auto">
-                    Reactivate
-                  </Button>
                 </div>
               )}
-
-              {/* {billingData && billingData.subscriptionStatus === 'active' && !subscriptionStatus?.cancelAtPeriodEnd && ( */}
-              {/* Cancellation Section - Show for active subscriptions */}
-              {billingData &&
-                (billingData.subscriptionStatus === 'active' || billingData.subscriptionStatus === 'trialing') &&
-                !subscriptionStatus?.cancelAtPeriodEnd && (
-                  <div className="pt-4 border-t border-gray-200">
-                    <div className="flex items-center justify-between">
-                      <div className="lg:mr-4">
-                        <h3 className="text-sm font-medium text-gray-900">Cancel Subscription</h3>
-                        <p className="text-xs text-gray-500 mt-1">
-                          Cancel your subscription and retain access until the end of your billing period.
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setShowCancelDialog(true)}
-                        className="text-red-600 border-red-300 hover:bg-red-50 "
-                      >
-                        Cancel Subscription
-                      </Button>
-                    </div>
-                  </div>
-                )}
-            </div>
           </div>
         )}
       </div>
 
       {/* Usage Tracking */}
-      {usageData && billingData && (
+      {usageData && billingData && billingData.plan && (
         <div className="bg-white rounded-lg p-6 shadow-sm border border-gray-200 mb-8">
           <h2 className="text-xl font-bold text-gray-900 mb-6">Current Usage</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -507,7 +595,7 @@ const MembershipPage: React.FC = () => {
         {plans
           .filter((plan) => (isAnnual ? plan.interval === 'year' : plan.interval === 'month'))
           .map((plan) => {
-            const isCurrentPlan = billingData?.plan.id === plan.id
+            const isCurrentPlan = billingData?.plan?.id === plan.id
             const isChanging = isChangingPlan && selectedPlan?.id === plan.id
 
             return (
@@ -607,13 +695,13 @@ const MembershipPage: React.FC = () => {
                     {isChanging ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Switching...
+                        {billingData?.plan?.id ? 'Switching...' : 'Selecting...'}
                       </>
                     ) : isCurrentPlan ? (
                       'CURRENT PLAN'
                     ) : (
                       <>
-                        SWITCH PLAN
+                        {billingData?.plan?.id ? 'SWITCH PLAN' : 'SELECT PLAN'}
                         {/* <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                         </svg> */}
@@ -687,14 +775,11 @@ const MembershipPage: React.FC = () => {
                 </Button>
               </div>
 
-              <PaymentMethodSetup
-                key="membership-payment-setup"
+              <PaymentMethodSetupMembership
+                key="membership-payment-setup-new"
                 onSuccess={handlePaymentMethodSuccess}
                 onError={handlePaymentMethodError}
-                onSkip={handlePaymentMethodSkip}
-                onPaymentStateChange={() => {}}
                 onAddPaymentMethodRef={() => {}}
-                showSkipOption={false}
               />
             </div>
           </div>

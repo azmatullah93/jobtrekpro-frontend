@@ -1,0 +1,215 @@
+import React, { useState } from 'react'
+import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
+import { stripePromise } from '@/lib/stripe'
+import { billingApi } from '@/lib/billingApi'
+import { useToast } from '@/hooks/use-toast'
+import { Button } from '@/components/ui/button'
+import { Loader2 } from 'lucide-react'
+
+const cardElementOptions = {
+  style: {
+    base: {
+      fontSize: '16px',
+      color: '#424770',
+      '::placeholder': {
+        color: '#aab7c4',
+      },
+    },
+    invalid: {
+      color: '#9e2146',
+    },
+  },
+  hidePostalCode: true,
+  disableLink: true,
+}
+
+interface PaymentMethodSetupMembershipProps {
+  onSuccess: (message: string) => void
+  onError: (message: string) => void
+  onAddPaymentMethodRef: (ref: (() => Promise<void>) | null) => void
+}
+
+const PaymentMethodFormMembership: React.FC<{
+  onSuccess: (message: string) => void
+  onError: (message: string) => void
+  onAddPaymentMethodRef: (ref: (() => Promise<void>) | null) => void
+}> = ({ onSuccess, onError, onAddPaymentMethodRef }) => {
+  const stripe = useStripe()
+  const elements = useElements()
+  const [loading, setLoading] = useState(false)
+  const [cardComplete, setCardComplete] = useState(false)
+  const { toast } = useToast()
+
+  // Store the addPaymentMethod function for parent to call
+  const addPaymentMethod = React.useCallback(async () => {
+    if (!stripe || !elements) {
+      onError('Stripe is not loaded')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      // Check if user has existing payment methods
+      const { paymentMethods } = await billingApi.getPaymentMethods()
+      const hasExistingPaymentMethods = paymentMethods.length > 0
+
+      // Get client secret from backend
+      const { clientSecret } = await billingApi.setupPaymentMethod()
+      
+      // Confirm setup intent
+      const { error, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
+        payment_method: {
+          card: elements.getElement(CardElement)!,
+          billing_details: {
+            name: 'User Name', // You can get this from user profile
+            email: 'user@example.com', // You can get this from user profile
+          },
+        },
+      })
+
+      if (error) {
+        onError(error.message || 'Payment method setup failed')
+      } else {
+        // If this is the first payment method, set it as default
+        if (!hasExistingPaymentMethods && setupIntent?.payment_method) {
+          try {
+            await billingApi.setDefaultPaymentMethod(setupIntent.payment_method as string)
+            console.log('Set first payment method as default')
+          } catch (error) {
+            console.error('Failed to set default payment method:', error)
+            // Don't fail the whole operation if setting default fails
+          }
+        }
+        onSuccess('Payment method added successfully!')
+      }
+    } catch (error: any) {
+      onError(error.message || 'An unexpected error occurred')
+    } finally {
+      setLoading(false)
+    }
+  }, [stripe, elements, onError, onSuccess])
+
+  // Expose the function to parent
+  React.useEffect(() => {
+    onAddPaymentMethodRef(addPaymentMethod)
+  }, [addPaymentMethod, onAddPaymentMethodRef])
+
+  const handleCardChange = (event: any) => {
+    setCardComplete(event.complete)
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!stripe || !elements) {
+      onError('Stripe is not loaded')
+      return
+    }
+
+    if (!cardComplete) {
+      onError('Please complete the card information')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      // Check if user has existing payment methods
+      const { paymentMethods } = await billingApi.getPaymentMethods()
+      const hasExistingPaymentMethods = paymentMethods.length > 0
+
+      // Get client secret from backend
+      const { clientSecret } = await billingApi.setupPaymentMethod()
+      
+      // Confirm setup intent
+      const { error, setupIntent } = await stripe.confirmCardSetup(clientSecret, {
+        payment_method: {
+          card: elements.getElement(CardElement)!,
+          billing_details: {
+            name: 'User Name', // You can get this from user profile
+            email: 'user@example.com', // You can get this from user profile
+          },
+        },
+      })
+
+      if (error) {
+        onError(error.message || 'Payment method setup failed')
+      } else {
+        // If this is the first payment method, set it as default
+        if (!hasExistingPaymentMethods && setupIntent?.payment_method) {
+          try {
+            await billingApi.setDefaultPaymentMethod(setupIntent.payment_method as string)
+            console.log('Set first payment method as default')
+          } catch (error) {
+            console.error('Failed to set default payment method:', error)
+            // Don't fail the whole operation if setting default fails
+          }
+        }
+        onSuccess('Payment method added successfully!')
+      }
+    } catch (error: any) {
+      onError(error.message || 'An unexpected error occurred')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <label className="text-sm font-semibold text-black">Card Information</label>
+        <div className="p-3 border border-[#686D76] rounded-[10px] bg-white">
+          <CardElement 
+            options={cardElementOptions}
+            onChange={handleCardChange}
+          />
+        </div>
+      </div>
+
+      {/* Submit Button - Always show for membership page */}
+      <div className="pt-4">
+        <Button
+          type="submit"
+          disabled={!cardComplete || loading}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              Adding Payment Method...
+            </>
+          ) : (
+            'Add Payment Method'
+          )}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+const PaymentMethodSetupMembership: React.FC<PaymentMethodSetupMembershipProps> = ({ 
+  onSuccess, 
+  onError, 
+  onAddPaymentMethodRef
+}) => {
+  console.log('PaymentMethodSetupMembership rendered - this should NOT have skip option')
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-[24px] font-semibold text-[#000000] mb-2">Payment Information</h2>
+        <p className="text-gray-600 mb-4">Add a payment method to continue after your trial ends.</p>
+      </div>
+      
+      <Elements stripe={stripePromise}>
+        <PaymentMethodFormMembership 
+          onSuccess={onSuccess} 
+          onError={onError} 
+          onAddPaymentMethodRef={onAddPaymentMethodRef}
+        />
+      </Elements>
+    </div>
+  )
+}
+
+export default PaymentMethodSetupMembership

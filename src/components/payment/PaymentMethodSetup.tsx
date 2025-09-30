@@ -20,6 +20,8 @@ const cardElementOptions = {
       color: '#9e2146',
     },
   },
+  hidePostalCode: true,
+  disableLink: true,
 }
 
 interface PaymentMethodSetupProps {
@@ -58,6 +60,12 @@ const PaymentMethodForm: React.FC<{
 
   // Store the addPaymentMethod function for parent to call
   const addPaymentMethod = React.useCallback(async () => {
+    // If skip is checked, don't process payment
+    if (skipPayment) {
+      onSkip()
+      return
+    }
+
     if (!stripe || !elements) {
       onError('Stripe is not loaded')
       return
@@ -104,7 +112,7 @@ const PaymentMethodForm: React.FC<{
     } finally {
       setLoading(false)
     }
-  }, [stripe, elements, onError, onSuccess])
+  }, [stripe, elements, onError, onSuccess, skipPayment, onSkip])
 
   // Expose the function to parent
   React.useEffect(() => {
@@ -188,9 +196,8 @@ const PaymentMethodForm: React.FC<{
         </div>
       </div>
       
-      {/* Skip Payment Option - Only show if showSkipOption is true */}
-      {showSkipOption === true && (
-        <div className="flex items-center space-x-2">
+      {/* Skip Payment Option - Always show for onboarding */}
+      <div className="flex items-center space-x-2">
           <Checkbox 
             id="skip-payment" 
             checked={skipPayment}
@@ -202,26 +209,9 @@ const PaymentMethodForm: React.FC<{
           >
             Skip adding card details for now and continue setup
           </label>
-        </div>
-      )}
-
-      {/* Submit Button */}
-      <div className="pt-4">
-        <Button
-          type="submit"
-          disabled={(!showSkipOption && !cardComplete) || (showSkipOption && !skipPayment && !cardComplete) || loading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              {showSkipOption && skipPayment ? 'Skipping...' : 'Adding Payment Method...'}
-            </>
-          ) : (
-            showSkipOption && skipPayment ? 'Skip Payment Setup' : 'Add Payment Method'
-          )}
-        </Button>
       </div>
+
+      {/* No submit button for onboarding - only skip option */}
     </form>
   )
 }
