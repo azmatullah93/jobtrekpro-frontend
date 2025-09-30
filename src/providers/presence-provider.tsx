@@ -6,7 +6,6 @@ import { UserModel, UserRole } from '@/features/user/user.schema'
 import api from '@/lib/axios'
 import pusher from '@/lib/pusher'
 import { ApiResponse } from '@/types/common'
-import { useCounter, useInterval } from '@mantine/hooks'
 import { useQuery } from '@tanstack/react-query'
 import { PresenceChannel } from 'pusher-js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -23,7 +22,6 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
     const { user } = useAuth()
     const [onlineUsers, setOnlineUsers] = useState<Record<string, OnlineUser>>({})
     const [lastSeen, setLastSeen] = useState<Record<UserModel['id'], string | null>>({})
-    const [counter, { increment }] = useCounter()
 
     const { data: business } = useQuery({
         enabled: !!user?.id,
@@ -34,22 +32,17 @@ export default function PresenceProvider({ children }: { children: React.ReactNo
         }
     })
 
-    const { data: lastSeenData, isLoading: lastSeenLoading } = useQuery({
+    const { data: lastSeenData } = useQuery({
         enabled: !!user?.id,
-        queryKey: ['last-seen', user?.id, counter],
+        queryKey: ['last-seen', user?.id],
         queryFn: async () => {
             const { data } = await api.get<ApiResponse<Record<UserModel['id'], string | null>>>('/business/last-seen')
             return data.data
-        }
+        },
+        refetchInterval: 5000, // Refetch every 5 seconds
+        refetchIntervalInBackground: true, // Continue refetching when tab is not active
+        staleTime: 4000 // Consider data stale after 4 seconds
     })
-
-    const interval = useInterval(() => !lastSeenLoading && increment(), 1000)
-
-    useEffect(() => {
-        interval.start()
-
-        return interval.stop
-    }, [interval])
 
     useEffect(() => {
         if (lastSeenData) {

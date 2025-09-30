@@ -5,11 +5,11 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth } from '@/contexts/AuthContext'
-import { useBusinessDirectory } from '@/features/business/hooks'
-import { MixedBusinessDirectory } from '@/features/business/schemas'
 import { OPEN_CREATE_INBOX_GROUP_MODAL } from '@/features/inbox/events'
 import { useCreateChatGroup } from '@/features/inbox/hooks'
+import { useInbox } from '@/features/inbox/hooks/use-inbox'
 import { CreateChatGroup, CreateChatGroupSchema } from '@/features/inbox/schemas'
+import { InboxContact } from '@/features/inbox/schemas/inbox-contact.schema'
 import { useEvent } from '@/hooks'
 import { Id } from '@/lib/schemas'
 import { zodResolver } from '@/lib/utils'
@@ -22,14 +22,9 @@ export default function CreateChatGroupModal() {
     const { user } = useAuth()
     const { on } = useEvent()
     const [opened, handlers] = useDisclosure(false)
-    const [participants, setParticipants] = useState<(MixedBusinessDirectory & { added: boolean })[]>([])
+    const [participants, setParticipants] = useState<(InboxContact & { added: boolean })[]>([])
     const { mutate, isPending } = useCreateChatGroup()
-
-    const {
-        data: businessDirectory,
-        isLoading: isLoadingBusinessDirectory,
-        refetch: refetchBusinessDirectory
-    } = useBusinessDirectory()
+    const { contacts } = useInbox()
 
     const form = useForm<CreateChatGroup>({
         resolver: zodResolver(CreateChatGroupSchema),
@@ -43,33 +38,24 @@ export default function CreateChatGroupModal() {
     useEffect(() => {
         return on(OPEN_CREATE_INBOX_GROUP_MODAL, () => {
             handlers.open()
-
-            if (!isLoadingBusinessDirectory) {
-                refetchBusinessDirectory()
-            }
         })
-    }, [on, handlers, isLoadingBusinessDirectory, refetchBusinessDirectory])
+    }, [on, handlers])
 
+    // Convert contacts to participants when contacts or modal opens
     useEffect(() => {
-        if (businessDirectory && !isLoadingBusinessDirectory) {
-            setParticipants(() => {
-                const participants = [
-                    { ...businessDirectory.data.admin, added: false },
-                    ...businessDirectory.data.vas.map((participant) => ({ ...participant, added: false })),
-                    ...businessDirectory.data.contractors.map((participant) => ({ ...participant, added: false })),
-                    ...businessDirectory.data.clients.map((participant) => ({ ...participant, added: false }))
-                ]
-
-                return participants.filter((participant) => {
-                    if (participant.role !== 'client') {
-                        return participant.userId !== user?.id
-                    }
-
-                    return true
-                })
+        if (contacts.length > 0) {
+            const filteredContacts = contacts.filter((contact) => {
+                // Exclude current user from participants
+                if ('userId' in contact && contact.userId) {
+                    return contact.userId !== user?.id
+                }
+                // Include clients (they don't have userId)
+                return contact.role === 'client'
             })
+
+            setParticipants(filteredContacts.map((contact) => ({ ...contact, added: false })))
         }
-    }, [businessDirectory, isLoadingBusinessDirectory, user?.id])
+    }, [contacts, user?.id])
 
     useEffect(() => {
         form.setValue(
@@ -77,7 +63,7 @@ export default function CreateChatGroupModal() {
             participants
                 .filter((participant) => participant.added)
                 .map((participant) => ({
-                    id: participant.role === 'client' ? participant.id : participant.userId,
+                    id: participant.role === 'client' ? participant.id : (participant as any).userId,
                     type: participant.role === 'client' ? 'client' : 'user'
                 }))
         )
@@ -87,7 +73,9 @@ export default function CreateChatGroupModal() {
         console.log('Creating group...')
 
         mutate(data, {
-            onSuccess: () => {
+            onSuccess: (response) => {
+                // Add the new chat to the inbox context
+                // This will be handled automatically by the chat groups refetch
                 close()
             }
         })
@@ -162,7 +150,7 @@ export default function CreateChatGroupModal() {
 
                         <div className="flex flex-col gap-y-4">
                             <span className="font-semibold text-sm">Participants List</span>
-                            {isLoadingBusinessDirectory ? (
+                            {contacts.length === 0 ? (
                                 <Skeleton className="w-full h-10" />
                             ) : (
                                 <>

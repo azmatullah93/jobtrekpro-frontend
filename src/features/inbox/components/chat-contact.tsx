@@ -30,6 +30,9 @@ export default function ChatContact({ chatGroup, ...props }: Props) {
 
     const lastMessage = useMemo(() => {
         const message = chatGroup.messages?.[0]
+
+        if (!message) return 'No messages yet'
+
         const participant = otherParticipants.find(
             (p) =>
                 p.participantId === message?.participant.participantId &&

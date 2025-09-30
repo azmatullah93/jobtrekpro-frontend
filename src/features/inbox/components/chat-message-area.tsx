@@ -1,9 +1,9 @@
 import { useAuth } from '@/contexts/AuthContext'
-import pusher from '@/lib/pusher'
 import { cn } from '@/lib/utils'
-import { ComponentProps, useEffect } from 'react'
+import { ComponentProps, useEffect, useRef } from 'react'
 import { ChatMessage, ChatMessageSkeleton } from '.'
 import { useChatMessages, useMessageStore } from '../hooks'
+import { useInbox } from '../hooks/use-inbox'
 import { ChatGroupModel, ChatMessageModel } from '../schemas'
 
 interface Props extends ComponentProps<'div'> {
@@ -12,32 +12,50 @@ interface Props extends ComponentProps<'div'> {
 
 export default function ChatMessageArea({ chatGroupId, className, ...props }: Props) {
     const { user } = useAuth()
-    const { data, isLoading, isSuccess, refetch } = useChatMessages(chatGroupId, {
+    const { chatChannel } = useInbox()
+    const { push, pushMany, messages, clear } = useMessageStore([])
+    const hasInitiallyFetched = useRef(false)
+
+    // Only fetch messages once when chatGroupId changes
+    const { data, isLoading, isSuccess } = useChatMessages(chatGroupId, {
+        enabled: !!chatGroupId && !hasInitiallyFetched.current,
         refetchOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false
     })
-    const { push, pushMany, messages, clear } = useMessageStore([])
 
+    // Handle initial message fetch
     useEffect(() => {
-        if (isSuccess && data) {
+        if (isSuccess && data && !hasInitiallyFetched.current) {
             pushMany(data.data)
+            hasInitiallyFetched.current = true
         }
     }, [data, isSuccess, pushMany])
 
+    // Reset fetch flag when chatGroupId changes
     useEffect(() => {
-        const channelId = `private-chat-group-${chatGroupId}`
-        const channel = pusher.subscribe(channelId)
+        hasInitiallyFetched.current = false
+        clear()
+    }, [chatGroupId, clear])
 
-        channel.bind('message:created', (data: ChatMessageModel) => {
+    // Bind to message creation events using the channel directly
+    useEffect(() => {
+        console.log('chatChannel', chatChannel)
+
+        if (!chatChannel) return
+
+        const handleMessageCreated = (data: ChatMessageModel) => {
             push(data)
-        })
+        }
+
+        // Manually bind to the message creation event
+        chatChannel.bind('message:created', handleMessageCreated)
 
         return () => {
-            pusher.unsubscribe(channelId)
-            clear()
+            // Unbind when component unmounts or channel changes
+            chatChannel.unbind('message:created', handleMessageCreated)
         }
-    }, [chatGroupId, clear, push])
+    }, [chatChannel, push])
 
     return (
         <div className={cn('flex-col overflow-y-auto px-6 py-10', className)} {...props}>

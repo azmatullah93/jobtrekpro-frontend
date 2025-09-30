@@ -2,12 +2,14 @@ import { Accordion, AccordionContent, AccordionItem } from '@/components/ui/acco
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useAuth } from '@/contexts/AuthContext'
 import { UploadModel, useCreateUpload, useDeleteUpload } from '@/features/upload'
 import { cn } from '@/lib/utils'
-import { useDisclosure, useFileDialog } from '@mantine/hooks'
+import { useDebouncedCallback, useDisclosure, useFileDialog } from '@mantine/hooks'
 import { Loader2, Paperclip, Plus, Send, Smile, X } from 'lucide-react'
 import { ComponentProps, MouseEvent, useCallback, useState } from 'react'
 import { useSendChatMessage } from '../hooks/chat-message.hooks'
+import { useInbox } from '../hooks/use-inbox'
 import { ChatGroupModel } from '../schemas'
 
 interface Props extends ComponentProps<'div'> {
@@ -18,10 +20,29 @@ interface Props extends ComponentProps<'div'> {
 export default function ChatMessageComposer({ chatGroupId, className, ...props }: Props) {
     const [attachmentsOpened, attachmentsHandlers] = useDisclosure()
     const [uploadedFile, setUploadedFile] = useState<UploadModel | null>(null)
+    const { user } = useAuth()
+    const { chatChannel } = useInbox()
 
     const { mutate, isPending } = useSendChatMessage(chatGroupId)
     const { mutate: uploadFile, isPending: isUploading } = useCreateUpload()
     const { mutate: deleteUpload, isPending: isDeleting } = useDeleteUpload()
+
+    // Debounced typing indicator
+    const dispatchTypingEvent = useDebouncedCallback(
+        useCallback(() => {
+            console.log('Callback fired for typing event')
+
+            if (chatChannel && user?.id && user.firstName) {
+                console.log('dispatching typing event')
+
+                chatChannel.trigger('client-typing', {
+                    userId: user.id,
+                    firstName: user.firstName
+                })
+            }
+        }, [chatChannel, user?.id, user?.firstName]),
+        500
+    )
 
     const { open } = useFileDialog({
         accept: 'image/jpeg,image/jpg,image/png,image/gif,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv',
@@ -170,6 +191,13 @@ export default function ChatMessageComposer({ chatGroupId, className, ...props }
                             e.preventDefault()
                             sendMessage()
                         }
+                    }}
+                    onKeyUp={(e) => {
+                        if (e.key === 'Enter' && e.shiftKey && e.ctrlKey) {
+                            return e.preventDefault()
+                        }
+
+                        dispatchTypingEvent()
                     }}
                 />
 
