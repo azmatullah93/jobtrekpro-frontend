@@ -1,32 +1,8 @@
-import { ClientModelSchema } from '@/features/client/schemas'
-import { ProfileModelSchema } from '@/features/user/profile.schema'
-import { UserModelSchema, UserRole } from '@/features/user/user.schema'
+import { UserRole } from '@/features/user/user.schema'
 import { ModelSchema, TimestampSchema } from '@/lib/schemas'
 import z from 'zod'
-import { ChatMessageModelSchema } from '.'
-
-export const ChatGroupParticipantSchema = z.object({
-    participantType: z.enum(['user', 'client']),
-    participantId: z.string(),
-    role: z.enum(['admin', 'member'])
-})
-
-const ChatGroupUserParticipantModelSchema = ChatGroupParticipantSchema.omit({ participantType: true }).extend({
-    participantType: z.literal('user'),
-    user: UserModelSchema.extend({
-        profile: ProfileModelSchema
-    })
-})
-
-const ChatGroupClientParticipantModelSchema = ChatGroupParticipantSchema.omit({ participantType: true }).extend({
-    participantType: z.literal('client'),
-    client: ClientModelSchema
-})
-
-export const ChatGroupParticipantModelSchema = z.discriminatedUnion('participantType', [
-    ChatGroupUserParticipantModelSchema,
-    ChatGroupClientParticipantModelSchema
-])
+import { ChatMessageModelSchema } from './chat-message.schema'
+import { ChatGroupParticipantModelSchema } from './chat-participant.schema'
 
 export const ChatGroupSchema = z.object({
     name: z.string().max(255),
@@ -40,18 +16,6 @@ export const ChatGroupModelSchema = ModelSchema.extend(ChatGroupSchema.shape).ex
     messages: z.array(ChatMessageModelSchema).nullish()
 })
 
-// export const IndividualChatGroupSchema = ChatGroupSchema.extend({
-//   type: z.literal('Individual')
-// })
-
-// export const GroupChatGroupSchema = ChatGroupSchema.extend({
-//   name: z.string().max(255),
-//   type: z.literal('Group'),
-//   description: z.string().max(65535).nullish()
-// })
-
-// z.discriminatedUnion('type', [IndividualChatGroupSchema, GroupChatGroupSchema])
-
 export const ChatGroupContactSchema = z.object({
     id: z.string(),
     name: z.string(),
@@ -61,8 +25,7 @@ export const ChatGroupContactSchema = z.object({
 export type ChatGroup = z.infer<typeof ChatGroupSchema>
 // export type IndividualChatGroup = z.infer<typeof IndividualChatGroupSchema>
 // export type GroupChatGroup = z.infer<typeof GroupChatGroupSchema>
-export type ChatGroupUserParticipantModel = z.infer<typeof ChatGroupUserParticipantModelSchema>
-export type ChatGroupClientParticipantModel = z.infer<typeof ChatGroupClientParticipantModelSchema>
+
 export type ChatGroupModel = z.infer<typeof ChatGroupModelSchema>
 export type ChatGroupContact = z.infer<typeof ChatGroupContactSchema>
 

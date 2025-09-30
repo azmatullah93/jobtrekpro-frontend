@@ -1,7 +1,7 @@
 import { UploadModelSchema } from '@/features/upload'
 import { ModelSchema } from '@/lib/schemas'
 import { z } from 'zod'
-import { ChatGroupParticipantModelSchema } from '.'
+import { ChatGroupParticipantModelSchema } from './chat-participant.schema'
 
 export const ChatMessageTypeSchema = z.enum(['Text', 'Image', 'Video', 'Audio', 'File', 'Location', 'Link', 'System'])
 
