@@ -25,6 +25,7 @@ const DashboardLayout = () => {
   const navigate = useNavigate()
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [profileLoading, setProfileLoading] = useState(false)
+  const [sidebarWidth, setSidebarWidth] = useState<string>('254px')
 
   // Fetch profile when user or role changes
   useEffect(() => {
@@ -98,6 +99,22 @@ const DashboardLayout = () => {
     }
   }, [user?.id, user?.role]) // Re-run if user ID or role changes
 
+  // Compute responsive sidebar width to keep placeholder and sidebar in sync
+  useEffect(() => {
+    const computeWidth = () => {
+      const w = typeof window !== 'undefined' ? window.innerWidth : 1536
+      if (w >= 1536) return '254px' // 2xl
+      if (w >= 1280) return '230px' // xl
+      if (w >= 1024) return '220px' // lg (laptops)
+      if (w >= 768) return '200px' // md (tablets)
+      return '180px' // mobile
+    }
+    const update = () => setSidebarWidth(computeWidth())
+    update()
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+
   const handleSignOut = async () => {
     try {
       await signOut()
@@ -144,7 +161,12 @@ const DashboardLayout = () => {
 
   return (
     <ProfileGuard>
-      <SidebarProvider>
+      <SidebarProvider
+        style={{
+          '--sidebar-width': sidebarWidth,
+          '--sidebar-width-icon': '3.5rem'
+        } as React.CSSProperties}
+      >
         <div className="flex min-h-screen lg:w-full bg-[#F5F8FF]">
           <AppSidebar />
           <div className="flex flex-col flex-1">

@@ -39,7 +39,7 @@ export default function VADashboard() {
         const w = typeof window !== 'undefined' ? window.innerWidth : 1024
         // Tailwind breakpoints: md=768, lg=1024, xl=1280, 2xl=1536
         if (w >= 1536) return 5 // 2xl
-        if (w >= 1280) return 4 // xl (large desktops)
+        if (w >= 1280) return 3 // xl (large desktops)
         if (w >= 1024) return 3 // lg (iPad Pro, Next Hub - 3 columns)
         if (w >= 768) return 2 // md (tablets - 2 columns)
         return 2 // sm and below
@@ -384,7 +384,7 @@ export default function VADashboard() {
                     </div>
 
                     {/* Task Cards Grid - Desktop */}
-                    <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-[13px]">
+                    <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5 gap-[13px]">
                         {pagedTasks.map((task) => (
                             <div
                                 key={task.id}
