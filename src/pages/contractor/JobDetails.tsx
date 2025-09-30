@@ -14,6 +14,11 @@ interface JobDetails {
   description?: string
   status: string
   priority: string
+  jobTag?: string
+  selectedTags?: string[]
+  // Backend may return snake_case
+  job_tag?: string
+  selected_tags?: string[]
   locationAddress?: string
   scheduledDate?: string
   totalAmount?: number
@@ -57,6 +62,11 @@ export default function ContractorJobDetails() {
       setLoading(true)
       const response = await api.get(`/jobs/offers/${token}/details`)
       if (response.data?.success) {
+        console.log('🔍 Contractor fetchJobDetails - response data:', response.data.data)
+        console.log('🔍 Contractor fetchJobDetails - job_tag:', response.data.data.job_tag)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags:', response.data.data.selected_tags)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags type:', typeof response.data.data.selected_tags)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags is array:', Array.isArray(response.data.data.selected_tags))
         setJob(response.data.data)
       } else {
         setError('Job offer not found or has expired')
@@ -552,7 +562,19 @@ export default function ContractorJobDetails() {
             time: job.scheduledDate ? formatDate(job.scheduledDate) : undefined,
             assignedTech: job.client.name,
             status: job.status,
-            tags: [job.priority],
+            tags: (() => {
+              // Debug: Log the job data to see what's available
+              console.log('🔍 Contractor JobDetails - job data for tags:', job)
+              console.log('🔍 Contractor JobDetails - selectedTags:', job.selectedTags)
+              console.log('🔍 Contractor JobDetails - selected_tags:', job.selected_tags)
+              console.log('🔍 Contractor JobDetails - jobTag:', job.jobTag)
+              console.log('🔍 Contractor JobDetails - job_tag:', job.job_tag)
+              
+              // Use the same logic as admin modal to get tags
+              if (Array.isArray(job.selectedTags) && job.selectedTags.length) return job.selectedTags
+              if (Array.isArray(job.selected_tags) && job.selected_tags.length) return job.selected_tags
+              return job.jobTag ? [job.jobTag] : job.job_tag ? [job.job_tag] : []
+            })(),
             notes: job.description,
             invoiceAmount: (() => {
               // Use the same calculation as admin modal for consistency

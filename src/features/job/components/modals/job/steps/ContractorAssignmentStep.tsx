@@ -819,11 +819,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                   key={contractor.id}
                   className={`border rounded-lg p-4 flex items-center gap-4 ${getMatchColor(matchPercentage)}`}
                 >
-                  <Checkbox
-                    checked={selectedContractors.includes(contractor.id)}
-                    onCheckedChange={() => handleContractorSelect(contractor.id)}
-                    className="w-4 h-4"
-                  />
+                 
                   <div className="flex-1">
                     <div className="font-medium text-sm flex items-center gap-2">
                       <span className="text-lg font-bold text-blue-600">#{index + 1}</span>
