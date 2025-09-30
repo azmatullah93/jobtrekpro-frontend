@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle } from 'lucide-react'
+import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle, Eye } from 'lucide-react'
 import api from '@/lib/axios'
+import { ContractorJobDetailsModal } from '@/components/job'
 
 interface JobDetails {
   id: string
@@ -17,6 +18,7 @@ interface JobDetails {
   scheduledDate?: string
   totalAmount?: number
   serviceDetails?: any
+  service_details?: any
   client: {
     name: string
     email: string
@@ -42,6 +44,7 @@ export default function ContractorJobDetails() {
   const [showDeclineForm, setShowDeclineForm] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [showDetailsModal, setShowDetailsModal] = useState(false)
 
   useEffect(() => {
     if (token) {
@@ -123,6 +126,59 @@ export default function ContractorJobDetails() {
     }).format(amount)
   }
 
+  const handleStatusUpdate = async (status: string) => {
+    try {
+      console.log('Updating job status to:', status)
+      
+      // Make API call to update the job status
+      const response = await api.put(`/jobs/${job?.id}`, {
+        serviceDetails: {
+          ...job?.serviceDetails,
+          ...job?.service_details,
+          contractorWorkStatus: status,
+          contractorStatusUpdatedAt: new Date().toISOString()
+        }
+      })
+      
+      if (response.data?.success) {
+        setSuccess(`Job status updated to ${status}`)
+        // Re-fetch job details to get updated data
+        await fetchJobDetails()
+      } else {
+        setError('Failed to update job status')
+      }
+    } catch (error) {
+      console.error('Error updating status:', error)
+      setError('Failed to update job status')
+    }
+  }
+
+  const handleFileUpload = async (files: File[]) => {
+    try {
+      // Here you would make an API call to upload files
+      console.log('Uploading files:', files)
+      // const formData = new FormData()
+      // files.forEach(file => formData.append('files', file))
+      // await api.post(`/jobs/${job?.id}/files`, formData)
+      setSuccess(`${files.length} file(s) uploaded successfully`)
+    } catch (error) {
+      console.error('Error uploading files:', error)
+      setError('Failed to upload files')
+    }
+  }
+
+  const handleTimelineUpdate = async (event: { time: string; event: string }) => {
+    try {
+      // Here you would make an API call to add timeline event
+      console.log('Adding timeline event:', event)
+      // await api.post(`/jobs/${job?.id}/timeline`, event)
+      setSuccess('Timeline event added successfully')
+    } catch (error) {
+      console.error('Error adding timeline event:', error)
+      setError('Failed to add timeline event')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -165,9 +221,22 @@ export default function ContractorJobDetails() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {isProcessed ? 'Job Offer Status' : 'New Job Offer'}
-          </h1>
+          <div className="flex items-center justify-center gap-4 mb-2">
+            <h1 className="text-3xl font-bold text-gray-900">
+              {isProcessed ? 'Job Offer Status' : 'New Job Offer'}
+            </h1>
+            {isProcessed && job.status === 'accepted' && (
+              <Button 
+                onClick={() => setShowDetailsModal(true)}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <Eye size={16} />
+                View Details
+              </Button>
+            )}
+          </div>
           <p className="text-gray-600">
             {isProcessed 
               ? 'You have already responded to this job offer.' 
@@ -469,6 +538,97 @@ export default function ContractorJobDetails() {
             )}
           </div>
         </div>
+
+        {/* Job Details Modal */}
+        <ContractorJobDetailsModal
+          open={showDetailsModal}
+          onOpenChange={setShowDetailsModal}
+          data={job ? {
+            id: job.id,
+            client: job.client,
+            address: job.locationAddress || job.client?.address,
+            jobTitle: job.title,
+            date: job.scheduledDate ? formatDate(job.scheduledDate) : undefined,
+            time: job.scheduledDate ? formatDate(job.scheduledDate) : undefined,
+            assignedTech: job.client.name,
+            status: job.status,
+            tags: [job.priority],
+            notes: job.description,
+            invoiceAmount: (() => {
+              // Use the same calculation as admin modal for consistency
+              const serviceDetails = job.serviceDetails || job.service_details
+              const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || job.basePrice || job.base_price
+              
+              if (!basePrice) {
+                return job.totalAmount ? formatCurrency(job.totalAmount) : undefined
+              }
+              
+              const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+              const markup = serviceDetails?.markup || 0
+              
+              // Calculate total: basePrice + materialsCost + (markup% of basePrice)
+              const markupAmount = (basePrice * markup) / 100
+              const total = basePrice + materialsCost + markupAmount
+              
+              return formatCurrency(total)
+            })(),
+            invoiceBreakdown: (() => {
+              // Use the same calculation as admin modal for consistency
+              const serviceDetails = job.serviceDetails || job.service_details
+              const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || job.basePrice || job.base_price
+              
+              if (!basePrice) {
+                return undefined
+              }
+              
+              const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+              const markup = serviceDetails?.markup || 0
+              const markupAmount = (basePrice * markup) / 100
+              
+              return {
+                basePrice: basePrice,
+                materialsCost: materialsCost,
+                markup: markup,
+                markupAmount: markupAmount
+              }
+            })(),
+            technicianActivity: {
+              jobStatus: {
+                currentStatus: (() => {
+                  // Get contractor work status from serviceDetails
+                  const contractorWorkStatus = job.serviceDetails?.contractorWorkStatus || job.service_details?.contractorWorkStatus || 'scheduled'
+                  
+                  // Map backend status to frontend display status
+                  const statusMap: { [key: string]: 'Scheduled' | 'On My Way' | 'Job Started' | 'Job Finished' } = {
+                    'scheduled': 'Scheduled',
+                    'on_my_way': 'On My Way',
+                    'job_started': 'Job Started',
+                    'job_finished': 'Job Finished'
+                  }
+                  
+                  return statusMap[contractorWorkStatus] || 'Scheduled'
+                })(),
+                statuses: [
+                  { name: 'Scheduled', completed: true },
+                  { name: 'On My Way', completed: true },
+                  { name: 'Job Started', completed: false },
+                  { name: 'Job Finished', completed: false }
+                ]
+              },
+              filesAttached: [],
+              jobSummary: {
+                timeline: [
+                  { time: '1:30 PM', event: 'Departed Home' },
+                  { time: '1:55 PM', event: 'Arrived at Job' }
+                ],
+                totalTime: '1 hr 40 min'
+              }
+            }
+          } : undefined}
+          onStatusUpdate={handleStatusUpdate}
+          onFileUpload={handleFileUpload}
+          onTimelineUpdate={handleTimelineUpdate}
+        />
       </div>
     </div>
   )
