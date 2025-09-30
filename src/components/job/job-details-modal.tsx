@@ -19,13 +19,7 @@ interface AssignmentRequest {
   responseTime: string | null
 }
 
-interface JobDetailsModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  role: UserRole
-  onRefresh?: () => void
-  isRefreshing?: boolean
-  data?: {
+interface JobData {
     id?: string
     client?: {
       name: string
@@ -113,6 +107,19 @@ interface JobDetailsModalProps {
       phone?: string
       emailSentAt?: string
     }>
+    selectedContractors?: Array<{
+      id: string
+      name: string
+      email: string
+      phone?: string
+      specializations?: string[]
+      hourlyRate?: number
+      matchPercentage?: number
+      availability?: string
+      serviceRadius?: number
+      skillLevel?: string
+      yearsExperience?: number
+    }>
     matchingContractors?: Array<{
       id: string
       name: string
@@ -126,6 +133,15 @@ interface JobDetailsModalProps {
       matchScore: number
     }>
   }
+
+
+interface JobDetailsModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  role: UserRole
+  onRefresh?: () => void
+  isRefreshing?: boolean
+  data?: JobData
   onStatusUpdate?: (status: string) => void
   onFileUpload?: (files: File[]) => void
   onTimelineUpdate?: (event: { time: string; event: string }) => void
@@ -414,27 +430,222 @@ export default function JobDetailsModal({
             {/* Contractors Contacted for This Job */}
             {data?.contractorsSentEmails && data.contractorsSentEmails.length > 0 && (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
+                <div className="flex items-center gap-2 mb-4">
                   <Bell size={20} className="text-green-600" />
                   <div>
                     <h3 className="font-semibold text-gray-900">Contractors Contacted</h3>
-                    <p className="text-sm text-gray-500">{data.contractorsSentEmails.length} contractors received emails for this job</p>
+                    <p className="text-sm text-gray-500">{data.contractorsSentEmails.length} contractors received job offers for this assignment</p>
                   </div>
                 </div>
                 
-                <div className="space-y-2">
-                  {data.contractorsSentEmails.slice(0, 3).map((contractor, index) => (
-                    <div key={index} className="flex items-center gap-2 text-sm">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <span className="text-gray-700">{contractor.name}</span>
-                      <span className="text-gray-500">({contractor.email})</span>
+                {/* Assignment Request Summary */}
+                <div className="grid grid-cols-3 gap-4 mb-4">
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle size={16} className="text-green-600" />
+                      <div>
+                        <div className="text-lg font-bold text-green-800">
+                          {data?.assignmentRequests?.filter(req => req.status === 'accepted').length || 0}
+                        </div>
+                        <div className="text-xs text-green-600">Accepted</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <Clock size={16} className="text-yellow-600" />
+                      <div>
+                        <div className="text-lg font-bold text-yellow-800">
+                          {data?.assignmentRequests?.filter(req => req.status === 'pending').length || 0}
+                        </div>
+                        <div className="text-xs text-yellow-600">Pending</div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                    <div className="flex items-center gap-2">
+                      <X size={16} className="text-red-600" />
+                      <div>
+                        <div className="text-lg font-bold text-red-800">
+                          {data?.assignmentRequests?.filter(req => req.status === 'rejected').length || 0}
+                        </div>
+                        <div className="text-xs text-red-600">Rejected</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Detailed Contractor List */}
+                <div className="space-y-3">
+                  <div className="text-sm font-medium text-gray-700 mb-2">Contractor Assignment Details:</div>
+                  {data.contractorsSentEmails.map((contractor, index) => {
+                    // Find corresponding assignment request
+                    const assignmentRequest = data?.assignmentRequests?.find(req => 
+                      req.contractorEmail === contractor.email || req.contractorName === contractor.name
+                    )
+                    
+                    return (
+                      <div key={index} className="border border-gray-200 rounded-lg p-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                              <User size={16} className="text-blue-600" />
+                            </div>
+                            <div>
+                              <div className="font-medium text-gray-900">{contractor.name}</div>
+                              <div className="text-sm text-gray-500">{contractor.email}</div>
+                              {contractor.phone && (
+                                <div className="text-xs text-gray-400">{contractor.phone}</div>
+                              )}
+                            </div>
+                          </div>
+                          
+                          <div className="text-right">
+                            {assignmentRequest ? (
+                              <div className="flex flex-col items-end gap-1">
+                                <Badge 
+                                  variant={assignmentRequest.status === 'accepted' ? 'default' : 
+                                         assignmentRequest.status === 'rejected' ? 'destructive' : 'secondary'}
+                                  className="text-xs"
+                                >
+                                  {assignmentRequest.status === 'accepted' ? 'Accepted' :
+                                   assignmentRequest.status === 'rejected' ? 'Rejected' : 'Pending'}
+                                </Badge>
+                                <div className="text-xs text-gray-500">
+                                  {assignmentRequest.responseTime || 'No response yet'}
+                                </div>
+                              </div>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">
+                                Contacted
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                        
+                        {assignmentRequest && (
+                          <div className="mt-2 pt-2 border-t border-gray-100">
+                            <div className="grid grid-cols-2 gap-4 text-xs text-gray-600">
+                              <div>
+                                <span className="font-medium">Request Sent:</span>
+                                <span className="ml-1">
+                                  {new Date(assignmentRequest.requestedAt).toLocaleString()}
+                                </span>
+                              </div>
+                              {assignmentRequest.respondedAt && (
+                                <div>
+                                  <span className="font-medium">Responded:</span>
+                                  <span className="ml-1">
+                                    {new Date(assignmentRequest.respondedAt).toLocaleString()}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+                
+                {/* Priority Information */}
+                {data.contractorsSentEmails.length > 1 && (
+                  <div className="mt-4 pt-4 border-t border-gray-200">
+                    <div className="flex items-center gap-2 text-sm text-gray-600">
+                      <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                      <span>
+                        <strong>Priority Assignment:</strong> Job offers were sent in priority order based on contractor match scores and availability
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Selected Contractors for Job Creation */}
+            {data?.selectedContractors && data.selectedContractors.length > 0 && (
+              <div className="bg-white border border-gray-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 mb-4">
+                  <User size={20} className="text-blue-600" />
+                  <div>
+                    <h3 className="font-semibold text-gray-900">Selected Contractors</h3>
+                    <p className="text-sm text-gray-500">Contractors selected during job creation process</p>
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  {data.selectedContractors.map((contractor, index) => (
+                    <div key={contractor.id || index} className="border border-gray-200 rounded-lg p-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <User size={16} className="text-blue-600" />
+                          </div>
+                          <div>
+                            <div className="font-medium text-gray-900">{contractor.name}</div>
+                            <div className="text-sm text-gray-500">{contractor.email}</div>
+                            {contractor.phone && (
+                              <div className="text-xs text-gray-400">{contractor.phone}</div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="text-right">
+                          <div className="flex items-center gap-2">
+                            <Badge 
+                              variant="secondary"
+                              className="text-xs"
+                            >
+                              Priority #{index + 1}
+                            </Badge>
+                            {contractor.matchPercentage && (
+                              <Badge 
+                                variant="outline"
+                                className="text-xs"
+                              >
+                                {Math.round(contractor.matchPercentage)}% Match
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-2 pt-2 border-t border-gray-100">
+                        <div className="grid grid-cols-2 gap-4 text-xs text-gray-600">
+                          <div>
+                            <span className="font-medium">Skills:</span>
+                            <span className="ml-1">
+                              {contractor.specializations?.join(', ') || 'General'}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="font-medium">Rate:</span>
+                            <span className="ml-1">
+                              ${contractor.hourlyRate || 'N/A'}/hr
+                            </span>
+                          </div>
+                        </div>
+                        
+                        {contractor.availability && (
+                          <div className="mt-1 text-xs text-gray-600">
+                            <span className="font-medium">Availability:</span>
+                            <span className="ml-1">{contractor.availability}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
-                  {data.contractorsSentEmails.length > 3 && (
-                    <div className="text-xs text-gray-500">
-                      +{data.contractorsSentEmails.length - 3} more contractors
-                    </div>
-                  )}
+                </div>
+                
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span>
+                      <strong>Auto Assignment:</strong> Job offers will be sent automatically in priority order
+                    </span>
+                  </div>
                 </div>
               </div>
             )}
@@ -607,7 +818,7 @@ export default function JobDetailsModal({
                               setSelectedImagePhase(phase)
                             }
                           }}
-                          disabled={!status.clickable && !hasImages || (role === 'contractor' && isUpdatingStatus)}
+                          disabled={(!status.clickable && !hasImages) || (role === 'contractor' && isUpdatingStatus)}
                           className={`w-3 h-3 rounded-full transition-all ${
                             status.completed 
                               ? 'bg-blue-600 hover:bg-blue-700' 
@@ -1251,31 +1462,8 @@ export default function JobDetailsModal({
                   </div>
                 </div>
               </div>
-              
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                    <X size={20} className="text-red-600" />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold text-gray-900">{rejectedRequests.length}</div>
-                    <div className="text-sm text-gray-500">Rejected Requests</div>
-                  </div>
-                </div>
-              </div>
-              
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
-                    <Clock size={20} className="text-yellow-600" />
-                  </div>
-                  <div>
-                    <div className="text-2xl font-bold text-gray-900">{pendingRequests.length}</div>
-                    <div className="text-sm text-gray-500">Pending Requests</div>
-                  </div>
-                </div>
-              </div>
             </div>
+
 
             {/* Matching Contractors Section - ALWAYS SHOW */}
             {matchingContractors.length > 0 && (

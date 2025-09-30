@@ -416,13 +416,13 @@ export default function CreateJobModal() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-5xl">
-        <DialogHeader>
+      <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle>Add New Job</DialogTitle>
         </DialogHeader>
 
         {/* Stepper */}
-        <div className="w-full bg-muted rounded">
+        <div className="w-full bg-muted rounded flex-shrink-0">
           <div className="grid grid-cols-5 gap-2 p-3">
             {steps.map((label, i) => (
               <div key={label} className="space-y-1">
@@ -436,7 +436,10 @@ export default function CreateJobModal() {
           </div>
         </div>
 
-        {/* Step content */}
+        {/* Scrollable Content Area */}
+        <div className="flex-1 overflow-y-auto px-1 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+          <div className="py-4">
+            {/* Step content */}
         {step === 0 && (
           <div className="space-y-4">
             <div className="font-semibold">Select or Create Client</div>
@@ -1043,6 +1046,8 @@ export default function CreateJobModal() {
             isLoading={isSubmitting}
           />
         )}
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   )

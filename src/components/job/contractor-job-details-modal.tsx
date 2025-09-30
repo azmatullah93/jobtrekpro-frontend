@@ -145,6 +145,9 @@ export default function ContractorJobDetailsModal({
   const [uploadedImages, setUploadedImages] = useState<Array<{id: string, url: string, thumbnail: string, uploadedAt: string, phase?: 'on_my_way' | 'job_started' | 'job_finished'}>>([])
   const [isUploading, setIsUploading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'accepted' | 'rejected' | 'pending' | 'email-sent'>('all')
+  const [selectedContractorId, setSelectedContractorId] = useState<string | null>(null)
 
   // Derive current status from data prop (no shared state)
   const getCurrentStatus = (): 'Scheduled' | 'On My Way' | 'Job Started' | 'Job Finished' => {
@@ -353,7 +356,7 @@ export default function ContractorJobDetailsModal({
       // Reset to empty if no job data
       setUploadedImages([])
     }
-  }, [open, data?.id, currentStatus])
+  }, [open, data?.id, currentStatus, data?.completed_images, data?.on_the_way_images, data?.technicianActivity?.filesAttached])
 
   // Debug effect to monitor uploadedImages changes (commented out to reduce noise)
   // useEffect(() => {
@@ -570,30 +573,99 @@ export default function ContractorJobDetailsModal({
               </div>
             </div>
 
-            {/* Contractors Contacted for This Job */}
+            {/* Contractors Contacted for This Job - Enhanced View */}
             {data?.contractorsSentEmails && data.contractorsSentEmails.length > 0 && (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Bell size={20} className="text-green-600" />
-                  <div>
-                    <h3 className="font-semibold text-gray-900">Contractors Contacted</h3>
-                    <p className="text-sm text-gray-500">{data.contractorsSentEmails.length} contractors received emails for this job</p>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Bell size={20} className="text-green-600" />
+                    <div>
+                      <h3 className="font-semibold text-gray-900">Contractors Contacted for Job Offer</h3>
+                      <p className="text-sm text-gray-500">{data.contractorsSentEmails.length} contractors received job offers for this job</p>
+                    </div>
                   </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setActiveTab('assignment-requests')}
+                    className="text-xs"
+                  >
+                    View All Details
+                  </Button>
                 </div>
                 
-                <div className="space-y-2">
-                  {data.contractorsSentEmails.slice(0, 3).map((contractor, index) => (
-                    <div key={index} className="flex items-center gap-2 text-sm">
-                      <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                      <span className="text-gray-700">{contractor.name}</span>
-                      <span className="text-gray-500">({contractor.email})</span>
+                <div className="space-y-3">
+                  {data.contractorsSentEmails.map((contractor, index) => (
+                    <div key={index} className="border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                            <User size={16} className="text-green-600" />
+                          </div>
+                          <div>
+                            <h4 className="font-medium text-gray-900">{contractor.name}</h4>
+                            <p className="text-sm text-gray-500">{contractor.email}</p>
+                            {contractor.phone && (
+                              <p className="text-xs text-gray-400">{contractor.phone}</p>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="text-right">
+                          <Badge className="bg-green-100 text-green-800 border-green-200">
+                            Email Sent
+                          </Badge>
+                          {contractor.emailSentAt && (
+                            <p className="text-xs text-gray-500 mt-1">
+                              {new Date(contractor.emailSentAt).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      
+                      {/* Email Status Details */}
+                      <div className="mt-2 pt-2 border-t border-gray-100">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span className="text-xs text-gray-600">
+                              Job offer email sent for: <strong>{data?.jobTitle || 'Fix leaking faucet'}</strong>
+                            </span>
+                          </div>
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="text-xs"
+                            onClick={() => setActiveTab('assignment-requests')}
+                          >
+                            View Response
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   ))}
-                  {data.contractorsSentEmails.length > 3 && (
-                    <div className="text-xs text-gray-500">
-                      +{data.contractorsSentEmails.length - 3} more contractors
+                </div>
+                
+                {/* Summary Footer */}
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <div className="flex items-center justify-between">
+                    <div className="text-sm text-gray-600">
+                      <strong>{data.contractorsSentEmails.length}</strong> contractors sent job offers for this job
                     </div>
-                  )}
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" className="text-xs">
+                        Send Reminder
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline" 
+                        className="text-xs"
+                        onClick={() => setActiveTab('assignment-requests')}
+                      >
+                        View All Responses
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -619,14 +691,24 @@ export default function ContractorJobDetailsModal({
                 </div>
                 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge className="bg-blue-600 text-white">{data?.status || 'Scheduled'}</Badge>
-                  {data?.tags && data.tags.length > 0 ? (
-                    data.tags.map((tag, index) => (
-                      <Badge key={index} className="bg-red-600 text-white">{tag}</Badge>
-                    ))
-                  ) : (
-                    <Badge className="bg-gray-600 text-white">No tags</Badge>
-                  )}
+                  <Badge className={`${
+                    currentStatus === 'Scheduled' ? 'bg-blue-600 text-white' :
+                    currentStatus === 'On My Way' ? 'bg-yellow-600 text-white' :
+                    currentStatus === 'Job Started' ? 'bg-green-600 text-white' :
+                    currentStatus === 'Job Finished' ? 'bg-purple-600 text-white' :
+                    'bg-gray-600 text-white'
+                  }`}>
+                    {currentStatus || 'Scheduled'}
+                  </Badge>
+                  {(() => {
+                    if (data?.tags && data.tags.length > 0) {
+                      return data.tags.map((tag, index) => (
+                        <Badge key={index} className="bg-red-600 text-white">{tag}</Badge>
+                      ))
+                    } else {
+                      return <Badge className="bg-gray-600 text-white">No tags</Badge>
+                    }
+                  })()}
                 </div>
               </div>
             </div>
@@ -1437,6 +1519,383 @@ export default function ContractorJobDetailsModal({
               </div>
             </div>
 
+            {/* Contractor Offers - Clean List View */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">Contractor Offers</h3>
+                  <p className="text-sm text-gray-500">
+                    Job offers sent to contractors for <strong>'{data?.client?.name || 'Benedict Bentley'}'</strong>
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+                  <X size={16} />
+                </Button>
+              </div>
+
+              {/* Contractors List - Simple Format */}
+              <div className="space-y-3">
+                {/* Contractors Sent Emails */}
+                {data?.contractorsSentEmails?.map((contractor, index) => (
+                  <div key={`email-${index}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center text-sm font-medium text-gray-600">
+                        #{index + 1}
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-900">{contractor.name}</div>
+                        <div className="text-sm text-gray-500">{contractor.email}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge className="bg-blue-100 text-blue-800">Sent</Badge>
+                      <div className="flex items-center gap-1 text-sm text-gray-500">
+                        <Clock size={14} />
+                        <span>Sent: {contractor.emailSentAt ? new Date(contractor.emailSentAt).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          hour: 'numeric', 
+                          minute: '2-digit',
+                          hour12: true 
+                        }) : 'Unknown'}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Contractor Job Offers */}
+                {data?.contractorJobOffers?.map((offer, index) => (
+                  <div key={`offer-${offer.id || index}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center text-sm font-medium text-gray-600">
+                        #{(data?.contractorsSentEmails?.length || 0) + index + 1}
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-900">{offer.contractorName}</div>
+                        <div className="text-sm text-gray-500">{offer.contractorEmail}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge className={
+                        offer.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                        offer.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }>
+                        {offer.status === 'accepted' ? 'Accepted' :
+                         offer.status === 'rejected' ? 'Rejected' : 'Pending'}
+                      </Badge>
+                      <div className="flex items-center gap-1 text-sm text-gray-500">
+                        <Clock size={14} />
+                        <span>Sent: {new Date(offer.offerSentAt).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          hour: 'numeric', 
+                          minute: '2-digit',
+                          hour12: true 
+                        })}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* Assignment Requests */}
+                {data?.assignmentRequests?.map((request, index) => (
+                  <div key={`request-${request.id}`} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gray-200 rounded flex items-center justify-center text-sm font-medium text-gray-600">
+                        #{(data?.contractorsSentEmails?.length || 0) + (data?.contractorJobOffers?.length || 0) + index + 1}
+                      </div>
+                      <div>
+                        <div className="font-medium text-gray-900">{request.contractorName}</div>
+                        <div className="text-sm text-gray-500">{request.contractorEmail}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Badge className={
+                        request.status === 'accepted' ? 'bg-green-100 text-green-800' :
+                        request.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }>
+                        {request.status === 'accepted' ? 'Accepted' :
+                         request.status === 'rejected' ? 'Rejected' : 'Pending'}
+                      </Badge>
+                      <div className="flex items-center gap-1 text-sm text-gray-500">
+                        <Clock size={14} />
+                        <span>Sent: {new Date(request.requestedAt).toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          hour: 'numeric', 
+                          minute: '2-digit',
+                          hour12: true 
+                        })}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {/* No contractors message */}
+                {(!data?.contractorsSentEmails?.length && !data?.contractorJobOffers?.length && !data?.assignmentRequests?.length) && (
+                  <div className="text-center py-8 text-gray-500">
+                    <Bell size={48} className="mx-auto mb-2 text-gray-300" />
+                    <p className="text-sm">No contractors have been contacted for this job yet</p>
+                  </div>
+                )}
+              </div>
+
+            </div>
+
+            {/* Filtered Contractors Section - Show Available Contractors */}
+            <div className="bg-white border border-gray-200 rounded-lg p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <User size={20} className="text-green-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900">Filtered Contractors</h3>
+                  <p className="text-sm text-gray-500">
+                    Available contractors for: <strong>{data?.jobTitle || 'Fix leaking faucet'}</strong>
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    Available for 2h on {data?.date || '10/6/2025'} • Showing {data?.matchingContractors?.length || 0} contractors
+                  </p>
+                </div>
+              </div>
+
+              {/* Contractors List */}
+              <div className="space-y-3">
+                {data?.matchingContractors?.map((contractor, index) => {
+                  const isSelected = selectedContractorId === contractor.id
+                  const isAvailable = Math.random() > 0.3 // Simulate availability - replace with real data
+                  const hasTimeMatch = Math.random() > 0.5 // Simulate time match - replace with real data
+                  
+                  return (
+                    <div 
+                      key={contractor.id || index} 
+                      className={`border rounded-lg p-4 transition-all ${
+                        isSelected 
+                          ? 'border-blue-500 bg-blue-50' 
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        {/* Radio Button */}
+                        <div className="flex items-center pt-1">
+                          <input
+                            type="radio"
+                            name="contractor-selection"
+                            checked={isSelected}
+                            onChange={() => setSelectedContractorId(contractor.id)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                          />
+                        </div>
+
+                        {/* Contractor Info */}
+                        <div className="flex-1">
+                          <div className="flex items-start justify-between mb-2">
+                            <div>
+                              <h4 className="font-medium text-gray-900">{contractor.name}</h4>
+                              <div className="flex items-center gap-2 mt-1">
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                  {contractor.matchScore}% match
+                                </span>
+                                {hasTimeMatch && (
+                                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                    ✓ Time Match
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            
+                            {/* Status Badge */}
+                            <div className="text-right">
+                              <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs ${
+                                isAvailable 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : 'bg-red-100 text-red-800'
+                              }`}>
+                                {isAvailable ? 'Available for selected time' : 'Not available for selected time'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Contractor Details */}
+                          <div className="text-sm text-gray-600 mb-2">
+                            Available for 2h on {data?.date || '10/6/2025'} | {contractor.skills.join(', ')} | Standard Routing | ${Math.floor(Math.random() * 100) + 20}/hr | {contractor.experience}
+                          </div>
+
+                          {/* Specializations and Location */}
+                          <div className="flex items-center gap-4 text-sm">
+                            <div className="flex items-center gap-1">
+                              <span className="text-gray-500">Specializations:</span>
+                              <span className="text-gray-900">{contractor.skills.join(', ')}</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <div className="w-3 h-3 text-red-500">📍</div>
+                              <span className="text-gray-500">25km radius</span>
+                            </div>
+                          </div>
+
+                          {/* Category Tags */}
+                          <div className="flex items-center gap-2 mt-2">
+                            {contractor.skills.map((skill, skillIndex) => (
+                              <span
+                                key={skillIndex}
+                                className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800"
+                              >
+                                {skill}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-200">
+                <Button variant="outline" size="sm">
+                  Previous
+                </Button>
+                
+                <div className="flex items-center gap-3">
+                  <Button 
+                    size="sm" 
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={!selectedContractorId}
+                  >
+                    Set Priority
+                  </Button>
+                </div>
+                
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                  Next
+                </Button>
+              </div>
+
+              {/* Selection Summary */}
+              {selectedContractorId && (
+                <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <span className="text-sm text-blue-700">
+                      Selected contractor: <strong>{data?.matchingContractors?.find(c => c.id === selectedContractorId)?.name}</strong>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Accepted Contractors Section - Show Who Accepted */}
+            {(() => {
+              const acceptedContractors = [
+                ...(data?.contractorJobOffers?.filter(offer => offer.status === 'accepted') || []),
+                ...(data?.assignmentRequests?.filter(req => req.status === 'accepted') || [])
+              ]
+
+              if (acceptedContractors.length === 0) return null
+
+              return (
+                <div className="bg-white border border-gray-200 rounded-lg p-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                      <CheckCircle size={20} className="text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-gray-900">Accepted Contractors</h3>
+                      <p className="text-sm text-gray-500">
+                        Contractors who accepted the job offer for: <strong>{data?.jobTitle || 'Fix leaking faucet'}</strong>
+                      </p>
+                      <p className="text-xs text-gray-400">
+                        {acceptedContractors.length} contractor{acceptedContractors.length > 1 ? 's' : ''} accepted
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {acceptedContractors.map((contractor, index) => (
+                      <div key={index} className="border border-green-200 rounded-lg p-4 bg-green-50">
+                        <div className="flex items-start gap-3">
+                          {/* Check Icon */}
+                          <div className="flex items-center pt-1">
+                            <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
+                              <CheckCircle size={16} className="text-green-600" />
+                            </div>
+                          </div>
+
+                          {/* Contractor Info */}
+                          <div className="flex-1">
+                            <div className="flex items-start justify-between mb-2">
+                              <div>
+                                <h4 className="font-medium text-gray-900">
+                                  {contractor.contractorName}
+                                </h4>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                    ✓ Accepted
+                                  </span>
+                                  {'hourlyRate' in contractor && (
+                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                                      ${contractor.hourlyRate}/hr
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              
+                              {/* Response Time */}
+                              <div className="text-right">
+                                <span className="text-xs text-gray-500">
+                                  {('respondedAt' in contractor && contractor.respondedAt) 
+                                    ? `Accepted on ${new Date(contractor.respondedAt).toLocaleDateString()}`
+                                    : 'Recently accepted'
+                                  }
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Contractor Details */}
+                            <div className="text-sm text-gray-600 mb-2">
+                              {contractor.contractorEmail}
+                              {'contractorPhone' in contractor && contractor.contractorPhone && (
+                                <span> • {contractor.contractorPhone}</span>
+                              )}
+                            </div>
+
+                            {/* Response Details */}
+                            <div className="flex items-center gap-4 text-sm">
+                              <div className="flex items-center gap-1">
+                                <span className="text-gray-500">Status:</span>
+                                <span className="text-green-700 font-medium">Job Accepted</span>
+                              </div>
+                              {'responseTime' in contractor && contractor.responseTime && (
+                                <div className="flex items-center gap-1">
+                                  <span className="text-gray-500">Response Time:</span>
+                                  <span className="text-gray-900">{contractor.responseTime}</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Summary */}
+                  <div className="mt-4 pt-4 border-t border-green-200">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm text-green-700">
+                        <strong>{acceptedContractors.length}</strong> contractor{acceptedContractors.length > 1 ? 's' : ''} accepted this job
+                      </div>
+                      <Button size="sm" variant="outline" className="text-xs border-green-300 text-green-700 hover:bg-green-100">
+                        View Details
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
+
             {/* Matching Contractors Section - ALWAYS SHOW */}
             {matchingContractors.length > 0 && (
               <div className="bg-white border border-gray-200 rounded-lg p-6">
@@ -1715,8 +2174,8 @@ export default function ContractorJobDetailsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader className="space-y-4">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <DialogHeader className="space-y-4 flex-shrink-0">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
@@ -1770,7 +2229,11 @@ export default function ContractorJobDetailsModal({
             </button>
           </div>
         </DialogHeader>
-        {renderTabContent()}
+        <div className="flex-1 overflow-y-auto px-1 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
+          <div className="py-4">
+            {renderTabContent()}
+          </div>
+        </div>
       </DialogContent>
     </Dialog>
   )
