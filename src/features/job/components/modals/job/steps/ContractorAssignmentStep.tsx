@@ -547,6 +547,11 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   }
 
   const handleNext = () => {
+    // Prevent navigation if contractors are still loading
+    if (isLoadingContractors) {
+      return
+    }
+    
     // Pass contractor data to parent before proceeding
     if (onContractorSelection) {
       const contractorIds = selectedContractors

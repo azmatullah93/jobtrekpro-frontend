@@ -5,9 +5,10 @@ interface InvoiceSummaryStepProps {
   onSubmit: () => void
   isStepValid?: boolean
   validationMessage?: string
+  isLoading?: boolean
 }
 
-export default function InvoiceSummaryStep({ onPrev, onSubmit, isStepValid = true, validationMessage = '' }: InvoiceSummaryStepProps) {
+export default function InvoiceSummaryStep({ onPrev, onSubmit, isStepValid = true, validationMessage = '', isLoading = false }: InvoiceSummaryStepProps) {
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -22,15 +23,22 @@ export default function InvoiceSummaryStep({ onPrev, onSubmit, isStepValid = tru
       </div>
 
       <div className="flex justify-between">
-        <Button variant="outline" onClick={onPrev}>
+        <Button variant="outline" onClick={onPrev} disabled={isLoading}>
           Previous
         </Button>
         <Button 
           onClick={onSubmit}
-          disabled={!isStepValid}
+          disabled={!isStepValid || isLoading}
         >
-          Create Job
-          {!isStepValid && <span className="ml-2 text-xs">({validationMessage})</span>}
+          {isLoading ? (
+            <>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+              Creating Job...
+            </>
+          ) : (
+            'Create Job'
+          )}
+          {!isStepValid && !isLoading && <span className="ml-2 text-xs">({validationMessage})</span>}
         </Button>
       </div>
     </div>

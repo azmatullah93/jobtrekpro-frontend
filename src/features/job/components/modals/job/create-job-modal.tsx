@@ -1040,6 +1040,7 @@ export default function CreateJobModal() {
             onSubmit={handleSubmit}
             isStepValid={isStepValid(4)}
             validationMessage="Complete all steps"
+            isLoading={isSubmitting}
           />
         )}
       </DialogContent>

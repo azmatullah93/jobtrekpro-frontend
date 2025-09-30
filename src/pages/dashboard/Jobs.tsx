@@ -5,11 +5,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw, Trash2, Edit, Clock, User, CheckCircle, XCircle, AlertTriangle } from 'lucide-react'
+import { ChevronDown, MoreHorizontal, Plus, Loader2, RefreshCw, Trash2, Edit, Clock, User, CheckCircle, XCircle, AlertTriangle, Eye } from 'lucide-react'
 import { useMemo, useState, useEffect } from 'react'
 import { useEvent } from '@/hooks'
 import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
 import JobModals from '@/features/job/components/modals/job-modals'
+import { AdminJobDetailsModal } from '@/components/job'
 import api from '@/lib/axios'
 
 // Simple stat card (inline for this page only)
@@ -95,6 +96,28 @@ interface Job {
 			email: string
 		}
 	}[]
+	serviceDetails?: {
+		basePrice?: number
+		materialsCost?: number
+		markup?: number
+		durationHours?: number
+		keywords?: string
+		categoryId?: string
+		subcategoryId?: string
+		contractorWorkStatus?: string
+		contractorStatusUpdatedAt?: string
+	}
+	service_details?: {
+		basePrice?: number
+		materialsCost?: number
+		markup?: number
+		durationHours?: number
+		keywords?: string
+		categoryId?: string
+		subcategoryId?: string
+		contractorWorkStatus?: string
+		contractorStatusUpdatedAt?: string
+	}
 }
 
 function TagPill({ label, onClick, color }: { label: string; onClick?: () => void; color?: string }) {
@@ -133,6 +156,8 @@ const Jobs = () => {
 	const [error, setError] = useState<string | null>(null)
 	const [tagFilter, setTagFilter] = useState<string | null>(null)
 	const [deletingJobId, setDeletingJobId] = useState<string | null>(null)
+	const [selectedJobForDetails, setSelectedJobForDetails] = useState<Job | null>(null)
+	const [refreshingJobDetails, setRefreshingJobDetails] = useState(false)
 	const [stats, setStats] = useState({
 		total: 0,
 		scheduled: 0,
@@ -247,6 +272,31 @@ const Jobs = () => {
 		}
 	}, [on])
 
+	// Function to refresh job details
+	const refreshJobDetails = async () => {
+		if (!selectedJobForDetails?.id) return
+		
+		try {
+			setRefreshingJobDetails(true)
+			const response = await api.get(`/jobs/${selectedJobForDetails.id}`)
+			if (response.data?.success) {
+				setSelectedJobForDetails(response.data.data)
+				// Also update the job in the main jobs list
+				setJobs(prevJobs => 
+					prevJobs.map(job => 
+						job.id === selectedJobForDetails.id 
+							? response.data.data 
+							: job
+					)
+				)
+			}
+		} catch (error) {
+			console.error('Error refreshing job details:', error)
+		} finally {
+			setRefreshingJobDetails(false)
+		}
+	}
+
 	// Filter jobs by tag
 	const displayedJobs = useMemo(() => {
 		if (!tagFilter) return jobs
@@ -299,6 +349,12 @@ const Jobs = () => {
 				? `${contractor.firstName} ${contractor.lastName}`
 				: contractor.email
 			return { type: 'accepted', name, contractor }
+		}
+
+		// Also check if there's an assigned technician (fallback)
+		if (job.assignedTechnician) {
+			const name = getTechnicianName(job.assignedTechnician)
+			return { type: 'accepted', name, contractor: job.assignedTechnician }
 		}
 
 		// Show all contractors (including expired, declined, etc.) if any offers were sent
@@ -585,6 +641,10 @@ const Jobs = () => {
 														</Button>
 													</DropdownMenuTrigger>
 													<DropdownMenuContent align="end">
+														<DropdownMenuItem onClick={() => setSelectedJobForDetails(job)}>
+															<Eye className="h-4 w-4 mr-2" />
+															View Details
+														</DropdownMenuItem>
 														<DropdownMenuItem 
 															disabled={isJobAccepted(job)}
 															className={isJobAccepted(job) ? "opacity-50 cursor-not-allowed" : ""}
@@ -653,6 +713,75 @@ const Jobs = () => {
 
 			{/* Mount modals */}
 			<JobModals />
+			
+			{/* Job Details Modal */}
+			<AdminJobDetailsModal 
+				open={!!selectedJobForDetails}
+				onOpenChange={(open) => !open && setSelectedJobForDetails(null)}
+				onRefresh={refreshJobDetails}
+				data={selectedJobForDetails ? {
+					id: selectedJobForDetails.id,
+					client: selectedJobForDetails.client,
+					address: selectedJobForDetails.locationAddress || selectedJobForDetails.client?.address,
+					jobTitle: selectedJobForDetails.title,
+					date: selectedJobForDetails.scheduledDate ? formatDateTime(selectedJobForDetails.scheduledDate) : undefined,
+					time: selectedJobForDetails.scheduledDate ? formatDateTime(selectedJobForDetails.scheduledDate) : undefined,
+					assignedTech: getTechnicianName(selectedJobForDetails.assignedTechnician),
+					status: getDisplayStatus(selectedJobForDetails),
+					tags: getDisplayTags(selectedJobForDetails),
+					notes: selectedJobForDetails.description,
+					invoiceAmount: (() => {
+						// Debug: Log the job data to see what's available
+						console.log('Job data for invoice:', selectedJobForDetails)
+						
+						// Try different possible field names
+						const serviceDetails = selectedJobForDetails.serviceDetails || selectedJobForDetails.service_details
+						const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || selectedJobForDetails.basePrice || selectedJobForDetails.base_price
+						
+						if (!basePrice) {
+							console.log('No base price found. Available fields:', Object.keys(selectedJobForDetails))
+							return 'Not set'
+						}
+						
+						const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+						const markup = serviceDetails?.markup || 0
+						
+						// Calculate total: basePrice + materialsCost + (markup% of basePrice)
+						const markupAmount = (basePrice * markup) / 100
+						const total = basePrice + materialsCost + markupAmount
+						
+						return `$${total.toFixed(2)}`
+					})(),
+					invoiceBreakdown: (() => {
+						const serviceDetails = selectedJobForDetails.serviceDetails || selectedJobForDetails.service_details
+						const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || selectedJobForDetails.basePrice || selectedJobForDetails.base_price
+						
+						if (!basePrice) return undefined
+						
+						const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+						const markup = serviceDetails?.markup || 0
+						const markupAmount = (basePrice * markup) / 100
+						
+						return {
+							basePrice,
+							materialsCost,
+							markup,
+							markupAmount
+						}
+					})(),
+					serviceDetails: selectedJobForDetails.serviceDetails || selectedJobForDetails.service_details,
+					technicianActivity: {
+						jobSummary: {
+							timeline: (selectedJobForDetails.serviceDetails?.jobSummary?.timeline || 
+									  selectedJobForDetails.service_details?.jobSummary?.timeline || 
+									  []),
+							totalTime: selectedJobForDetails.serviceDetails?.jobSummary?.totalTime || 
+									  selectedJobForDetails.service_details?.jobSummary?.totalTime || 
+									  '0 min'
+						}
+					}
+				} : undefined}
+			/>
 		</div>
 	)
 }
