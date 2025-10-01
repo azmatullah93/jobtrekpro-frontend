@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { AlertTriangle, BarChart3, Bell, Briefcase, Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, User, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -104,6 +104,28 @@ interface AdminJobDetailsModalProps {
       matchedAt: string
       matchScore: number
     }>
+    jobOffers?: Array<{
+      id: string
+      status: 'pending' | 'sent' | 'accepted' | 'declined' | 'expired' | 'cancelled'
+      rank: number
+      sent_at?: string
+      expires_at?: string
+      responded_at?: string
+      contractor: {
+        id: string
+        firstName?: string
+        lastName?: string
+        email: string
+      }
+    }>
+    assignedTechnician?: {
+      id: string
+      email: string
+      profile?: {
+        firstName?: string
+        lastName?: string
+      }
+    }
   }
   onStatusUpdate?: (status: string) => void
   onFileUpload?: (files: File[]) => void
@@ -129,8 +151,7 @@ export default function AdminJobDetailsModal({
 
   // Derive current status from data prop (no shared state)
   const getCurrentStatus = (): 'Scheduled' | 'On My Way' | 'Job Started' | 'Job Finished' => {
-    const rawStatus = data?.technicianActivity?.jobStatus?.currentStatus || 
-                     data?.serviceDetails?.contractorWorkStatus || 
+    const rawStatus = data?.serviceDetails?.contractorWorkStatus || 
                      data?.service_details?.contractorWorkStatus
     
     // Convert snake_case to title case
@@ -259,6 +280,159 @@ export default function AdminJobDetailsModal({
     }
   }, [open])
 
+  // Get technician name
+  const getTechnicianName = (technician?: any) => {
+    if (!technician) return 'Unassigned'
+    const { profile } = technician
+    if (profile?.firstName && profile?.lastName) {
+      return `${profile.firstName} ${profile.lastName}`
+    }
+    return technician.email || 'Unassigned'
+  }
+
+  // Get contractor assignment display
+  const getContractorAssignment = () => {
+    if (!data) return { type: 'unassigned' }
+
+    // If someone accepted the offer, show only that contractor
+    const acceptedOffer = data.jobOffers?.find((offer: any) => offer.status === 'accepted')
+    if (acceptedOffer) {
+      const contractor = acceptedOffer.contractor
+      const name = contractor.firstName && contractor.lastName
+        ? `${contractor.firstName} ${contractor.lastName}`
+        : contractor.email
+      return { type: 'accepted', name, contractor }
+    }
+
+    // Also check if there's an assigned technician (fallback)
+    if (data.assignedTechnician) {
+      const name = getTechnicianName(data.assignedTechnician)
+      return { type: 'accepted', name, contractor: data.assignedTechnician }
+    }
+
+    // Show all contractors (including expired, declined, etc.) if any offers were sent
+    const allOffers = data.jobOffers || []
+
+    if (allOffers.length > 0) {
+      return {
+        type: 'offers_sent',
+        offers: allOffers,
+        count: allOffers.length
+      }
+    }
+
+    // No offers sent yet
+    return { type: 'unassigned' }
+  }
+
+  // Get status badge for offer
+  const getOfferStatusBadge = (status: string) => {
+    switch (status) {
+      case 'sent':
+        return <Badge variant="default" className="bg-blue-100 text-blue-800">Sent</Badge>
+      case 'pending':
+        return <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">Pending</Badge>
+      case 'accepted':
+        return <Badge variant="default" className="bg-green-100 text-green-800">Accepted</Badge>
+      case 'declined':
+        return <Badge variant="destructive" className="bg-red-100 text-red-800">Declined</Badge>
+      case 'expired':
+        return <Badge variant="destructive" className="bg-gray-100 text-gray-800">Expired</Badge>
+      default:
+        return <Badge variant="secondary">{status}</Badge>
+    }
+  }
+
+  // Format time for display
+  const formatTime = (dateString?: string) => {
+    if (!dateString) return '—'
+    return new Date(dateString).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true
+    })
+  }
+
+  // Contractor Assignment Component
+  const ContractorAssignment = () => {
+    const assignment = getContractorAssignment()
+
+    if (assignment.type === 'accepted') {
+      return (
+        <Button variant="link" className="p-0 h-auto text-green-600">
+          <CheckCircle className="h-4 w-4 mr-1" />
+          {assignment.name}
+        </Button>
+      )
+    }
+
+    if (assignment.type === 'offers_sent') {
+      return (
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="link" className="p-0 h-auto text-gray-500">
+              <AlertTriangle className="h-4 w-4 mr-1" />
+              Unassigned
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Contractor Offers</DialogTitle>
+              <DialogDescription>
+                Job offers sent to contractors for "{data?.jobTitle}"
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              {assignment.offers
+                .sort((a: any, b: any) => a.rank - b.rank) // Sort by rank
+                .map((offer: any, index: number) => {
+                  const contractor = offer.contractor
+                  const contractorName = contractor.firstName && contractor.lastName
+                    ? `${contractor.firstName} ${contractor.lastName}`
+                    : contractor.email
+
+                  return (
+                    <div key={offer.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-2">
+                          <Badge variant="outline">#{offer.rank}</Badge>
+                          <span className="font-medium">{contractorName}</span>
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {contractor.email}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-4">
+                        {getOfferStatusBadge(offer.status)}
+                        <div className="text-sm text-gray-500">
+                          {offer.sent_at && (
+                            <div className="flex items-center space-x-1">
+                              <Clock className="h-3 w-3" />
+                              <span>Sent: {formatTime(offer.sent_at)}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )
+    }
+
+    // Unassigned
+    return (
+      <Button variant="link" className="p-0 h-auto text-gray-500">
+        <AlertTriangle className="h-4 w-4 mr-1" />
+        Unassigned
+      </Button>
+    )
+  }
+
   // Initialize uploaded images from job data when modal opens
   useEffect(() => {
     if (!open) return
@@ -381,7 +555,7 @@ export default function AdminJobDetailsModal({
                 </div>
                 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge className="bg-blue-600 text-white">{data?.status || 'Scheduled'}</Badge>
+                  <Badge className="bg-blue-600 text-white">{currentStatus}</Badge>
                   {data?.tags && data.tags.length > 0 ? (
                     data.tags.map((tag, index) => (
                       <Badge key={index} className="bg-red-600 text-white">{tag}</Badge>
@@ -811,6 +985,9 @@ export default function AdminJobDetailsModal({
                 // Show the contractor who accepted the job
                 return (
                   <div className="space-y-4">
+                    {/* Contractor Assignment Status */}
+                    <ContractorAssignment />
+                    
                     {/* Assigned Contractor - ACCEPTED THE JOB */}
                     <div className="bg-green-50 border border-green-200 rounded-lg p-6">
                       <div className="flex items-center gap-3 mb-4">

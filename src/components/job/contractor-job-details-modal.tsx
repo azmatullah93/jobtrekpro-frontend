@@ -379,19 +379,8 @@ export default function ContractorJobDetailsModal({
       
       const contractorWorkStatus = workStatusMap[newStatus] || 'scheduled'
       
-      // Only require images for Job Finished status
-      const requiresImages = ['Job Finished'].includes(newStatus)
-      const hasImages = uploadedImages.length > 0
-      
-      if (requiresImages && !hasImages) {
-        toast({
-          title: "Images Required",
-          description: `Please upload images before changing status to ${newStatus}`,
-          variant: "destructive"
-        })
-        setIsUpdatingStatus(false)
-        return
-      }
+      // Images are now optional for all statuses - contractors can upload anytime
+      // No validation needed as per user requirement
       
       // Use the regular status update for all statuses
       if (onStatusUpdate) {
@@ -826,8 +815,13 @@ export default function ContractorJobDetailsModal({
                               // Change status if clickable
                               handleStatusChange(status.name as 'Scheduled' | 'On My Way' | 'Job Started' | 'Job Finished')
                             } else if (hasImages && phase) {
-                              // View images if has images and not clickable
+                              // If currently viewing this phase, go back to main view
+                              if (selectedImagePhase === phase) {
+                                setSelectedImagePhase(null)
+                              } else {
+                                // View images if has images and not currently viewing this phase
                               setSelectedImagePhase(phase)
+                              }
                             }
                           }}
                           disabled={!status.clickable && !hasImages || isUpdatingStatus}
@@ -837,14 +831,18 @@ export default function ContractorJobDetailsModal({
                               : status.clickable 
                               ? 'bg-gray-300 hover:bg-gray-400 cursor-pointer' 
                               : hasImages
-                              ? 'bg-green-400 hover:bg-green-500 cursor-pointer'
+                              ? selectedImagePhase === phase
+                                ? 'bg-orange-400 hover:bg-orange-500 cursor-pointer'
+                                : 'bg-green-400 hover:bg-green-500 cursor-pointer'
                               : 'bg-gray-200 cursor-not-allowed'
                           } ${(status.clickable || hasImages) && !isUpdatingStatus ? 'hover:scale-110' : ''}`}
                           title={
                             status.clickable && !isUpdatingStatus 
                               ? `Click to change status to ${status.name}`
                               : hasImages 
-                              ? `Click to view ${status.name} images`
+                              ? selectedImagePhase === phase
+                                ? `Click to go back to main view`
+                                : `Click to view ${status.name} images`
                               : ''
                           }
                         ></button>
@@ -869,48 +867,176 @@ export default function ContractorJobDetailsModal({
             </div>
 
             {/* Job Photos Section - Show both On My Way and Job Started images */}
-            {(currentStatus === 'On My Way' || currentStatus === 'Job Started' || currentStatus === 'Job Finished') && !selectedImagePhase && (
+            {(currentStatus === 'On My Way' || currentStatus === 'Job Started' || currentStatus === 'Job Finished') && (
             <div className="bg-white border border-gray-200 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-4">
                 <FileText size={20} className="text-blue-600" />
                 <div>
                   <h3 className="font-semibold text-gray-900">Job Photos</h3>
-                  <p className="text-sm text-gray-500">Upload and manage job photos</p>
+                  <p className="text-sm text-gray-500">View contractor uploaded photos</p>
                 </div>
               </div>
               
               <div className="space-y-4">
-
-                {/* Job Started Images */}
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
-                      <CheckCircle size={14} className="text-green-600" />
-                    </div>
-                    <div>
-                      <h4 className="font-medium text-gray-900">Job Started Images</h4>
-                      <p className="text-sm text-gray-500">Photos while working on the job</p>
-                    </div>
-                  </div>
-                  
-                  <JobImageUpload
-                    onUpload={handleImageUpload}
-                    onDelete={handleImageDelete}
-                    uploadedImages={files.filter(f => f.phase === 'job_started')}
-                    maxImages={10}
-                    phase="job_started"
-                    disabled={currentStatus !== 'Job Started'}
-                    currentStatus={currentStatus}
-                  />
+                {/* Image Tabs */}
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setActiveImageTab('before')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                      activeImageTab === 'before'
+                        ? 'bg-blue-50 border border-blue-200 text-blue-700'
+                        : 'bg-gray-50 border border-gray-200 text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Camera size={16} />
+                    On My Way Images
+                  </button>
+                  <button
+                    onClick={() => setActiveImageTab('after')}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
+                      activeImageTab === 'after'
+                        ? 'bg-blue-50 border border-blue-200 text-blue-700'
+                        : 'bg-gray-50 border border-gray-200 text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    <CheckCircle size={16} />
+                    Job Started Images
+                  </button>
                 </div>
+
+                {/* On My Way Images View */}
+                {activeImageTab === 'before' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center">
+                        <Camera size={14} className="text-blue-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-gray-900">On My Way Images</h4>
+                        <p className="text-sm text-gray-500">Photos from contractor journey to the job site</p>
+                      </div>
+                    </div>
+                    
+                    {/* Upload Section */}
+                    {(currentStatus === 'On My Way' || currentStatus === 'Job Started' || currentStatus === 'Job Finished') && (
+                      <div className="space-y-2">
+                        <JobImageUpload
+                          onUpload={handleImageUpload}
+                          onDelete={handleImageDelete}
+                          uploadedImages={files.filter(f => f.phase === 'on_my_way')}
+                          maxImages={10}
+                          phase="on_my_way"
+                          disabled={false}
+                          currentStatus={currentStatus}
+                        />
+                      </div>
+                    )}
+                    
+                    {/* Display existing images */}
+                    {files.filter(f => f.phase === 'on_my_way').length > 0 && (
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium text-gray-700">Uploaded Images ({files.filter(f => f.phase === 'on_my_way').length})</h5>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {files.filter(f => f.phase === 'on_my_way').map((file, index) => {
+                        const imageUrl = `/api/uploads/${file.id}/content`
+                        return (
+                          <div key={file.id || index} className="relative group">
+                            <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                              <img
+                                src={imageUrl}
+                                alt={`on_my_way image ${index + 1}`}
+                                className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                                onClick={() => window.open(imageUrl, '_blank')}
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement
+                                  target.src = 'https://via.placeholder.com/300x300/E5E7EB/6B7280?text=Image+Not+Found'
+                                }}
+                              />
+                            </div>
+                            <div className="mt-2 text-xs text-gray-500">
+                              <div className="font-medium">On My Way</div>
+                              <div>{new Date(file.uploadedAt).toLocaleDateString()}</div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Job Started Images View */}
+                {activeImageTab === 'after' && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 bg-green-100 rounded-full flex items-center justify-center">
+                        <CheckCircle size={14} className="text-green-600" />
+                      </div>
+                      <div>
+                        <h4 className="font-medium text-gray-900">Job Started Images</h4>
+                        <p className="text-sm text-gray-500">Photos while working on the job</p>
+                      </div>
+                    </div>
+                    
+                    {/* Upload Section */}
+                    {(currentStatus === 'Job Started' || currentStatus === 'Job Finished') && (
+                      <div className="space-y-2">
+                        <JobImageUpload
+                          onUpload={handleImageUpload}
+                          onDelete={handleImageDelete}
+                          uploadedImages={files.filter(f => f.phase === 'job_started')}
+                          maxImages={10}
+                          phase="job_started"
+                          disabled={false}
+                          currentStatus={currentStatus}
+                        />
+                      </div>
+                    )}
+                    
+                    {/* Display existing images */}
+                    {files.filter(f => f.phase === 'job_started').length > 0 && (
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium text-gray-700">Uploaded Images ({files.filter(f => f.phase === 'job_started').length})</h5>
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {files.filter(f => f.phase === 'job_started').map((file, index) => {
+                        const imageUrl = `/api/uploads/${file.id}/content`
+                        return (
+                          <div key={file.id || index} className="relative group">
+                            <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                              <img
+                                src={imageUrl}
+                                alt={`job_started image ${index + 1}`}
+                                className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
+                                onClick={() => window.open(imageUrl, '_blank')}
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement
+                                  target.src = 'https://via.placeholder.com/300x300/E5E7EB/6B7280?text=Image+Not+Found'
+                                }}
+                              />
+                            </div>
+                            <div className="mt-2 text-xs text-gray-500">
+                              <div className="font-medium">Job Started</div>
+                              <div>{new Date(file.uploadedAt).toLocaleDateString()}</div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             )}
 
+
             {/* Selected Phase Images Modal */}
             {selectedImagePhase && (
               <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="flex items-center gap-2 mb-4">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
                     selectedImagePhase === 'on_my_way' ? 'bg-blue-100' : 'bg-green-100'
                   }`}>
@@ -926,11 +1052,20 @@ export default function ContractorJobDetailsModal({
                     </h3>
                     <p className="text-sm text-gray-500">
                       {selectedImagePhase === 'on_my_way' 
-                        ? 'Photos from your journey to the job site'
+                          ? 'Photos from contractor journey to the job site'
                         : 'Photos while working on the job'
                       }
                     </p>
                   </div>
+                  </div>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setSelectedImagePhase(null)}
+                    className="text-gray-600"
+                  >
+                    ← Back to Job Photos
+                  </Button>
                 </div>
                 
                 {(() => {
@@ -981,6 +1116,46 @@ export default function ContractorJobDetailsModal({
                     </div>
                   )
                 })()}
+                
+                {/* Upload functionality for this phase */}
+                {(currentStatus === 'On My Way' || currentStatus === 'Job Started' || currentStatus === 'Job Finished') && (
+                  <div className="mt-6 pt-4 border-t border-gray-200">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+                          selectedImagePhase === 'on_my_way' ? 'bg-blue-100' : 'bg-green-100'
+                        }`}>
+                          {selectedImagePhase === 'on_my_way' ? (
+                            <Camera size={14} className="text-blue-600" />
+                          ) : (
+                            <CheckCircle size={14} className="text-green-600" />
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-medium text-gray-900">
+                            Upload {selectedImagePhase === 'on_my_way' ? 'On My Way' : 'Job Started'} Images
+                          </h4>
+                          <p className="text-sm text-gray-500">
+                            {selectedImagePhase === 'on_my_way' 
+                              ? 'Add photos from your journey to the job site'
+                              : 'Add photos while working on the job'
+                            }
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <JobImageUpload
+                        onUpload={handleImageUpload}
+                        onDelete={handleImageDelete}
+                        uploadedImages={files.filter(f => f.phase === selectedImagePhase)}
+                        maxImages={10}
+                        phase={selectedImagePhase}
+                        disabled={false}
+                        currentStatus={currentStatus}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1024,20 +1199,89 @@ export default function ContractorJobDetailsModal({
       }
       
       case 'assignment-requests': {
-        // Use assignment requests from props ONLY - NO MOCK DATA
         const currentJobId = data?.id || 'current-job'
-        console.log('🔍 Contractor showing assignment requests for job:', currentJobId, 'Job Title:', data?.jobTitle)
-        console.log('🔍 Contractor data?.assignmentRequests:', data?.assignmentRequests)
         
-        // Only use real assignment requests from props - NO MOCK DATA
-        const assignmentRequests: AssignmentRequest[] = data?.assignmentRequests || []
-
-        // Filter to ensure we only show requests for THIS job (extra safety check)
+        // Collect all contractors who were contacted for this job from different sources
+        const allContractors = []
+        
+        // 1. Assignment Requests
+        const assignmentRequests = data?.assignmentRequests || []
         const jobSpecificRequests = assignmentRequests.filter(req => req.jobId === currentJobId)
-
-        const acceptedRequests = jobSpecificRequests.filter(req => req.status === 'accepted')
-        const rejectedRequests = jobSpecificRequests.filter(req => req.status === 'rejected')
-        const pendingRequests = jobSpecificRequests.filter(req => req.status === 'pending')
+        jobSpecificRequests.forEach(req => {
+          allContractors.push({
+            id: req.id,
+            name: req.contractorName,
+            email: req.contractorEmail,
+            status: req.status,
+            contactedAt: req.requestedAt,
+            respondedAt: req.respondedAt,
+            responseTime: req.responseTime,
+            source: 'assignment_request'
+          })
+        })
+        
+        // 2. Contractor Job Offers
+        const contractorJobOffers = data?.contractorJobOffers || []
+        const jobSpecificOffers = contractorJobOffers.filter(offer => offer.jobId === currentJobId)
+        jobSpecificOffers.forEach(offer => {
+          // Only add if not already in assignment requests
+          if (!allContractors.find(c => c.email === offer.contractorEmail)) {
+            allContractors.push({
+              id: offer.id,
+              name: offer.contractorName,
+              email: offer.contractorEmail,
+              phone: offer.contractorPhone,
+              status: offer.status,
+              contactedAt: offer.offerSentAt,
+              respondedAt: offer.respondedAt,
+              responseTime: offer.responseTime,
+              hourlyRate: offer.hourlyRate,
+              rejectionReason: offer.rejectionReason,
+              source: 'job_offer'
+            })
+          }
+        })
+        
+        // 3. Contractors Sent Emails (fallback)
+        const contractorsSentEmails = data?.contractorsSentEmails || []
+        contractorsSentEmails.forEach(contractor => {
+          // Only add if not already in other sources
+          if (!allContractors.find(c => c.email === contractor.email)) {
+            allContractors.push({
+              id: `email-${contractor.email}`,
+              name: contractor.name,
+              email: contractor.email,
+              phone: contractor.phone,
+              status: 'email_sent',
+              contactedAt: contractor.emailSentAt,
+              source: 'email'
+            })
+          }
+        })
+        
+        // Sort contractors: Accepted first, then pending, then rejected/email_sent
+        const sortedContractors = allContractors.sort((a, b) => {
+          const statusOrder = { 'accepted': 1, 'pending': 2, 'rejected': 3, 'email_sent': 4 }
+          const aOrder = statusOrder[a.status as keyof typeof statusOrder] || 5
+          const bOrder = statusOrder[b.status as keyof typeof statusOrder] || 5
+          return aOrder - bOrder
+        })
+        
+        const acceptedCount = sortedContractors.filter(c => c.status === 'accepted').length
+        const pendingCount = sortedContractors.filter(c => c.status === 'pending').length
+        const rejectedCount = sortedContractors.filter(c => c.status === 'rejected').length
+        const emailSentCount = sortedContractors.filter(c => c.status === 'email_sent').length
+        
+        // Debug logging to show all contractors collected
+        console.log('🔍 Contractor - All contractors contacted for job:', currentJobId)
+        console.log('🔍 Total contractors found:', sortedContractors.length)
+        console.log('🔍 Contractors list:', sortedContractors.map(c => ({
+          name: c.name,
+          email: c.email,
+          status: c.status,
+          source: c.source
+        })))
+        console.log('🔍 Status breakdown:', { acceptedCount, pendingCount, rejectedCount, emailSentCount })
 
         // Get matching contractors who were filtered for this job - ALWAYS show this
         const matchingContractors = data?.matchingContractors || []
@@ -1489,7 +1733,7 @@ export default function ContractorJobDetailsModal({
                     <p className="text-sm text-gray-500">Contractors who accepted</p>
                   </div>
                 </div>
-                <div className="text-2xl font-bold text-green-600">{acceptedRequests.length}</div>
+                <div className="text-2xl font-bold text-green-600">{acceptedCount}</div>
               </div>
 
               <div className="bg-white border border-gray-200 rounded-lg p-4">
@@ -1502,7 +1746,7 @@ export default function ContractorJobDetailsModal({
                     <p className="text-sm text-gray-500">Contractors who declined</p>
                   </div>
                 </div>
-                <div className="text-2xl font-bold text-red-600">{rejectedRequests.length}</div>
+                <div className="text-2xl font-bold text-red-600">{rejectedCount}</div>
               </div>
 
               <div className="bg-white border border-gray-200 rounded-lg p-4">
@@ -1515,7 +1759,7 @@ export default function ContractorJobDetailsModal({
                     <p className="text-sm text-gray-500">Awaiting response</p>
                   </div>
                 </div>
-                <div className="text-2xl font-bold text-yellow-600">{pendingRequests.length}</div>
+                <div className="text-2xl font-bold text-yellow-600">{pendingCount}</div>
               </div>
             </div>
 
@@ -2132,15 +2376,15 @@ export default function ContractorJobDetailsModal({
             </div>
 
             {/* Current Assignment Status */}
-            {acceptedRequests.length > 0 && (
+            {acceptedCount > 0 && (
               <div className="bg-green-50 border border-green-200 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle size={20} className="text-green-600" />
                   <h3 className="font-semibold text-green-900">Current Job Assignment</h3>
                 </div>
                 <p className="text-sm text-green-700">
-                  <strong>{data?.jobTitle || 'This job'}</strong> has been successfully assigned to <strong>{acceptedRequests[0].contractorName}</strong>.
-                  {acceptedRequests.length > 1 && ` (${acceptedRequests.length} contractors accepted)`}
+                  <strong>{data?.jobTitle || 'This job'}</strong> has been successfully assigned to <strong>{sortedContractors.find(c => c.status === 'accepted')?.name || 'Contractor'}</strong>.
+                  {acceptedCount > 1 && ` (${acceptedCount} contractors accepted)`}
                 </p>
                 <p className="text-xs text-green-600 mt-1">
                   Job ID: {data?.id}
@@ -2158,7 +2402,7 @@ export default function ContractorJobDetailsModal({
                     </Button>
                   </div>
                   <p className="text-xs text-green-600 mt-1">
-                    Send updates, reminders, or important information to {acceptedRequests[0].contractorName}
+                    Send updates, reminders, or important information to {sortedContractors.find(c => c.status === 'accepted')?.name || 'Contractor'}
                   </p>
                 </div>
               </div>
