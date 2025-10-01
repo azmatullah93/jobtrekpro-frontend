@@ -31,17 +31,25 @@ export default function VADashboard() {
     const [pageIndex, setPageIndex] = useState(0)
     const [pageSize, setPageSize] = useState(4)
 
+    // Mobile card navigation (single card at a time)
+    const [mobileCardIndex, setMobileCardIndex] = useState(0)
+    const [isMobile, setIsMobile] = useState(false)
+
     const computePageSize = () => {
         const w = typeof window !== 'undefined' ? window.innerWidth : 1024
         // Tailwind breakpoints: md=768, lg=1024, xl=1280, 2xl=1536
         if (w >= 1536) return 5 // 2xl
-        if (w >= 1024) return 4 // lg/xl
-        if (w >= 768) return 3 // md
+        if (w >= 1280) return 3 // xl (large desktops)
+        if (w >= 1024) return 3 // lg (iPad Pro, Next Hub - 3 columns)
+        if (w >= 768) return 2 // md (tablets - 2 columns)
         return 2 // sm and below
     }
 
     useEffect(() => {
-        const update = () => setPageSize(computePageSize())
+        const update = () => {
+            setPageSize(computePageSize())
+            setIsMobile(typeof window !== 'undefined' && window.innerWidth < 768)
+        }
         update()
         window.addEventListener('resize', update)
         return () => window.removeEventListener('resize', update)
@@ -51,11 +59,60 @@ export default function VADashboard() {
         // Clamp page index when tasks or page size changes
         const pages = Math.max(1, Math.ceil(tasks.length / pageSize))
         setPageIndex((p) => Math.min(p, pages - 1))
+        // Reset mobile card index when tasks change
+        setMobileCardIndex(0)
     }, [tasks.length, pageSize])
 
     const totalPages = Math.max(1, Math.ceil(tasks.length / pageSize))
     const start = pageIndex * pageSize
     const pagedTasks = tasks.slice(start, start + pageSize)
+
+    // Mobile navigation handlers
+    const handleMobilePrevious = () => {
+        setMobileCardIndex((prev) => Math.max(0, prev - 1))
+    }
+
+    const handleMobileNext = () => {
+        setMobileCardIndex((prev) => Math.min(tasks.length - 1, prev + 1))
+    }
+
+    // Desktop navigation handlers
+    const handleDesktopPrevious = () => {
+        setPageIndex((p) => Math.max(0, p - 1))
+    }
+
+    const handleDesktopNext = () => {
+        setPageIndex((p) => Math.min(totalPages - 1, p + 1))
+    }
+
+    // Mobile tasks (show 2 cards starting from mobileCardIndex)
+    const mobilePagedTasks = tasks.slice(mobileCardIndex, mobileCardIndex + 2)
+
+    // Responsive navigation handlers
+    const handlePrevious = () => {
+        if (isMobile) {
+            handleMobilePrevious()
+        } else {
+            handleDesktopPrevious()
+        }
+    }
+
+    const handleNext = () => {
+        if (isMobile) {
+            handleMobileNext()
+        } else {
+            handleDesktopNext()
+        }
+    }
+
+    // Get disabled states for navigation buttons
+    const isPreviousDisabled = () => {
+        return isMobile ? mobileCardIndex === 0 : pageIndex === 0
+    }
+
+    const isNextDisabled = () => {
+        return isMobile ? mobileCardIndex >= tasks.length - 1 : pageIndex >= totalPages - 1
+    }
 
     const handleCreateTask = () => {
         setSelectedTask(undefined)
@@ -122,7 +179,7 @@ export default function VADashboard() {
                     </div>
                     <Button
                         onClick={handleCreateTask}
-                        className="bg-[#0051FE] hover:bg-blue-700 rounded-[8px] text-white px-6 py-3 text-sm font-bold w-[125px] h-[41px]"
+                        className="bg-[#0051FE] hover:bg-blue-700 rounded-[8px] mt-[20px] lg:mt-0 text-white px-6 py-3 text-sm font-bold w-[125px] h-[41px]"
                     >
                         + New Task
                     </Button>
@@ -147,7 +204,9 @@ export default function VADashboard() {
                                 <div className="text-[32px] font-bold text-[#000000]">
                                     {(countsData?.data.todo || 0) + (countsData?.data.in_progress || 0)}
                                 </div>
-                                <div className="text-xs font-medium text-[#6B7280]">Tasks in Progress</div>
+                                <div className="text-xs font-medium whitespace-nowrap text-[#6B7280]">
+                                    Tasks in Progress
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -169,7 +228,9 @@ export default function VADashboard() {
                                 <div className="text-[32px] font-bold text-[#000000]">
                                     {countsData?.data.completed || 0}
                                 </div>
-                                <div className="text-xs font-medium text-[#6B7280]">Awaiting Approval</div>
+                                <div className="text-xs font-medium whitespace-nowrap text-[#6B7280]">
+                                    Awaiting Approval
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -201,7 +262,9 @@ export default function VADashboard() {
                                         ).length
                                     }
                                 </div>
-                                <div className="text-xs font-medium text-[#6B7280]">Need Attention</div>
+                                <div className="text-xs font-medium whitespace-nowrap text-[#6B7280]">
+                                    Need Attention
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -221,8 +284,8 @@ export default function VADashboard() {
                                 variant="outline"
                                 size="xs"
                                 className="rounded-[8px] border-[1px] border-[#DCDDDF]"
-                                onClick={() => setPageIndex((p) => Math.max(0, p - 1))}
-                                disabled={pageIndex === 0}
+                                onClick={handlePrevious}
+                                disabled={isPreviousDisabled()}
                             >
                                 <ChevronRight className="w-5 h-5 rotate-180 text-[#0051FE]" />
                             </Button>
@@ -231,8 +294,8 @@ export default function VADashboard() {
                                 variant="outline"
                                 size="xs"
                                 className="rounded-[8px] border-[1px] border-[#DCDDDF]"
-                                onClick={() => setPageIndex((p) => Math.min(totalPages - 1, p + 1))}
-                                disabled={pageIndex >= totalPages - 1}
+                                onClick={handleNext}
+                                disabled={isNextDisabled()}
                             >
                                 <ChevronRight className="w-5 h-5 text-[#0051FE]" />
                             </Button>
@@ -243,8 +306,85 @@ export default function VADashboard() {
                         Your latest assignments and progress
                     </p>
 
-                    {/* Task Cards Grid */}
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-[13px]">
+                    {/* Task Cards - Mobile Peek UI */}
+                    <div className="md:hidden">
+                        <div className="flex gap-[13px] overflow-x-hidden scrollbar-hide pb-2">
+                            {mobilePagedTasks.map((task, index) => (
+                                <div
+                                    key={task.id}
+                                    className={`bg-[#F6F7F9] rounded-[7.619px] border-[#D1D5DB] border-[0.95px] p-4 cursor-pointer hover:shadow-md transition-shadow flex-shrink-0 ${
+                                        index === 0 ? 'w-[82%]' : 'w-[18%] min-w-[120px]'
+                                    }`}
+                                    onClick={() => handleTaskClick(task)}
+                                >
+                                    {/* Priority Badge */}
+                                    <div className="flex gap-2 flex-wrap mb-[15.24px]">
+                                        <Badge
+                                            className={` rounded text-xs font-medium ${getPriorityColor(task.priority)}`}
+                                        >
+                                            {task.priority.charAt(0).toUpperCase() + task.priority.slice(1)}
+                                        </Badge>
+                                        <Badge
+                                            className={` rounded text-xs font-medium ${
+                                                task.status === 'completed'
+                                                    ? 'bg-[#D0EEDB] text-[#0B9E59]'
+                                                    : task.status === 'in_progress'
+                                                      ? 'bg-[#FFECDB] text-[#FA7E16]'
+                                                      : task.status === 'todo'
+                                                        ? 'bg-[#F9EECE] text-[#B99504]'
+                                                        : 'bg-red-100 text-red-800'
+                                            }`}
+                                        >
+                                            {task.status === 'in_progress'
+                                                ? 'In Progress'
+                                                : task.status === 'todo'
+                                                  ? 'To Do'
+                                                  : task.status.charAt(0).toUpperCase() + task.status.slice(1)}
+                                        </Badge>
+                                    </div>
+
+                                    {/* Task Title */}
+                                    <h3 className="font-semibold text-[#000000] text-base mb-[7.62px] line-clamp-2">
+                                        {task.title}
+                                    </h3>
+
+                                    {/* Task Description */}
+                                    <p className="text-xs font-regular text-[#6B7280] mb-[15.24px] line-clamp-2">
+                                        {task.description || 'No description provided'}
+                                    </p>
+
+                                    {/* Due Date */}
+                                    <div className="flex flex-col">
+                                        <div className="flex">
+                                            <img
+                                                src="../assets/images/payment-history.png"
+                                                alt=""
+                                                className="w-[18px] h-[18px] mr-[8px]"
+                                            />
+                                            <span className="text-base font-bold text-black">
+                                                {task.dueDate ? formatDate(task.dueDate) : 'No due date'}
+                                            </span>
+                                        </div>
+                                        <div className="">
+                                            <span className="text-xs text-gray-400 ml-7">Due</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+
+                            {/* Empty state if no tasks - Mobile */}
+                            {tasks.length === 0 && (
+                                <div className="w-full text-center py-12 text-gray-500">
+                                    <FileText className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                                    <p className="text-lg font-medium mb-2">No recent tasks</p>
+                                    <p className="text-sm">Tasks assigned to you will appear here</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Task Cards Grid - Desktop */}
+                    <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-5 gap-[13px]">
                         {pagedTasks.map((task) => (
                             <div
                                 key={task.id}
@@ -306,7 +446,7 @@ export default function VADashboard() {
                             </div>
                         ))}
 
-                        {/* Empty state if no tasks */}
+                        {/* Empty state if no tasks - Desktop */}
                         {tasks.length === 0 && (
                             <div className="col-span-full text-center py-12 text-gray-500">
                                 <FileText className="w-12 h-12 mx-auto mb-4 text-gray-300" />
@@ -329,11 +469,9 @@ export default function VADashboard() {
                                     className="w-[22.86px] h-[22.86px]"
                                 />
                             </div>
-                            <h2 className="2xl:text-[24px] font-semibold text-[#000000]">Quick Actions</h2>
+                            <h2 className="2xl:text-[24px] text-[22px] font-semibold text-[#000000]">Quick Actions</h2>
                         </div>
-                        <p className="text-[#6B7280] font-regular 2xl:text-sm xl:text-xs mb-6 ml-8">
-                            Common tasks and shortcuts
-                        </p>
+                        <p className="text-[#6B7280] font-regular text-sm mb-[16px] ml-8">Common tasks and shortcuts</p>
                     </div>
 
                     {/* Desktop Layout */}
@@ -418,7 +556,7 @@ export default function VADashboard() {
                     </div>
 
                     {/* Mobile & Tablet Cards Grid */}
-                    <div className="grid grid-cols-1 gap-4 xl:hidden">
+                    <div className="grid grid-cols-1 gap-[10px] xl:hidden">
                         {/* Create New Task */}
                         <div
                             className="bg-[#DFE9FF] rounded-[8px] border-[1px] p-4 gap-[8px] cursor-pointer hover:bg-blue-200 transition-colors border-[#0051FE]"

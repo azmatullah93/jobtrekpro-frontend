@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/axios'
+import { X } from 'lucide-react'
 import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
@@ -138,13 +139,21 @@ const vaMenuItems = [
 ]
 
 export function AppSidebar() {
-    const { user } = useAuth()
+    const { user, signOut } = useAuth()
     const [collapsed, setCollapsed] = useState(false)
     const [profile, setProfile] = useState<BusinessProfile | null>(null)
     const [loading, setLoading] = useState(true)
-    const { state } = useSidebar()
+    const { state, isMobile, toggleSidebar } = useSidebar()
     const location = useLocation()
     const currentPath = location.pathname
+
+    const handleSignOut = async () => {
+        try {
+            await signOut()
+        } catch (error) {
+            console.error('Error during sign out:', error)
+        }
+    }
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -168,19 +177,20 @@ export function AppSidebar() {
     const isActive = (path: string) => currentPath === path
     const getNavCls = (isActive: boolean) => {
         const baseClasses =
-            'w-full h-[52px] pl-6 pr-2 flex items-center justify-start gap-[12px] text-[16px] font-regular transition-all duration-200 rounded-l-none rounded-r-none'
-        const activeClasses = 'bg-gradient-to-r from-primary/20 to-primary/10  font-semibold border-primary shadow-sm'
+            'w-full h-[44px] md:h-[48px] lg:h-[52px] pl-4 md:pl-5 lg:pl-6 pr-2 flex items-center justify-start gap-[8px] md:gap-[10px] lg:gap-[12px] text-[13px] md:text-[14px] lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-regular transition-all duration-200'
+        const mobileRounded = isMobile ? 'rounded-[10px]' : 'rounded-l-none rounded-r-none'
+        const activeClasses = 'bg-gradient-to-r from-primary/20 to-primary/10 font-semibold border-primary shadow-sm'
 
-        return isActive ? `${baseClasses} ${activeClasses}` : `${baseClasses}`
+        return isActive ? `${baseClasses} ${mobileRounded} ${activeClasses}` : `${baseClasses} ${mobileRounded}`
     }
 
     const renderMenuGroup = (title: string, items: MenuItem[]) => (
         <SidebarGroup className="w-full -p-2">
-            <SidebarGroupLabel className="text-[#202020] font-regular text-[14px] opacity-70 mb-[13px] pl-[25px] flex items-center">
+            <SidebarGroupLabel className="text-[#202020] font-regular text-[13px] md:text-[12px] lg:text-[12px] xl:text-[12.5px] 2xl:text-[14px] opacity-70 mb-[10px] md:mb-[12px] lg:mb-[13px] pl-[16px] md:pl-[20px] lg:pl-[25px] flex items-center">
                 {title}
             </SidebarGroupLabel>
             <SidebarGroupContent>
-                <SidebarMenu className="w-[254px]">
+                <SidebarMenu className="w-full">
                     {items.map((item) => (
                         <SidebarMenuItem key={item.title}>
                             <SidebarMenuButton asChild>
@@ -192,7 +202,7 @@ export function AppSidebar() {
                                     }}
                                 >
                                     <item.icon
-                                        className={`h-[24px] w-[24px] flex-shrink-0 ${
+                                        className={`h-[20px] w-[20px] md:h-[22px] md:w-[22px] lg:h-[24px] lg:w-[24px] flex-shrink-0 ${
                                             isActive(item.url)
                                                 ? '[filter:invert(66%)_sepia(39%)_saturate(4331%)_hue-rotate(359deg)_brightness(98%)_contrast(98%)]'
                                                 : ''
@@ -210,9 +220,7 @@ export function AppSidebar() {
 
     return (
         <Sidebar
-            className={`${
-                collapsed ? 'w-14' : 'w-[254px]'
-            } bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden`}
+            className="bg-gradient-to-b from-muted/50 to-background [&::-webkit-scrollbar]:hidden"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             collapsible="icon"
         >
@@ -220,40 +228,61 @@ export function AppSidebar() {
                 className="bg-gradient-to-b from-background via-muted/20 to-background overflow-x-hidden overflow-y-auto [&::-webkit-scrollbar]:hidden w-full"
                 style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
             >
-                <div className="px-5 py-4 border-border/50 w-full">
-                    <div className="flex items-center gap-3">
-                        {/* Brand logo */}
-                        <img
-                            src="/assets/images/Group.svg"
-                            alt="JobTrek Logo"
-                            className={`${collapsed ? 'h-6 w-6' : 'h-8 w-8'} transition-all duration-200`}
-                        />
-                        {/* Wordmark when expanded */}
-                        {!collapsed && <img src="/assets/images/Group1.svg" alt="JobTrek" className="h-5" />}
+                <div
+                    className={`px-3 mb-3 md:mb-0 md:px-4 lg:px-5 py-3 md:py-4 w-full ${isMobile ? 'border-b' : 'border-border/50'}`}
+                >
+                    <div className="flex items-center justify-between gap-3">
+                        <div className={`flex items-center ${isMobile ? 'gap-[13px] ml-3' : 'gap-3'}`}>
+                            {/* Brand logo */}
+                            <img
+                                src="/assets/images/Group.svg"
+                                alt="JobTrek Logo"
+                                className={`${isMobile ? 'h-[35px] w-[36px]' : collapsed ? 'h-6 w-6' : 'h-6 w-6 md:h-7 md:w-7 lg:h-8 lg:w-8'} transition-all duration-200`}
+                            />
+                            {/* Wordmark when expanded */}
+                            {!collapsed && (
+                                <img
+                                    src="/assets/images/Group1.svg"
+                                    alt="JobTrek"
+                                    className={`${isMobile ? 'h-4' : 'h-4 md:h-5'}`}
+                                />
+                            )}
+                        </div>
+                        {/* Mobile close button */}
+                        {isMobile && (
+                            <button
+                                onClick={toggleSidebar}
+                                className="p-2 hover:bg-muted bg-[#0051FE] rounded-full transition-colors w-[30px] h-[30px] items-center justify-center flex"
+                                aria-label="Close sidebar"
+                            >
+                                <X className="h-7 w-7 text-white" />
+                            </button>
+                        )}
                     </div>
-                    {!collapsed && user && (
-                        <div className="mt-8 flex flex-col items-center justify-center w-[209px] min-h-[159px] rounded-[12px] border border-[#D1D5DB] bg-[#E0EAFE] pt-[17px] pr-[33px] pb-[16px] pl-[33px]">
+                    {/* Desktop/Tablet: Show business profile at top */}
+                    {!collapsed && user && !isMobile && (
+                        <div className="mt-4 md:mt-6 lg:mt-8 flex flex-col items-center justify-center w-full max-w-[160px] md:max-w-[170px] lg:max-w-[180px] xl:max-w-[200px] 2xl:max-w-[209px] min-h-[120px] md:min-h-[140px] lg:min-h-[159px] rounded-[8px] md:rounded-[10px] lg:rounded-[12px] border border-[#D1D5DB] bg-[#E0EAFE] pt-[12px] md:pt-[15px] lg:pt-[17px] pr-[20px] md:pr-[28px] lg:pr-[33px] pb-[12px] md:pb-[14px] lg:pb-[16px] pl-[20px] md:pl-[28px] lg:pl-[33px]">
                             {loading ? (
-                                <div className="w-[75px] h-[75px] rounded-full bg-gray-200 animate-pulse" />
+                                <div className="w-[50px] h-[50px] md:w-[60px] md:h-[60px] lg:w-[75px] lg:h-[75px] rounded-full bg-gray-200 animate-pulse" />
                             ) : profile?.logo_url ? (
                                 <img
                                     src={profile.logo_url}
                                     alt="Business Logo"
-                                    className="w-[75px] h-[75px]  rounded-full object-cover mt-[17px]"
+                                    className="w-[50px] h-[50px] md:w-[60px] md:h-[60px] lg:w-[75px] lg:h-[75px] rounded-full object-cover mt-[12px] md:mt-[15px] lg:mt-[17px]"
                                 />
                             ) : (
-                                <div className="w-[75px] h-[75px] mb-[8px] rounded-full bg-[#FABE15] flex items-center justify-center">
-                                    <span className="text-2xl font-semibold text-black">
+                                <div className="w-[50px] h-[50px] md:w-[60px] md:h-[60px] lg:w-[75px] lg:h-[75px] mb-[6px] md:mb-[7px] lg:mb-[8px] rounded-full bg-[#FABE15] flex items-center justify-center">
+                                    <span className="text-lg md:text-xl lg:text-2xl font-semibold text-black">
                                         {profile?.business_name?.charAt(0) ||
                                             user.email?.charAt(0).toUpperCase() ||
                                             'B'}
                                     </span>
                                 </div>
                             )}
-                            <p className="text-center text-[18px] font-semibold text-[#000000] mt-[8px] w-full">
+                            <p className="text-center text-[13px] md:text-[14px] lg:text-[15px] xl:text-[16px] 2xl:text-[18px] font-semibold text-[#000000] mt-[6px] md:mt-[7px] lg:mt-[8px] w-full">
                                 {profile?.business_name || 'Business Name'}
                             </p>
-                            <p className="text-[#202020] text-center font-regular text-[13px] line-height-[100%] opacity-70">
+                            <p className="text-[#202020] text-center font-regular text-[10px] md:text-[11px] lg:text-[11px] xl:text-[12px] 2xl:text-[13px] line-height-[100%] opacity-70">
                                 {profile?.business_email || 'email@example.com'}
                             </p>
                         </div>
@@ -262,12 +291,53 @@ export function AppSidebar() {
 
                 {user?.role === 'owner' && (
                     <>
-                        {renderMenuGroup('Main Menu', menuItems)}
-                        {renderMenuGroup('Team Management', teamManagementItems)}
-                        {renderMenuGroup('Task Management', taskManagementItems)}
-                        {renderMenuGroup('Reports & Analytics', reportsItems)}
-                        {renderMenuGroup('Billing & Invoicing', billingItems)}
-                        {renderMenuGroup('Settings & Controls', settingsItems)}
+                        {isMobile ? (
+                            <div className="px-2 space-y-4">
+                                {/* Row 1: Main Menu & Team Management */}
+                                <div className="grid grid-cols-2 gap-4 items-start">
+                                    {renderMenuGroup('Main Menu', menuItems)}
+                                    {renderMenuGroup('Team Management', teamManagementItems)}
+                                </div>
+                                {/* Row 2: Task Management & Billing & Invoicing */}
+                                <div className="grid grid-cols-2 gap-4 items-start">
+                                    {renderMenuGroup('Task Management', taskManagementItems)}
+                                    {renderMenuGroup('Billing & Invoicing', billingItems)}
+                                </div>
+                                {/* Row 3: Settings & Controls and Profile */}
+                                <div className="grid grid-cols-2 gap-4 items-start">
+                                    {renderMenuGroup('Settings & Controls', settingsItems)}
+                                    {/* Profile group with Logout */}
+                                    <SidebarGroup className="w-full -p-2">
+                                        <SidebarGroupLabel className="text-[#202020] font-regular text-[13px] opacity-70 mb-[10px] pl-[16px] flex items-center">
+                                            Profile
+                                        </SidebarGroupLabel>
+                                        <SidebarGroupContent>
+                                            <SidebarMenu className="w-full">
+                                                <SidebarMenuItem>
+                                                    <SidebarMenuButton asChild>
+                                                        <button
+                                                            onClick={handleSignOut}
+                                                            className="w-full h-[44px] pl-4 pr-2 flex items-center justify-start gap-[8px] text-[13px] font-regular transition-all duration-200 rounded-[10px] hover:bg-[#FFEAEA] hover:text-[#FE0004] text-[#FE0004]"
+                                                        >
+                                                            <span className="truncate">Logout</span>
+                                                        </button>
+                                                    </SidebarMenuButton>
+                                                </SidebarMenuItem>
+                                            </SidebarMenu>
+                                        </SidebarGroupContent>
+                                    </SidebarGroup>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                {renderMenuGroup('Main Menu', menuItems)}
+                                {renderMenuGroup('Team Management', teamManagementItems)}
+                                {renderMenuGroup('Task Management', taskManagementItems)}
+                                {renderMenuGroup('Reports & Analytics', reportsItems)}
+                                {renderMenuGroup('Billing & Invoicing', billingItems)}
+                                {renderMenuGroup('Settings & Controls', settingsItems)}
+                            </>
+                        )}
                     </>
                 )}
 
@@ -281,6 +351,33 @@ export function AppSidebar() {
                             { title: 'Settings', url: '/dashboard/settings', icon: IconSettings }
                         ])}
                     </>
+                )}
+
+                {/* Mobile: Show business profile at bottom with 90% width */}
+                {isMobile && user && (
+                    <div className="mt-6 mb-12 mx-auto w-[90%] flex flex-col items-center justify-center min-h-[150px] rounded-[8px] border border-[#D1D5DB] bg-[#E0EAFE] pt-[16px] pr-[20px] pb-[16px] pl-[20px]">
+                        {loading ? (
+                            <div className="w-[75px] h-[75px] rounded-full bg-gray-200 animate-pulse" />
+                        ) : profile?.logo_url ? (
+                            <img
+                                src={profile.logo_url}
+                                alt="Business Logo"
+                                className="w-[75px] h-[75px] rounded-full object-cover mt-[12px]"
+                            />
+                        ) : (
+                            <div className="w-[75px] h-[75px] mb-[6px] rounded-full bg-[#FABE15] flex items-center justify-center">
+                                <span className="text-2xl font-semibold text-black">
+                                    {profile?.business_name?.charAt(0) || user.email?.charAt(0).toUpperCase() || 'B'}
+                                </span>
+                            </div>
+                        )}
+                        <p className="text-center text-[18px] font-semibold text-[#000000] mt-[8px] w-full">
+                            {profile?.business_name || 'Business Name'}
+                        </p>
+                        <p className="text-[#202020] text-center font-regular text-[13px] line-height-[100%] opacity-70">
+                            {profile?.business_email || 'email@example.com'}
+                        </p>
+                    </div>
                 )}
                 {/* {user?.role !== 'va_admin' ? (
 
