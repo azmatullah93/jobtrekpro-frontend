@@ -1,3 +1,4 @@
+import { UserModel } from '@/features/user/user.schema'
 import api from '@/lib/axios'
 import { ApiResponse } from '@/types/common'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -46,6 +47,20 @@ export const useCreateChatGroup = () => {
         },
         meta: {
             successMessage: 'Chat group created',
+            errorMessage: 'Could not create chat group',
+            invalidateQueries: ['chat-groups']
+        }
+    })
+}
+
+export const useCreateIndividualChatGroup = () => {
+    return useMutation({
+        mutationFn: async (userId: UserModel['id']) => {
+            const { data } = await api.post<ApiResponse<ChatGroupModel>>(`/chats/start`, { userId })
+
+            return data
+        },
+        meta: {
             errorMessage: 'Could not create chat group',
             invalidateQueries: ['chat-groups']
         }

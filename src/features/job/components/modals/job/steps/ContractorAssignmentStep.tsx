@@ -13,6 +13,9 @@ interface ContractorAssignmentStepProps {
   jobTime?: string
   durationHours?: number
   onContractorSelection?: (contractors: string[], priorityContractors: string[]) => void
+  onContractorCountUpdate?: (count: number) => void
+  isStepValid?: boolean
+  validationMessage?: string
 }
 
 const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
@@ -21,7 +24,10 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   jobDate,
   jobTime,
   durationHours,
-  onContractorSelection
+  onContractorSelection,
+  onContractorCountUpdate,
+  isStepValid = false,
+  validationMessage = ''
 }) => {
   // Availability toggles removed; availability comes from Step 2 date/time
 
@@ -471,21 +477,37 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       const rest = transformedContractors.slice(5)
 
       // Preserve order: top3 (highest), next2 (medium), then others
-      setContractors([...top3, ...next2, ...rest])
+      const finalContractors = [...top3, ...next2, ...rest]
+      setContractors(finalContractors)
+      
+      // Update parent component with contractor count
+      if (onContractorCountUpdate) {
+        onContractorCountUpdate(finalContractors.length)
+      }
     } catch (error) {
       console.error('Error fetching contractors:', error)
       setContractors([])
+      // Update parent component with 0 contractors
+      if (onContractorCountUpdate) {
+        onContractorCountUpdate(0)
+      }
     } finally {
       setIsLoadingContractors(false)
     }
   }
 
   const handleContractorSelect = (contractorId: string) => {
-    setSelectedContractors(prev => 
-      prev.includes(contractorId) 
-        ? prev.filter(id => id !== contractorId)
-        : [...prev, contractorId]
-    )
+    const newSelected = selectedContractors.includes(contractorId) 
+      ? selectedContractors.filter(id => id !== contractorId)
+      : [...selectedContractors, contractorId]
+    
+    setSelectedContractors(newSelected)
+    
+    // Immediately update parent component
+    if (onContractorSelection) {
+      const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : newSelected
+      onContractorSelection(newSelected, priorityIds)
+    }
   }
 
   const addContractorsToPriority = () => {
@@ -525,9 +547,14 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   }
 
   const handleNext = () => {
+    // Prevent navigation if contractors are still loading
+    if (isLoadingContractors) {
+      return
+    }
+    
     // Pass contractor data to parent before proceeding
     if (onContractorSelection) {
-      const contractorIds = contractors.map(c => c.id)
+      const contractorIds = selectedContractors
       const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : selectedContractors
       onContractorSelection(contractorIds, priorityIds)
     }
@@ -792,11 +819,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                   key={contractor.id}
                   className={`border rounded-lg p-4 flex items-center gap-4 ${getMatchColor(matchPercentage)}`}
                 >
-                  <Checkbox
-                    checked={selectedContractors.includes(contractor.id)}
-                    onCheckedChange={() => handleContractorSelect(contractor.id)}
-                    className="w-4 h-4"
-                  />
+                 
                   <div className="flex-1">
                     <div className="font-medium text-sm flex items-center gap-2">
                       <span className="text-lg font-bold text-blue-600">#{index + 1}</span>
@@ -870,38 +893,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         ) : (
           !isPriorityMode && (
           <div className="text-center py-8 text-gray-500">
-            <div className="text-lg mb-4">🔍 No contractors found matching your criteria</div>
-            <div className="space-y-2 text-sm">
-              {jobDate && jobTime && durationHours && (
-                <p className="text-orange-600">
-                  • No contractors are available for {durationHours} hours starting at {jobTime} on {new Date(jobDate).toLocaleDateString()}
-                </p>
-              )}
-              {selectedService && (
-                <p className="text-blue-600">
-                  • No contractors offer {services.find(s => s.id === selectedService)?.name} service
-                </p>
-              )}
-              {contractorTags.length > 0 && (
-                <p className="text-purple-600">
-                  • No contractors match the selected tags: {contractorTags.join(', ')}
-                </p>
-              )}
-              {availabilityFilter === 'available' && (
-                <p className="text-green-600">
-                  • Only showing contractors who have set their availability
-                </p>
-              )}
-            </div>
-            <div className="mt-6 space-y-2 text-sm text-gray-600">
-              <p><strong>Try:</strong></p>
-              <ul className="list-disc list-inside space-y-1">
-                <li>Selecting "All Contractors" instead of "Only Available Contractors"</li>
-                <li>Choosing a different service or removing the service filter</li>
-                <li>Removing some tag filters</li>
-                <li>Selecting a different date/time or reducing the duration</li>
-              </ul>
-            </div>
+            <div className="text-lg mb-4">No contractors found. Try selecting "All Contractors" or changing filters.</div>
           </div>
           )
         )}
@@ -911,8 +903,13 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         <Button variant="outline" onClick={onPrev} className="px-6">
           Previous
         </Button>
-        <Button onClick={handleNext} className="px-6">
+        <Button 
+          onClick={handleNext} 
+          className="px-6"
+          disabled={!isStepValid}
+        >
           Next
+          {!isStepValid && <span className="ml-2 text-xs">({validationMessage})</span>}
         </Button>
       </div>
     </div>

@@ -1,12 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Calendar, MapPin, User, CheckCircle, XCircle, Loader2 } from 'lucide-react'
+import { Calendar, MapPin, User, CheckCircle, XCircle, Loader2, Eye } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import api from '@/lib/axios'
+import { ContractorJobDetailsModal } from '@/components/job'
 
 const JobRequest: React.FC = () => {
   const location = useLocation()
+  const navigate = useNavigate()
   const params = new URLSearchParams(location.search)
   const token = params.get('token')
   const [job, setJob] = useState<any | null>(null)
@@ -34,6 +36,8 @@ const JobRequest: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [nowTs, setNowTs] = useState<number>(Date.now())
+  const [selectedJob, setSelectedJob] = useState<any | null>(null)
+  const [showJobModal, setShowJobModal] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -42,18 +46,50 @@ const JobRequest: React.FC = () => {
         setError(null)
         if (token) {
           const res = await api.get(`/jobs/offers/${token}/details`)
-          if (res.data?.success) setJob(res.data.data)
-          else setError('Offer not found or expired')
+          if (res.data?.success) {
+            const jobData = res.data.data
+            // Map service_details to serviceDetails for frontend compatibility
+            setJob({
+              ...jobData,
+              serviceDetails: jobData.service_details ? {
+                ...jobData.service_details,
+                // Map contractor work status from snake_case to title case
+                contractorWorkStatus: jobData.service_details.contractorWorkStatus ? 
+                  jobData.service_details.contractorWorkStatus
+                    .split('_')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ') : jobData.service_details.contractorWorkStatus
+              } : jobData.serviceDetails
+            })
+          } else setError('Offer not found or expired')
         } else {
           // No token: show all contractor jobs (pending and approved)
           const res = await api.get('/jobs/contractor/jobs')
           if (res.data?.success) {
             const jobsData = res.data.data || []
+            console.log('🔍 Raw jobs data from backend:', jobsData)
+            console.log('🔍 First job service_details:', jobsData[0]?.service_details)
+            console.log('🔍 First job contractorWorkStatus:', jobsData[0]?.service_details?.contractorWorkStatus)
             // Ensure each job has an offers array
-            const jobsWithOffers = jobsData.map(job => ({
+            const jobsWithOffers = jobsData.map(job => {
+              console.log('🔍 Processing job:', job.id, 'service_details:', job.service_details)
+              console.log('🔍 Job service_details.contractorWorkStatus:', job.service_details?.contractorWorkStatus)
+              return {
               ...job,
-              offers: job.offers || []
-            }))
+              offers: job.offers || [],
+              // Map service_details to serviceDetails for frontend compatibility
+              serviceDetails: job.service_details ? {
+                ...job.service_details,
+                // Map contractor work status from snake_case to title case
+                contractorWorkStatus: job.service_details.contractorWorkStatus ? 
+                  job.service_details.contractorWorkStatus
+                    .split('_')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ') : job.service_details.contractorWorkStatus
+              } : job.serviceDetails
+            }
+            })
+            console.log('🔍 Mapped jobs with serviceDetails:', jobsWithOffers)
             setJobs(jobsWithOffers)
           }
         }
@@ -91,7 +127,11 @@ const JobRequest: React.FC = () => {
       setError(null)
       const res = await api.post(`/jobs/offers/${token}/accept`)
       if (res.data?.success) {
-        setSuccess('Order accepted. Thank you!')
+        setSuccess('Order accepted. Redirecting to job request page...')
+        // Redirect to job request page after 2 seconds
+        setTimeout(() => {
+          navigate('/contractor/job-request')
+        }, 2000)
       }
     } catch (e: any) {
       setError(e.response?.data?.message || 'Failed to accept order')
@@ -107,7 +147,11 @@ const JobRequest: React.FC = () => {
       setError(null)
       const res = await api.post(`/jobs/offers/${token}/decline`, {})
       if (res.data?.success) {
-        setSuccess('Order rejected. Thank you!')
+        setSuccess('Order rejected. Redirecting to job request page...')
+        // Redirect to job request page after 2 seconds
+        setTimeout(() => {
+          navigate('/contractor/job-request')
+        }, 2000)
       }
     } catch (e: any) {
       setError(e.response?.data?.message || 'Failed to reject order')
@@ -136,6 +180,225 @@ const JobRequest: React.FC = () => {
     const mins = minutes % 60
     if (hours > 0) return `${hours}h ${mins}m ${seconds.toString().padStart(2, '0')}s`
     return `${mins}m ${seconds.toString().padStart(2, '0')}s`
+  }
+
+  const handleViewJob = (job: any) => {
+    setSelectedJob(job)
+    setShowJobModal(true)
+  }
+
+  const handleStatusUpdate = async (contractorWorkStatus: string) => {
+    try {
+      if (!selectedJob?.id) {
+        console.error('No job selected for status update')
+        return
+      }
+      
+      console.log('Updating contractor work status to:', contractorWorkStatus)
+      
+      const currentTime = new Date()
+      const timeString = currentTime.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: true 
+      })
+      const dateString = currentTime.toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric'
+      })
+      const fullTimestamp = `${dateString}, ${timeString}`
+      
+      // Create timeline event based on status
+      let timelineEvent = ''
+      switch (contractorWorkStatus) {
+        case 'On My Way':
+          timelineEvent = 'Departed for job location'
+          break
+        case 'Job Started':
+          timelineEvent = 'Arrived and started work'
+          break
+        case 'Job Finished':
+          timelineEvent = 'Completed work'
+          break
+        default:
+          timelineEvent = `Status updated to ${contractorWorkStatus}`
+      }
+      
+      // Convert frontend status to backend format (title case to snake_case)
+      const backendStatus = contractorWorkStatus
+        .toLowerCase()
+        .replace(/\s+/g, '_')
+      
+      // Update contractor work status in service_details field (not main job status)
+      const response = await api.put(`/jobs/${selectedJob.id}`, { 
+        serviceDetails: {
+          ...selectedJob.serviceDetails,
+          contractorWorkStatus: backendStatus,
+          contractorStatusUpdatedAt: currentTime.toISOString(),
+          // Add timeline event to job summary
+          jobSummary: {
+            ...selectedJob.serviceDetails?.jobSummary,
+            timeline: [
+              ...(selectedJob.serviceDetails?.jobSummary?.timeline || []),
+              { time: fullTimestamp, event: timelineEvent }
+            ]
+          }
+        }
+      })
+      
+      if (response.data?.success) {
+        console.log('Contractor work status updated successfully:', contractorWorkStatus)
+        
+        // Update the job in the local state with new service details
+        const updatedJob = {
+          ...selectedJob,
+          serviceDetails: {
+            ...selectedJob.serviceDetails,
+            contractorWorkStatus: backendStatus,
+            contractorStatusUpdatedAt: currentTime.toISOString(),
+            jobSummary: {
+              ...selectedJob.serviceDetails?.jobSummary,
+              timeline: [
+                ...(selectedJob.serviceDetails?.jobSummary?.timeline || []),
+                { time: timeString, event: timelineEvent }
+              ]
+            }
+          }
+        }
+        
+        setJobs(prevJobs => 
+          prevJobs.map(job => 
+            job.id === selectedJob.id 
+              ? updatedJob
+              : job
+          )
+        )
+        
+        // Update selected job
+        setSelectedJob(updatedJob)
+        
+        // Refresh the jobs list to get the latest data from backend
+        try {
+          const refreshRes = await api.get('/jobs/contractor/jobs')
+          if (refreshRes.data?.success) {
+            const jobsData = refreshRes.data.data || []
+            const jobsWithOffers = jobsData.map(job => ({
+              ...job,
+              offers: job.offers || [],
+              // Map service_details to serviceDetails for frontend compatibility
+              serviceDetails: job.service_details ? {
+                ...job.service_details,
+                // Map contractor work status from snake_case to title case
+                contractorWorkStatus: job.service_details.contractorWorkStatus ? 
+                  job.service_details.contractorWorkStatus
+                    .split('_')
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ') : job.service_details.contractorWorkStatus
+              } : job.serviceDetails
+            }))
+            setJobs(jobsWithOffers)
+            console.log('🔍 Jobs list refreshed after status update')
+            console.log('🔍 Refreshed jobs data:', jobsWithOffers)
+          }
+        } catch (refreshError) {
+          console.error('Failed to refresh jobs list:', refreshError)
+        }
+        
+        // Send email notification to client
+        try {
+          await api.post(`/jobs/${selectedJob.id}/notify-status-change`, {
+            status: contractorWorkStatus,
+            timestamp: currentTime.toISOString(),
+            message: `Job status updated to: ${contractorWorkStatus}`
+          })
+          console.log('Status change notification sent to client')
+        } catch (emailError) {
+          console.error('Failed to send status notification:', emailError)
+          // Don't throw error for email failure, status update was successful
+        }
+      } else {
+        throw new Error('Failed to update contractor work status')
+      }
+    } catch (error) {
+      console.error('Error updating status:', error)
+      throw error // Re-throw to let the modal handle the error
+    }
+  }
+
+  const handleFileUpload = async (files: File[]) => {
+    try {
+      if (!selectedJob?.id) {
+        console.error('No job selected for file upload')
+        return
+      }
+      
+      console.log('Uploading files:', files)
+      
+      const formData = new FormData()
+      files.forEach(file => {
+        formData.append('files', file)
+      })
+      formData.append('jobId', selectedJob.id)
+      formData.append('uploadedAt', new Date().toISOString())
+      
+      // Make API call to upload files
+      const response = await api.post(`/jobs/${selectedJob.id}/files`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      })
+      
+      if (response.data?.success) {
+        console.log('Files uploaded successfully:', files.length)
+        
+        // Update the job with new files info
+        const uploadedFiles = response.data.data?.files || []
+        setSelectedJob(prev => prev ? { 
+          ...prev, 
+          files: [...(prev.files || []), ...uploadedFiles]
+        } : null)
+      } else {
+        throw new Error('Failed to upload files')
+      }
+    } catch (error) {
+      console.error('Error uploading files:', error)
+      throw error // Re-throw to let the modal handle the error
+    }
+  }
+
+  const handleTimelineUpdate = async (event: { time: string; event: string }) => {
+    try {
+      if (!selectedJob?.id) {
+        console.error('No job selected for timeline update')
+        return
+      }
+      
+      console.log('Adding timeline event:', event)
+      
+      // Make API call to add timeline event
+      const response = await api.post(`/jobs/${selectedJob.id}/timeline`, {
+        ...event,
+        jobId: selectedJob.id,
+        createdAt: new Date().toISOString()
+      })
+      
+      if (response.data?.success) {
+        console.log('Timeline event added successfully')
+        
+        // Update the job with new timeline event
+        const newEvent = response.data.data
+        setSelectedJob(prev => prev ? { 
+          ...prev, 
+          timeline: [...(prev.timeline || []), newEvent]
+        } : null)
+      } else {
+        throw new Error('Failed to add timeline event')
+      }
+    } catch (error) {
+      console.error('Error adding timeline event:', error)
+      throw error // Re-throw to let the modal handle the error
+    }
   }
 
   return (
@@ -242,10 +505,8 @@ const JobRequest: React.FC = () => {
                                 You have been assigned to this job and can start working.
                               </div>
                             </div>
-                            <Button size="sm" variant="outline" onClick={() => {
-                              // You can add navigation to job details or work interface here
-                              console.log('View job details for assigned job:', job.id)
-                            }}>
+                            <Button size="sm" variant="outline" onClick={() => handleViewJob(job)}>
+                              <Eye size={14} className="mr-1" />
                               View Job
                             </Button>
                           </div>
@@ -379,6 +640,105 @@ const JobRequest: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Job Details Modal */}
+      <ContractorJobDetailsModal
+        open={showJobModal}
+        onOpenChange={setShowJobModal}
+        data={selectedJob ? {
+          id: selectedJob.id,
+          client: selectedJob.client,
+          address: selectedJob.locationAddress || selectedJob.client?.address,
+          jobTitle: selectedJob.title,
+          date: selectedJob.scheduledDate ? formatDate(selectedJob.scheduledDate) : undefined,
+          time: selectedJob.scheduledDate ? formatDate(selectedJob.scheduledDate) : undefined,
+          assignedTech: selectedJob.client?.name,
+          status: selectedJob.status,
+          tags: selectedJob.priority ? [selectedJob.priority] : [],
+          notes: selectedJob.description,
+          invoiceAmount: (() => {
+            // Use the same calculation as admin modal for consistency
+            const serviceDetails = selectedJob.serviceDetails || selectedJob.service_details
+            const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || selectedJob.basePrice || selectedJob.base_price
+            
+            if (!basePrice) {
+              return selectedJob.totalAmount ? `$${selectedJob.totalAmount}` : undefined
+            }
+            
+            const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+            const markup = serviceDetails?.markup || 0
+            
+            // Calculate total: basePrice + materialsCost + (markup% of basePrice)
+            const markupAmount = (basePrice * markup) / 100
+            const total = basePrice + materialsCost + markupAmount
+            
+            return `$${total.toFixed(2)}`
+          })(),
+          invoiceBreakdown: (() => {
+            // Use the same calculation as admin modal for consistency
+            const serviceDetails = selectedJob.serviceDetails || selectedJob.service_details
+            const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || selectedJob.basePrice || selectedJob.base_price
+            
+            if (!basePrice) {
+              return undefined
+            }
+            
+            const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+            const markup = serviceDetails?.markup || 0
+            const markupAmount = (basePrice * markup) / 100
+            
+            return {
+              basePrice: basePrice,
+              materialsCost: materialsCost,
+              markup: markup,
+              markupAmount: markupAmount
+            }
+          })(),
+          technicianActivity: {
+            jobStatus: {
+              currentStatus: (() => {
+                const rawStatus = selectedJob.serviceDetails?.contractorWorkStatus || selectedJob.service_details?.contractorWorkStatus || 'Scheduled'
+                console.log('🔍 Raw status from backend:', rawStatus)
+                
+                // Convert snake_case to title case
+                const convertedStatus = rawStatus === 'on_my_way' ? 'On My Way' :
+                                     rawStatus === 'job_started' ? 'Job Started' :
+                                     rawStatus === 'job_finished' ? 'Job Finished' :
+                                     rawStatus === 'scheduled' ? 'Scheduled' :
+                                     rawStatus
+                
+                console.log('🔍 Converted status for modal:', convertedStatus)
+                console.log('🔍 Selected job data:', selectedJob)
+                return convertedStatus
+              })(),
+              statuses: (() => {
+                const rawStatus = selectedJob.serviceDetails?.contractorWorkStatus || selectedJob.service_details?.contractorWorkStatus || 'scheduled'
+                return [
+                  { name: 'Scheduled', completed: true },
+                  { name: 'On My Way', completed: rawStatus !== 'scheduled' },
+                  { name: 'Job Started', completed: rawStatus === 'job_started' || rawStatus === 'job_finished' },
+                  { name: 'Job Finished', completed: rawStatus === 'job_finished' }
+                ]
+              })()
+            },
+            filesAttached: [],
+            jobSummary: {
+              timeline: selectedJob.serviceDetails?.jobSummary?.timeline || 
+                       selectedJob.service_details?.jobSummary?.timeline || 
+                       [
+                         { time: '1:30 PM', event: 'Departed Home' },
+                         { time: '1:55 PM', event: 'Arrived at Job' }
+                       ],
+              totalTime: selectedJob.serviceDetails?.jobSummary?.totalTime || 
+                        selectedJob.service_details?.jobSummary?.totalTime || 
+                        '1 hr 40 min'
+            }
+          }
+        } : undefined}
+        onStatusUpdate={handleStatusUpdate}
+        onFileUpload={handleFileUpload}
+        onTimelineUpdate={handleTimelineUpdate}
+      />
     </div>
   )
 }

@@ -31,5 +31,9 @@ export const MixedBusinessDirectorySchema = z.discriminatedUnion('role', [
 ])
 
 export type DirectoryUser = z.infer<typeof DirectoryUserSchema>
+export type AdminUser = z.infer<typeof AdminUserSchema>
+export type VAUser = z.infer<typeof VAUserSchema>
+export type ContractorUser = z.infer<typeof ContractorUserSchema>
+export type ClientUser = z.infer<typeof ClientUserSchema>
 export type BusinessDirectory = z.infer<typeof BusinessDirectorySchema>
 export type MixedBusinessDirectory = z.infer<typeof MixedBusinessDirectorySchema>
