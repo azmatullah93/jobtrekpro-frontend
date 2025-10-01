@@ -144,8 +144,19 @@ const DashboardHeader = ({
                                     <div className="hidden md:flex flex-col items-start text-sm">
                                         <div>
                                             <span className="text-[#1F2937] text-sm font-semibold">
-                                                {profile?.firstName || user?.firstName || 'no name'}{' '}
-                                                {profile?.lastName || user?.lastName || 'no name'}
+                                                {(() => {
+                                                    const displayFirst = profile?.firstName || user?.firstName || 'no name'
+                                                    const displayLast = profile?.lastName || user?.lastName || 'no name'
+                                                    console.log('🔄 Header display:', {
+                                                        profileFirstName: profile?.firstName,
+                                                        profileLastName: profile?.lastName,
+                                                        userFirstName: user?.firstName,
+                                                        userLastName: user?.lastName,
+                                                        displayFirst,
+                                                        displayLast
+                                                    })
+                                                    return `${displayFirst} ${displayLast}`
+                                                })()}
                                             </span>
                                         </div>
                                         <span className="text-[#6B7280] text-[12px] font-regular">
@@ -237,7 +248,9 @@ const DashboardLayout = () => {
 
                 // Fetch detailed profile
                 const endpoint = user.role === 'va_admin' ? '/va/me' : '/profile'
+                console.log('🔄 DashboardLayout: Fetching from endpoint:', endpoint)
                 const profileResponse = await api.get(endpoint)
+                console.log('🔄 DashboardLayout: Raw profile response:', profileResponse.data)
                 const raw =
                     profileResponse.data && profileResponse.data.data ? profileResponse.data.data : profileResponse.data
 

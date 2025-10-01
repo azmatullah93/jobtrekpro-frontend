@@ -536,7 +536,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <div>
                       <Input
                         {...register('businessName', {
-                          required: 'Business name is required'
+                          required: 'Business name is required',
+                          onChange: (e) => {
+                            const value = e.target.value
+                            // Allow only letters, spaces, hyphens, and apostrophes
+                            const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                            e.target.value = filteredValue
+                          }
                         })}
                         placeholder="Business Name"
                         className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
@@ -566,9 +572,16 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <div>
                       <Input
                         {...register('businessPhone', {
-                          required: 'Business phone is required'
+                          required: 'Business phone is required',
+                          onChange: (e) => {
+                            const value = e.target.value
+                            // Allow only numbers, +, -, (, ), and spaces
+                            const filteredValue = value.replace(/[^0-9+()\- ]/g, '')
+                            e.target.value = filteredValue
+                          }
                         })}
-                        placeholder="Business Phone Number"
+                        type="tel"
+                        placeholder="+1 (555) 123-4567"
                         className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                       />
                       {errors.businessPhone && (
@@ -664,11 +677,16 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
                     <Input
                       id="website"
-                      {...register('website')}
+                      {...register('website', {
+                        pattern: {
+                          value: /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/,
+                          message: 'Please enter a valid URL (e.g., https://example.com)'
+                        }
+                      })}
                       placeholder="Your Website Url (Optional)"
                       className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                     />
-                    {errors.website && <p className="text-sm text-red-500">{errors.website.message}</p>}
+                    {errors.website && <p className="text-sm !-mt-0 relative text-red-500">{errors.website.message}</p>}
 
                     <Input
                       id="licenseNumber"
@@ -759,7 +777,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <div>
                       <Input
                         {...register('firstName', {
-                          required: 'First name is required'
+                          required: 'First name is required',
+                          onChange: (e) => {
+                            const value = e.target.value
+                            // Allow only letters, spaces, hyphens, and apostrophes
+                            const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                            e.target.value = filteredValue
+                          }
                         })}
                         placeholder="First Name"
                         className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
@@ -770,7 +794,13 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                     <div>
                       <Input
                         {...register('lastName', {
-                          required: 'Last name is required'
+                          required: 'Last name is required',
+                          onChange: (e) => {
+                            const value = e.target.value
+                            // Allow only letters, spaces, hyphens, and apostrophes
+                            const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                            e.target.value = filteredValue
+                          }
                         })}
                         placeholder="Last Name"
                         className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"

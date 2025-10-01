@@ -283,15 +283,21 @@ export default function UserManagement() {
 
       if (response.data.success) {
         // Get the new VA data from response
-        const newVAData = response.data.data ||
-          response.data.va || {
-            id: Date.now(), // Fallback ID
-            firstName: newVA.first_name,
-            lastName: newVA.last_name,
-            email: newVA.email,
-            mobileNumber: newVA.mobile_number,
-            status: 'invited'
-          }
+        const responseData = response.data.data || response.data.va
+        
+        // Ensure proper data structure with both camelCase and snake_case for compatibility
+        const newVAData = {
+          id: responseData?.id || Date.now(),
+          firstName: newVA.first_name,
+          lastName: newVA.last_name,
+          first_name: newVA.first_name,
+          last_name: newVA.last_name,
+          email: newVA.email,
+          mobileNumber: newVA.mobile_number,
+          mobile_number: newVA.mobile_number,
+          status: responseData?.status || 'invited',
+          createdAt: responseData?.createdAt || new Date().toISOString()
+        }
 
         // Add new VA to state without API call
         setVaAssistants((prev) => [...prev, newVAData])
@@ -657,7 +663,12 @@ export default function UserManagement() {
                       <Input
                         id="va_first_name"
                         value={newVA.first_name}
-                        onChange={(e) => setNewVA({ ...newVA, first_name: e.target.value })}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only letters, spaces, hyphens, and apostrophes
+                          const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                          setNewVA({ ...newVA, first_name: filteredValue })
+                        }}
                         placeholder="Enter first name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
@@ -686,7 +697,12 @@ export default function UserManagement() {
                       <Input
                         id="va_last_name"
                         value={newVA.last_name}
-                        onChange={(e) => setNewVA({ ...newVA, last_name: e.target.value })}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only letters, spaces, hyphens, and apostrophes
+                          const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                          setNewVA({ ...newVA, last_name: filteredValue })
+                        }}
                         placeholder="Enter last name"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
@@ -698,9 +714,15 @@ export default function UserManagement() {
                       </Label>
                       <Input
                         id="va_mobile"
+                        type="tel"
                         value={newVA.mobile_number}
-                        onChange={(e) => setNewVA({ ...newVA, mobile_number: e.target.value })}
-                        placeholder="Enter mobile number"
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only numbers, +, -, (, ), and spaces
+                          const filteredValue = value.replace(/[^0-9+()\- ]/g, '')
+                          setNewVA({ ...newVA, mobile_number: filteredValue })
+                        }}
+                        placeholder="+1 (555) 123-4567"
                         className="h-[40px] border-[#D1D5DB] placeholder:text-[#6B7280] font-regular text-[14px] text-black focus-visible:ring-[#6B7280]"
                       />
                       {vaErrors.mobile_number && <span className="text-red-500 text-sm">{vaErrors.mobile_number}</span>}
@@ -746,7 +768,12 @@ export default function UserManagement() {
                       <Input
                         id="edit_va_first_name"
                         value={editingVA.first_name}
-                        onChange={(e) => setEditingVA({ ...editingVA, first_name: e.target.value })}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only letters, spaces, hyphens, and apostrophes
+                          const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                          setEditingVA({ ...editingVA, first_name: filteredValue })
+                        }}
                         placeholder="Enter first name"
                       />
                     </div>
@@ -755,7 +782,12 @@ export default function UserManagement() {
                       <Input
                         id="edit_va_last_name"
                         value={editingVA.last_name}
-                        onChange={(e) => setEditingVA({ ...editingVA, last_name: e.target.value })}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only letters, spaces, hyphens, and apostrophes
+                          const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                          setEditingVA({ ...editingVA, last_name: filteredValue })
+                        }}
                         placeholder="Enter last name"
                       />
                     </div>
@@ -781,9 +813,15 @@ export default function UserManagement() {
                       <Label htmlFor="edit_va_mobile">Mobile Number</Label>
                       <Input
                         id="edit_va_mobile"
+                        type="tel"
                         value={editingVA.mobile_number}
-                        onChange={(e) => setEditingVA({ ...editingVA, mobile_number: e.target.value })}
-                        placeholder="Enter mobile number"
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only numbers, +, -, (, ), and spaces
+                          const filteredValue = value.replace(/[^0-9+()\- ]/g, '')
+                          setEditingVA({ ...editingVA, mobile_number: filteredValue })
+                        }}
+                        placeholder="+1 (555) 123-4567"
                       />
                     </div>
                   </div>
