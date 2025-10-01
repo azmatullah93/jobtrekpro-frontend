@@ -177,7 +177,7 @@ export function AppSidebar() {
     const isActive = (path: string) => currentPath === path
     const getNavCls = (isActive: boolean) => {
         const baseClasses =
-            'w-full h-[44px] md:h-[48px] lg:h-[52px] pl-4 md:pl-5 lg:pl-6 pr-2 flex items-center justify-start gap-[8px] md:gap-[10px] lg:gap-[12px] text-[13px] md:text-[14px] lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-regular transition-all duration-200'
+            'w-full h-[44px] md:h-[48px] lg:h-[52px] pl-4 md:pl-5 lg:pl-6 pr-2 flex items-center justify-start gap-[8px] md:gap-[10px] lg:gap-[12px] text-[9.9px] md:text-[14px] lg:text-[14px] xl:text-[14px] 2xl:text-[16px] font-regular transition-all duration-200'
         const mobileRounded = isMobile ? 'rounded-[10px]' : 'rounded-l-none rounded-r-none'
         const activeClasses = 'bg-gradient-to-r from-primary/20 to-primary/10 font-semibold border-primary shadow-sm'
 
