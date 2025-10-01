@@ -386,7 +386,12 @@ const ContractorSettings: React.FC = () => {
               <Label className="block font-semibold text-[14px] text-[#000000] mb-1">First name</Label>
               <Input
                 value={form.firstName}
-                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+                onChange={(e) => {
+                  const value = e.target.value
+                  // Allow only letters, spaces, hyphens, and apostrophes
+                  const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                  setForm({ ...form, firstName: filteredValue })
+                }}
                 className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
               />
               {errors.firstName && <span className="text-red-500 text-sm font-medium">{errors.firstName}</span>}
@@ -395,7 +400,12 @@ const ContractorSettings: React.FC = () => {
               <Label className="block font-semibold text-[14px] text-[#000000] mb-1">Last name</Label>
               <Input
                 value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                onChange={(e) => {
+                  const value = e.target.value
+                  // Allow only letters, spaces, hyphens, and apostrophes
+                  const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                  setForm({ ...form, lastName: filteredValue })
+                }}
                 className="w-full h-10 border-[1px] border-[#D1D5DB] px-4 py-2 rounded-lg outline outline-1 outline-offset-[-0.50px] outline-gray-300 text-black font-regular text-[14px] placeholder:text-[#6B7280]"
               />
               {errors.lastName && <span className="text-red-500 text-sm font-medium">{errors.lastName}</span>}

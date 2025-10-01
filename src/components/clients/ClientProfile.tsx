@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -59,8 +60,14 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState<Partial<Client>>({})
   const [newNote, setNewNote] = useState('')
-  const [newTag, setNewTag] = useState('')
+  const [newTagName, setNewTagName] = useState('')
+  const [newTagColor, setNewTagColor] = useState('#0051FE')
+  const [showColorPicker, setShowColorPicker] = useState(false)
+  const [hue, setHue] = useState(220)
+  const [saturation, setSaturation] = useState(100)
+  const [lightness, setLightness] = useState(50)
   const [deleting, setDeleting] = useState(false)
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const { toast } = useToast()
 
   useEffect(() => {
@@ -76,6 +83,14 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
       const clientData = clientResponse.data.data
       console.log('Client data received:', clientData)
       console.log('createdAt value:', clientData.createdAt, 'type:', typeof clientData.createdAt)
+      
+      // Convert string tags to objects with default color
+      if (clientData.tags && Array.isArray(clientData.tags)) {
+        clientData.tags = clientData.tags.map((tag: any) => 
+          typeof tag === 'string' ? { name: tag, color: '#0051FE' } : tag
+        )
+      }
+      
       setClient(clientData)
       setEditForm(clientData)
     } catch (error) {
@@ -92,7 +107,15 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
 
   const handleSaveClient = async () => {
     try {
-      const response = await api.put(`/clients/${clientId}`, editForm)
+      // Convert tags to string array for backend
+      const dataToSend = {
+        ...editForm,
+        tags: editForm.tags ? (editForm.tags as any[]).map((tag: any) => 
+          typeof tag === 'string' ? tag : tag.name
+        ) : []
+      }
+      
+      const response = await api.put(`/clients/${clientId}`, dataToSend)
 
       setClient({ ...client!, ...editForm })
       setEditing(false)
@@ -113,16 +136,14 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
 
   const handleDeleteClient = async () => {
     if (!client) return
-    if (!confirm(`Delete client "${client.name}"? This cannot be undone.`)) return
     try {
       setDeleting(true)
       await api.delete(`/clients/${clientId}`)
       toast({ title: 'Client deleted', description: `${client.name} was removed.` })
-      if (typeof window !== 'undefined') {
-        window.location.reload()
-      } else {
-        onClose()
-      }
+      setShowDeleteDialog(false)
+      onClose()
+      // Trigger a refetch without page reload
+      window.dispatchEvent(new Event('clientDeleted'))
     } catch (error: any) {
       console.error('Error deleting client:', error)
       const errorMessage = error.response?.data?.message || 'Failed to delete client'
@@ -132,22 +153,56 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
     }
   }
 
-  const addTag = () => {
-    if (!newTag.trim() || !client) return
+  // HSL to Hex conversion function
+  const hslToHex = (h: number, s: number, l: number) => {
+    h = h / 360
+    s = s / 100
+    l = l / 100
+    const hue2rgb = (p: number, q: number, t: number) => {
+      if (t < 0) t += 1
+      if (t > 1) t -= 1
+      if (t < 1 / 6) return p + (q - p) * 6 * t
+      if (t < 1 / 2) return q
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+      return p
+    }
+    let r, g, b
+    if (s === 0) {
+      r = g = b = l
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+      const p = 2 * l - q
+      r = hue2rgb(p, q, h + 1 / 3)
+      g = hue2rgb(p, q, h)
+      b = hue2rgb(p, q, h - 1 / 3)
+    }
+    const toHex = (c: number) => {
+      const hex = Math.round(c * 255).toString(16)
+      return hex.length === 1 ? '0' + hex : hex
+    }
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  }
 
-    // Only update editForm, not the client state or database
-    const updatedTags = [...(editForm.tags || client.tags || []), newTag.trim()]
-    setEditForm({ ...editForm, tags: updatedTags })
-    setNewTag('')
+  const addTag = () => {
+    if (!newTagName.trim() || !client) return
+
+    const newTag = { name: newTagName.trim(), color: newTagColor }
+    
+    // Replace existing tag with new one (only allow one tag)
+    setEditForm({ ...editForm, tags: [newTag] as any })
+    setNewTagName('')
+    setNewTagColor('#0051FE')
+    setShowColorPicker(false)
   }
 
   const removeTag = (tagToRemove: string) => {
     if (!client) return
 
-    // Only update editForm, not the client state or database
-    const currentTags = editForm.tags || client.tags || []
-    const updatedTags = currentTags.filter((tag) => tag !== tagToRemove)
-    setEditForm({ ...editForm, tags: updatedTags })
+    const currentTags = (editForm.tags || client.tags || []) as any[]
+    const updatedTags = currentTags.filter((tag: any) => 
+      (typeof tag === 'string' ? tag : tag.name) !== tagToRemove
+    )
+    setEditForm({ ...editForm, tags: updatedTags as any })
   }
 
   const getJobStatusBadge = (status: string) => {
@@ -282,9 +337,8 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                   <Button onClick={() => setEditing(true)} size="sm" variant="outline">
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button onClick={handleDeleteClient} size="sm" variant="destructive" disabled={deleting}>
-                    {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                    {deleting ? 'Deleting...' : ''}
+                  <Button onClick={() => setShowDeleteDialog(true)} size="sm" variant="destructive">
+                    <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
               )}
@@ -314,7 +368,12 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                     <Input
                       id="name"
                       value={editForm.name || ''}
-                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Allow only letters, spaces, hyphens, and apostrophes
+                        const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                        setEditForm({ ...editForm, name: filteredValue })
+                      }}
                       placeholder="Enter name"
                       required
                       className="mt-[16px] h-[40px] border-[1px] border-[#d1d5db] rounded-[8px] pt-[3.81px] pr-[15px] pl-[15px] pb-[3.81px] font-regular text-[14px] text-black placeholder:text-[#6b7280]"
@@ -341,9 +400,15 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                       </Label>
                       <Input
                         id="phone"
+                        type="tel"
                         value={editForm.phone || ''}
-                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                        placeholder="+34"
+                        onChange={(e) => {
+                          const value = e.target.value
+                          // Allow only numbers, +, -, (, ), and spaces
+                          const filteredValue = value.replace(/[^0-9+()\- ]/g, '')
+                          setEditForm({ ...editForm, phone: filteredValue })
+                        }}
+                        placeholder="+1 (555) 123-4567"
                         className="mt-[16px] h-[40px] border-[1px] border-[#d1d5db] rounded-[8px] pt-[3.81px] pr-[15px] pl-[15px] pb-[3.81px] font-regular text-[14px] text-black placeholder:text-[#6b7280]"
                       />
                     </div>
@@ -371,22 +436,26 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                   {/* Current Tags */}
                   {(editForm.tags || client.tags || []).length > 0 && (
                     <div className="flex flex-wrap gap-2">
-                      {(editForm.tags || client.tags || []).map((tag) => (
-                        <Badge
-                          key={tag}
-                          variant="secondary"
-                          className="text-[#0051fe] font-medium text-[12px] cursor-pointer"
-                          onClick={() => removeTag(tag)}
-                        >
-                          {tag}
-                          <X className="h-3 w-3 ml-1" />
-                        </Badge>
-                      ))}
+                      {(editForm.tags || client.tags || []).map((tag: any, index: number) => {
+                        const tagName = typeof tag === 'string' ? tag : tag.name
+                        const tagColor = typeof tag === 'string' ? '#0051FE' : tag.color
+                        return (
+                          <Badge
+                            key={index}
+                            className="px-3 py-1 text-xs rounded-full flex items-center gap-1 cursor-pointer"
+                            style={{ backgroundColor: tagColor, color: 'white' }}
+                            onClick={() => removeTag(tagName)}
+                          >
+                            {tagName}
+                            <X className="h-3 w-3" />
+                          </Badge>
+                        )
+                      })}
                     </div>
                   )}
 
                   {/* Add New Tag */}
-                  <div className="w-full mt-4 mb-4">
+                  <div className="w-full">
                     <div className="flex flex-col space-y-2">
                       <Label htmlFor="tag" className="text-[14px] font-semibold text-[#000000]">
                         Add Tags
@@ -394,21 +463,126 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                       <div className="flex gap-2">
                         <Input
                           id="tag"
-                          value={newTag}
-                          onChange={(e) => setNewTag(e.target.value)}
-                          placeholder="Add a tag"
+                          value={newTagName}
+                          onChange={(e) => setNewTagName(e.target.value)}
+                          placeholder="Enter tag name"
                           onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
                           className="flex-1 h-10"
                         />
                         <Button
                           type="button"
-                          onClick={addTag}
-                          className="bg-[#DFE9FF] text-black font-bold text-[14px] h-[41px] w-[139px] borde-[1px] border-[#0051FE]"
+                          onClick={() => setShowColorPicker(!showColorPicker)}
+                          className="px-3 h-10"
+                          variant="outline"
                         >
-                          <Plus className="h-4 w-4" />
-                          Add Tag
+                          <div
+                            className="w-6 h-6 rounded border-2 border-white"
+                            style={{ backgroundColor: newTagColor }}
+                          />
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={addTag}
+                          disabled={!newTagName.trim()}
+                          className="bg-[#DFE9FF] text-black font-bold text-[14px] h-10 px-4 border-[1px] border-[#0051FE]"
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Add
                         </Button>
                       </div>
+
+                      {/* Color Picker */}
+                      {showColorPicker && (
+                        <div className="p-4 border rounded-lg bg-white shadow-lg space-y-4">
+                          <div className="text-sm font-medium">Choose Color</div>
+
+                          {/* Hue Slider */}
+                          <div>
+                            <div className="text-xs font-medium mb-2">Hue</div>
+                            <div className="relative">
+                              <div
+                                className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                                style={{
+                                  background:
+                                    'linear-gradient(to right, #ff0000 0%, #ffff00 16.66%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.66%, #ff00ff 83.33%, #ff0000 100%)'
+                                }}
+                                onMouseDown={(e) => {
+                                  const rect = e.currentTarget.getBoundingClientRect()
+                                  const x = e.clientX - rect.left
+                                  const newHue = Math.round((x / rect.width) * 360)
+                                  setHue(Math.max(0, Math.min(360, newHue)))
+                                  setNewTagColor(hslToHex(newHue, saturation, lightness))
+                                }}
+                              >
+                                <div
+                                  className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                  style={{ left: `${(hue / 360) * 100}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Saturation Slider */}
+                          <div>
+                            <div className="text-xs font-medium mb-2">Saturation</div>
+                            <div className="relative">
+                              <div
+                                className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                                style={{
+                                  background: `linear-gradient(to right, hsl(${hue}, 0%, ${lightness}%), hsl(${hue}, 100%, ${lightness}%))`
+                                }}
+                                onMouseDown={(e) => {
+                                  const rect = e.currentTarget.getBoundingClientRect()
+                                  const x = e.clientX - rect.left
+                                  const newSaturation = Math.round((x / rect.width) * 100)
+                                  setSaturation(Math.max(0, Math.min(100, newSaturation)))
+                                  setNewTagColor(hslToHex(hue, newSaturation, lightness))
+                                }}
+                              >
+                                <div
+                                  className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                  style={{ left: `${saturation}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Lightness Slider */}
+                          <div>
+                            <div className="text-xs font-medium mb-2">Lightness</div>
+                            <div className="relative">
+                              <div
+                                className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                                style={{
+                                  background: `linear-gradient(to right, hsl(${hue}, ${saturation}%, 0%), hsl(${hue}, ${saturation}%, 50%), hsl(${hue}, ${saturation}%, 100%))`
+                                }}
+                                onMouseDown={(e) => {
+                                  const rect = e.currentTarget.getBoundingClientRect()
+                                  const x = e.clientX - rect.left
+                                  const newLightness = Math.round((x / rect.width) * 100)
+                                  setLightness(Math.max(0, Math.min(100, newLightness)))
+                                  setNewTagColor(hslToHex(hue, saturation, newLightness))
+                                }}
+                              >
+                                <div
+                                  className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                  style={{ left: `${lightness}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Color Preview */}
+                          <div className="flex items-center gap-2">
+                            <div className="text-xs font-medium">Preview:</div>
+                            <div
+                              className="w-8 h-8 rounded border border-gray-300"
+                              style={{ backgroundColor: newTagColor }}
+                            />
+                            <div className="text-xs text-gray-600">{newTagColor}</div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -473,11 +647,19 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
                 </h3>
                 <div className="space-y-3">
                   <div className="flex flex-wrap gap-2">
-                    {client.tags?.map((tag) => (
-                      <Badge key={tag} variant="secondary" className="bg-primary/10 text-primary border-primary/20">
-                        {tag}
-                      </Badge>
-                    ))}
+                    {client.tags?.map((tag: any, index: number) => {
+                      const tagName = typeof tag === 'string' ? tag : tag.name
+                      const tagColor = typeof tag === 'string' ? '#0051FE' : tag.color
+                      return (
+                        <Badge 
+                          key={index} 
+                          className="px-3 py-1 text-xs rounded-full"
+                          style={{ backgroundColor: tagColor, color: 'white' }}
+                        >
+                          {tagName}
+                        </Badge>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
@@ -648,6 +830,48 @@ const ClientProfile: React.FC<ClientProfileProps> = ({ clientId, onClose }) => {
           </Card>
         </TabsContent>
       </Tabs> */}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Delete Client</DialogTitle>
+            <DialogDescription>
+              Delete client "{client?.name}"? This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDeleteDialog(false)}
+              disabled={deleting}
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDeleteClient}
+              disabled={deleting}
+              className="w-full sm:w-auto"
+            >
+              {deleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

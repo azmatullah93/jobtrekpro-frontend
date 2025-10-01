@@ -844,12 +844,15 @@ const Contractors = () => {
                                                         <Input
                                                             id="firstName"
                                                             value={newContractor.firstName}
-                                                            onChange={(e) =>
+                                                            onChange={(e) => {
+                                                                const value = e.target.value
+                                                                // Allow only letters, spaces, hyphens, and apostrophes
+                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    firstName: e.target.value
+                                                                    firstName: filteredValue
                                                                 })
-                                                            }
+                                                            }}
                                                             placeholder="Enter first name"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
@@ -869,12 +872,15 @@ const Contractors = () => {
                                                         <Input
                                                             id="lastName"
                                                             value={newContractor.lastName}
-                                                            onChange={(e) =>
+                                                            onChange={(e) => {
+                                                                const value = e.target.value
+                                                                // Allow only letters, spaces, hyphens, and apostrophes
+                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    lastName: e.target.value
+                                                                    lastName: filteredValue
                                                                 })
-                                                            }
+                                                            }}
                                                             placeholder="Enter last name"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
@@ -1590,12 +1596,15 @@ const Contractors = () => {
                                                         <Input
                                                             id="emergencyContactName"
                                                             value={newContractor.emergencyContactName}
-                                                            onChange={(e) =>
+                                                            onChange={(e) => {
+                                                                const value = e.target.value
+                                                                // Allow only letters, spaces, hyphens, and apostrophes
+                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    emergencyContactName: e.target.value
+                                                                    emergencyContactName: filteredValue
                                                                 })
-                                                            }
+                                                            }}
                                                             placeholder="Enter contact name (if available)"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
