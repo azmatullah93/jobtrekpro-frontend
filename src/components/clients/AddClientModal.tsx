@@ -20,7 +20,12 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
   const { user } = useAuth()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
-  const [newTag, setNewTag] = useState('')
+  const [newTagName, setNewTagName] = useState('')
+  const [newTagColor, setNewTagColor] = useState('#0051FE')
+  const [showColorPicker, setShowColorPicker] = useState(false)
+  const [hue, setHue] = useState(220)
+  const [saturation, setSaturation] = useState(100)
+  const [lightness, setLightness] = useState(50)
 
   const [formData, setFormData] = useState({
     name: '',
@@ -28,8 +33,38 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
     phone: '',
     address: '',
     notes: '',
-    tags: [] as string[]
+    tags: [] as Array<{ name: string; color: string }>
   })
+
+  // HSL to Hex conversion function
+  const hslToHex = (h: number, s: number, l: number) => {
+    h = h / 360
+    s = s / 100
+    l = l / 100
+    const hue2rgb = (p: number, q: number, t: number) => {
+      if (t < 0) t += 1
+      if (t > 1) t -= 1
+      if (t < 1 / 6) return p + (q - p) * 6 * t
+      if (t < 1 / 2) return q
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
+      return p
+    }
+    let r, g, b
+    if (s === 0) {
+      r = g = b = l
+    } else {
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+      const p = 2 * l - q
+      r = hue2rgb(p, q, h + 1 / 3)
+      g = hue2rgb(p, q, h)
+      b = hue2rgb(p, q, h - 1 / 3)
+    }
+    const toHex = (c: number) => {
+      const hex = Math.round(c * 255).toString(16)
+      return hex.length === 1 ? '0' + hex : hex
+    }
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`
+  }
 
   const resetForm = () => {
     setFormData({
@@ -40,23 +75,29 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
       notes: '',
       tags: []
     })
-    setNewTag('')
+    setNewTagName('')
+    setNewTagColor('#0051FE')
+    setShowColorPicker(false)
   }
 
   const addTag = () => {
-    if (!newTag.trim() || formData.tags.includes(newTag.trim())) return
+    if (!newTagName.trim()) return
+    const newTag = { name: newTagName.trim(), color: newTagColor }
 
+    // Replace existing tag with new one (only allow one tag)
     setFormData((prev) => ({
       ...prev,
-      tags: [...prev.tags, newTag.trim()]
+      tags: [newTag]
     }))
-    setNewTag('')
+    setNewTagName('')
+    setNewTagColor('#0051FE')
+    setShowColorPicker(false)
   }
 
-  const removeTag = (tagToRemove: string) => {
+  const removeTag = (tagName: string) => {
     setFormData((prev) => ({
       ...prev,
-      tags: prev.tags.filter((tag) => tag !== tagToRemove)
+      tags: prev.tags.filter((tag) => tag.name !== tagName)
     }))
   }
 
@@ -74,7 +115,13 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
 
     setLoading(true)
     try {
-      const response = await api.post('/clients', formData)
+      // Convert tags to string array for backend
+      const dataToSend = {
+        ...formData,
+        tags: formData.tags.map(tag => tag.name)
+      }
+      
+      const response = await api.post('/clients', dataToSend)
 
       toast({
         title: 'Success',
@@ -96,8 +143,6 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
       setLoading(false)
     }
   }
-
-  const suggestedTags = ['VIP', 'Commercial', 'Residential', 'High Priority', 'Recurring', 'New Client']
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -186,42 +231,22 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                 {/* Current Tags */}
                 {formData.tags.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {formData.tags.map((tag) => (
+                    {formData.tags.map((tag, index) => (
                       <Badge
-                        key={tag}
-                        variant="secondary"
-                        className="text-[#0051fe] font-medium text-[12px]"
-                        onClick={() => removeTag(tag)}
+                        key={index}
+                        className="px-3 py-1 text-xs rounded-full flex items-center gap-1 cursor-pointer"
+                        style={{ backgroundColor: tag.color, color: 'white' }}
+                        onClick={() => removeTag(tag.name)}
                       >
-                        {tag}
-                        <X className="h-3 w-3 ml-1" />
+                        {tag.name}
+                        <X className="h-3 w-3" />
                       </Badge>
                     ))}
                   </div>
                 )}
 
-                <div className="flex flex-wrap gap-2">
-                  {suggestedTags.map((tag) => (
-                    <Badge
-                      key={tag}
-                      variant="outline"
-                      className="cursor-pointer rounded-[3.81px] bg-[#E0EAFE] text-[#0051fe] pt-[4px] pr-[7.62px] pl-[7.62px] pb-[4px] gap-[3.81px] font-medium text-[12px]"
-                      onClick={() => {
-                        if (!formData.tags.includes(tag)) {
-                          setFormData((prev) => ({
-                            ...prev,
-                            tags: [...prev.tags, tag]
-                          }))
-                        }
-                      }}
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-
                 {/* Add New Tag */}
-                <div className="w-full mt-4 mb-4">
+                <div className="w-full">
                   <div className="flex flex-col space-y-2">
                     <Label htmlFor="tag" className="text-[14px] font-semibold text-[#000000]">
                       Add Tags
@@ -229,21 +254,126 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                     <div className="flex gap-2">
                       <Input
                         id="tag"
-                        value={newTag}
-                        onChange={(e) => setNewTag(e.target.value)}
-                        placeholder="Add a tag"
+                        value={newTagName}
+                        onChange={(e) => setNewTagName(e.target.value)}
+                        placeholder="Enter tag name"
                         onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
                         className="flex-1 h-10"
                       />
                       <Button
                         type="button"
-                        onClick={addTag}
-                        className="bg-[#DFE9FF] text-black font-bold text-[14px] h-[41px] w-[139px] borde-[1px] border-[#0051FE]"
+                        onClick={() => setShowColorPicker(!showColorPicker)}
+                        className="px-3 h-10"
+                        variant="outline"
                       >
-                        <Plus className="h-4 w-4" />
-                        Add Tag
+                        <div
+                          className="w-6 h-6 rounded border-2 border-white"
+                          style={{ backgroundColor: newTagColor }}
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={addTag}
+                        disabled={!newTagName.trim()}
+                        className="bg-[#DFE9FF] text-black font-bold text-[14px] h-10 px-4 border-[1px] border-[#0051FE]"
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Add
                       </Button>
                     </div>
+
+                    {/* Color Picker */}
+                    {showColorPicker && (
+                      <div className="p-4 border rounded-lg bg-white shadow-lg space-y-4">
+                        <div className="text-sm font-medium">Choose Color</div>
+
+                        {/* Hue Slider */}
+                        <div>
+                          <div className="text-xs font-medium mb-2">Hue</div>
+                          <div className="relative">
+                            <div
+                              className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                              style={{
+                                background:
+                                  'linear-gradient(to right, #ff0000 0%, #ffff00 16.66%, #00ff00 33.33%, #00ffff 50%, #0000ff 66.66%, #ff00ff 83.33%, #ff0000 100%)'
+                              }}
+                              onMouseDown={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect()
+                                const x = e.clientX - rect.left
+                                const newHue = Math.round((x / rect.width) * 360)
+                                setHue(Math.max(0, Math.min(360, newHue)))
+                                setNewTagColor(hslToHex(newHue, saturation, lightness))
+                              }}
+                            >
+                              <div
+                                className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                style={{ left: `${(hue / 360) * 100}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Saturation Slider */}
+                        <div>
+                          <div className="text-xs font-medium mb-2">Saturation</div>
+                          <div className="relative">
+                            <div
+                              className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                              style={{
+                                background: `linear-gradient(to right, hsl(${hue}, 0%, ${lightness}%), hsl(${hue}, 100%, ${lightness}%))`
+                              }}
+                              onMouseDown={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect()
+                                const x = e.clientX - rect.left
+                                const newSaturation = Math.round((x / rect.width) * 100)
+                                setSaturation(Math.max(0, Math.min(100, newSaturation)))
+                                setNewTagColor(hslToHex(hue, newSaturation, lightness))
+                              }}
+                            >
+                              <div
+                                className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                style={{ left: `${saturation}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Lightness Slider */}
+                        <div>
+                          <div className="text-xs font-medium mb-2">Lightness</div>
+                          <div className="relative">
+                            <div
+                              className="w-full h-6 rounded border border-gray-300 cursor-pointer"
+                              style={{
+                                background: `linear-gradient(to right, hsl(${hue}, ${saturation}%, 0%), hsl(${hue}, ${saturation}%, 50%), hsl(${hue}, ${saturation}%, 100%))`
+                              }}
+                              onMouseDown={(e) => {
+                                const rect = e.currentTarget.getBoundingClientRect()
+                                const x = e.clientX - rect.left
+                                const newLightness = Math.round((x / rect.width) * 100)
+                                setLightness(Math.max(0, Math.min(100, newLightness)))
+                                setNewTagColor(hslToHex(hue, saturation, newLightness))
+                              }}
+                            >
+                              <div
+                                className="absolute top-0 w-1 h-full bg-white border border-gray-400 rounded pointer-events-none"
+                                style={{ left: `${lightness}%` }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Color Preview */}
+                        <div className="flex items-center gap-2">
+                          <div className="text-xs font-medium">Preview:</div>
+                          <div
+                            className="w-8 h-8 rounded border border-gray-300"
+                            style={{ backgroundColor: newTagColor }}
+                          />
+                          <div className="text-xs text-gray-600">{newTagColor}</div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

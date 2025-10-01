@@ -64,6 +64,20 @@ const Clients = () => {
     }
   }, [user])
 
+  // Listen for client deletion event
+  useEffect(() => {
+    const handleClientDeleted = () => {
+      fetchClients()
+      setSelectedClientId(null)
+    }
+    
+    window.addEventListener('clientDeleted', handleClientDeleted)
+    
+    return () => {
+      window.removeEventListener('clientDeleted', handleClientDeleted)
+    }
+  }, [])
+
   useEffect(() => {
     filterClients()
   }, [clients, searchTerm, statusFilter, typeFilter, activeTab])
@@ -92,8 +106,16 @@ const Clients = () => {
         const completedJobs = clientJobs.filter((job: any) => job.status === 'completed')
         const lastJob = clientJobs.length > 0 ? clientJobs[0] : null
 
+        // Convert string tags to objects with default color
+        const tags = client.tags && Array.isArray(client.tags)
+          ? client.tags.map((tag: any) => 
+              typeof tag === 'string' ? { name: tag, color: '#0051FE' } : tag
+            )
+          : []
+
         return {
           ...client,
+          tags,
           jobs: clientJobs,
           lastJobDate: lastJob?.scheduled_date || lastJob?.created_at || null,
           totalRevenue,
@@ -452,38 +474,17 @@ const Clients = () => {
                               </TableCell>
                               <TableCell className="text-[12px] font-medium text-[#000000]">
                                 <div className="flex flex-wrap gap-1">
-                                  {client.tags?.map((tag, index) => {
-                                    const tagLower = tag.toLowerCase()
-                                    let bgColor = 'bg-gray-200'
-
-                                    if (tagLower.includes('vip')) {
-                                      bgColor = 'bg-[#C231BF]'
-                                    } else if (tagLower.includes('one-time') || tagLower.includes('onetime')) {
-                                      bgColor = 'bg-[#FA7E16]'
-                                    } else if (tagLower.includes('recurring')) {
-                                      bgColor = 'bg-[#02B25F]'
-                                    } else {
-                                      // Generate a random color for other tags
-                                      const colors = [
-                                        'bg-blue-500',
-                                        'bg-purple-500',
-                                        'bg-pink-500',
-                                        'bg-yellow-500',
-                                        'bg-green-500',
-                                        'bg-red-500',
-                                        'bg-orange-500',
-                                        'bg-cyan-500',
-                                        'bg-indigo-500'
-                                      ]
-                                      bgColor = colors[tag.length % colors.length]
-                                    }
+                                  {client.tags?.map((tag: any, index) => {
+                                    const tagName = typeof tag === 'string' ? tag : tag.name
+                                    const tagColor = typeof tag === 'string' ? '#0051FE' : tag.color
 
                                     return (
                                       <span
                                         key={index}
-                                        className={`${bgColor} text-white text-xs px-2 py-1 rounded-[3.8px] whitespace-nowrap`}
+                                        className="text-white text-xs px-2 py-1 rounded-[3.8px] whitespace-nowrap"
+                                        style={{ backgroundColor: tagColor }}
                                       >
-                                        {tag}
+                                        {tagName}
                                       </span>
                                     )
                                   })}
