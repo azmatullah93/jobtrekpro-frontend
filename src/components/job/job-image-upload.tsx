@@ -83,9 +83,9 @@ export default function JobImageUpload({
       try {
         // Create a promise for the upload
         const uploadPromise = new Promise((resolve, reject) => {
-          console.log('🚀 Calling uploadFile for:', file.name)
+          console.log('🚀 Calling uploadFile for:', file.name, 'with phase:', phase)
           uploadFile(
-            { file },
+            { file, phase },
             {
               onSuccess: (data) => {
                 console.log('🚀 Upload success for:', file.name, data)
@@ -95,7 +95,7 @@ export default function JobImageUpload({
                   url: data.data.url,
                   thumbnail: data.data.url, // Use the same URL for thumbnail
                   uploadedAt: data.data.createdAt || new Date().toISOString(),
-                  phase: phase // Include the phase when the image was uploaded
+                  phase: data.data.phase || phase // Use phase from server response or fallback to current phase
                 }
                 
                 console.log('📤 JobImageUpload - Upload success, calling onUpload with:', uploadedImage)
