@@ -234,16 +234,24 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           emailVerified: userData.emailVerified,
           firstName: profile.firstName,
           lastName: profile.lastName,
-          phone: profile.phone,
+          phone: profile.phone || (profile as unknown as { mobile_number?: string })?.mobile_number || '',
           companySize: profile.companySize,
           industry: profile.industry,
           businessName: profile.businessName,
           website: profile.website,
           role: profile.role,
-          picture:
-            (profile as unknown as { avatar_url?: string | null; picture?: string | null })?.avatar_url ||
-            (profile as unknown as { picture?: string | null })?.picture ||
-            null
+          picture: (() => {
+            const avatarUrl = (profile as unknown as { avatar_url?: string | null; logo_url?: string | null; picture?: string | null })?.avatar_url ||
+              (profile as unknown as { logo_url?: string | null; picture?: string | null })?.logo_url ||
+              (profile as unknown as { picture?: string | null })?.picture ||
+              null
+            
+            // Construct full URL if needed
+            if (avatarUrl && !avatarUrl.startsWith('http')) {
+              return `${window.location.origin}${avatarUrl}`
+            }
+            return avatarUrl
+          })()
         }
 
         setUser(userWithProfile)
@@ -263,13 +271,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           emailVerified: true,
           firstName: p.firstName || p.first_name || (p.full_name ? String(p.full_name).split(' ')[0] : ''),
           lastName: p.lastName || p.last_name || (p.full_name ? String(p.full_name).split(' ').slice(1).join(' ') : ''),
-          phone: p.phone || '',
+          phone: p.phone || p.mobile_number || '',
           companySize: p.companySize || p.company_size || '',
           industry: p.industry || '',
           businessName: p.businessName || p.business_name || '',
           website: p.website || '',
           role: p.role || JSON.parse(localStorage.getItem('user') || '{}').role,
-          picture: p.avatar_url || p.logo_url || null
+          picture: (() => {
+            const avatarUrl = p.avatar_url || p.logo_url || null
+            // Construct full URL if needed
+            if (avatarUrl && !avatarUrl.startsWith('http')) {
+              return `${window.location.origin}${avatarUrl}`
+            }
+            return avatarUrl
+          })()
         }
 
         setUser(mappedUser)
