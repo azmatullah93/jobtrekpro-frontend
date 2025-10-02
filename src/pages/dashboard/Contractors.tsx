@@ -2740,11 +2740,13 @@ const Contractors = () => {
 
             {/* Pending Approval Modal */}
             <Dialog open={isPendingOpen} onOpenChange={setIsPendingOpen}>
-                <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
                     <DialogHeader>
-                        <DialogTitle className="font-bold text-[30px] text-[#000000]">Pending Approval</DialogTitle>
+                        <DialogTitle className="font-bold text-2xl sm:text-[30px] text-[#000000] text-center sm:text-left">
+                            Pending Approval
+                        </DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4 max-h-[70vh] overflow-y-auto">
+                    <div className="mt-6 sm:mt-8 space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                         {pendingContractors.length === 0 ? (
                             <div className="text-center py-8 text-muted-foreground">
                                 {contractors.length === 0
@@ -2755,40 +2757,38 @@ const Contractors = () => {
                             pendingContractors.map((c) => (
                                 <div
                                     key={c.id}
-                                    className="flex h-[96px] items-center justify-between rounded-[12px] border-[#D1D5DB] border-[1px] p-6 bg-[#F6F7F9]"
+                                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-[12px] border-[#D1D5DB] border-[1px] p-4 sm:p-6 bg-[#F6F7F9]"
                                 >
-                                    <div className="flex items-center gap-5 flex-1">
-                                        <div className="h-[48px] w-[48px] rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                                    <div className="flex items-start sm:items-center gap-4 sm:gap-5 flex-1">
+                                        <div className="h-12 w-12 sm:h-[48px] sm:w-[48px] rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                                             {c.firstName.charAt(0)}
                                             {c.lastName.charAt(0)}
                                         </div>
-                                        <div className="grid grid-cols-4 gap-8 text-sm flex-1">
-                                            <div>
-                                                <div className="text-[14px] font-semibold text-[#000000] mb-[16px]">
+                                        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8 text-sm flex-1 w-full">
+                                            <div className="space-y-1">
+                                                <div className="text-sm font-semibold text-[#000000]">Name</div>
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     Name
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
-                                                    {c.firstName} {c.lastName}
-                                                </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Service Type
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     {c.specializations?.[0] || '—'}
                                                 </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Application Date
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     {c.createdAt || '—'}
                                                 </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Status
                                                 </div>
                                                 <Badge
@@ -2800,14 +2800,14 @@ const Contractors = () => {
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="flex items-center ml-8">
+                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-0 sm:ml-8 w-full sm:w-auto">
                                         <Button
                                             onClick={() => {
                                                 setSelectedContractor(c)
                                                 setIsPendingOpen(false)
                                                 setIsPendingDetailsOpen(true)
                                             }}
-                                            className="bg-[#0051FE] font-bold text-[14px] w-[149px] h-[39px] rounded-[8px] py-[11px] pr-[20px] pl-[21px] text-white "
+                                            className="bg-[#0051FE] font-bold text-sm sm:text-[14px] w-full sm:w-[149px] h-[39px] rounded-[8px] py-[10px] px-5 text-white"
                                         >
                                             {c.status === 'rejected' ? 'View Details' : 'View Application'}
                                         </Button>
@@ -2821,29 +2821,29 @@ const Contractors = () => {
 
             {/* Pending Details Modal */}
             <Dialog open={isPendingDetailsOpen} onOpenChange={setIsPendingDetailsOpen}>
-                <DialogContent className="w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ">
+                <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] p-6 sm:p-8 lg:p-10">
                     {selectedContractor && (
                         <>
                             <DialogHeader>
-                                <DialogTitle className="font-bold text-[30px] text-[#000000]">
+                                <DialogTitle className="font-bold text-2xl sm:text-[30px] text-[#000000] text-center sm:text-left">
                                     {selectedContractor.status === 'rejected'
                                         ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
                                         : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
                                 </DialogTitle>
                             </DialogHeader>
-                            <div className="rounded-xl border p-6">
-                                <div className="flex items-center gap-4 mb-6">
+                            <div className="rounded-xl border p-4 sm:p-6">
+                                <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 text-center sm:text-left">
                                     {selectedContractor.avatarUrl &&
                                     selectedContractor.avatarUrl !== 'null' &&
                                     selectedContractor.avatarUrl !== '' ? (
                                         <img
                                             src={selectedContractor.avatarUrl}
                                             alt="avatar"
-                                            className="h-[79px] w-[79px] rounded-full object-cover"
+                                            className="h-20 w-20 sm:h-[79px] sm:w-[79px] rounded-full object-cover"
                                         />
                                     ) : (
                                         <div
-                                            className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                                            className={`h-20 w-20 sm:h-[79px] sm:w-[79px] rounded-full text-white flex items-center justify-center text-lg sm:text-xl font-bold ${
                                                 selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                                             }`}
                                         >
@@ -2852,82 +2852,94 @@ const Contractors = () => {
                                         </div>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ">
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Name</div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Profile.svg" alt="" />
                                             </div>
-                                            {selectedContractor.firstName} {selectedContractor.lastName}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.firstName} {selectedContractor.lastName}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Email</div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="min-h-[36px] min-w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:min-h-[36px] sm:min-w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Message.svg" alt="" />
                                             </div>
-                                            {selectedContractor.email}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.email}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Phone Number
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Call.svg" alt="" />
                                             </div>
-                                            {selectedContractor.phone || 'Not provided'}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.phone || 'Not provided'}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Address
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Location.svg" alt="" />
                                             </div>
-                                            {selectedContractor.homeBaseAddress || 'Not provided'}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.homeBaseAddress || 'Not provided'}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Pay Rate
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Pay.svg" alt="" />
                                             </div>
-                                            ${selectedContractor.hourlyRate || 'Unknown'}/hr
+                                            <span className="flex-1 min-w-0 text-left">
+                                                ${selectedContractor.hourlyRate || 'Unknown'}/hr
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Service Type
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Service.svg" alt="" />
                                             </div>
-                                            {selectedContractor.specializations?.[0] || '—'}
+                                            <span className="flex-1 min-w-0 text-left">
+                                                {selectedContractor.specializations?.[0] || '—'}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center justify-end gap-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 mt-6">
                                 {selectedContractor.status === 'pending' ? (
                                     <Button
                                         variant="destructive"
                                         onClick={() => handleRejectContractor(selectedContractor.id)}
-                                        className="w-[183px] h-[41px] rounded-[8px] font-bold text-[16px] "
+                                        className="w-full sm:w-[183px] h-[41px] rounded-[8px] font-bold text-sm sm:text-[16px]"
                                     >
                                         Reject Contractor
                                     </Button>
                                 ) : selectedContractor.status === 'rejected' ? (
-                                    <div className="text-sm text-muted-foreground px-4 py-2 bg-muted rounded-lg">
+                                    <div className="text-sm text-muted-foreground px-4 py-3 bg-muted rounded-lg text-center sm:text-left w-full sm:w-auto">
                                         Contractor has been rejected and cannot access the system
                                     </div>
                                 ) : null}
