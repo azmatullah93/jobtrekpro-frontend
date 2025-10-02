@@ -70,7 +70,11 @@ export default function ContractorJobDetails() {
         // Upload each file sequentially
         Array.from(files).forEach((file) => {
           uploadFile(
-            { file }, // No phase specified - these will be general job files
+            { 
+              file,
+              attachableType: 'job',
+              attachableId: job?.id || ''
+            },
             {
               onSuccess: (data) => {
                 setUploadedFiles(prev => [...prev, data.data])
