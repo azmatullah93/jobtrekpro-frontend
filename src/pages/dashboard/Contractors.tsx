@@ -779,51 +779,47 @@ const Contractors = () => {
                                             + Add Contractor
                                         </Button>
                                     </DialogTrigger>
-                                    <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-[100vw] sm:max-w-[90vw] lg:max-w-none max-h-[90vh] rounded-xl overflow-y-auto p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                                        <DialogHeader className="mb-6">
-                                            <DialogTitle className="text-[28px] sm:text-[36px] lg:text-[45px] font-bold leading-tight text-center mb-6 sm:mb-8">
+                                    <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-[100vw] max-h-[90vh] rounded-xl overflow-y-auto p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                                        <DialogHeader className="mb-4 sm:mb-6">
+                                            <DialogTitle className="text-2xl sm:text-[38px] lg:text-[45px] font-bold leading-tight sm:leading-[44px] lg:leading-[49.95px] text-center mb-6 sm:mb-8">
                                                 Contractor Onboarding
                                             </DialogTitle>
 
                                             {/* Steps Indicator */}
-                                            <div className="mb-8 mt-8 sm:mt-12">
-                                                <div className="flex justify-center px-2 sm:px-0">
-                                                    <div className="flex flex-col items-center w-full max-w-[686px]">
-                                                        {/* Background bar */}
-                                                        <div className="hidden sm:block w-full h-[48px] bg-[#F6F7F9]"></div>
-                                                        <div className="block sm:hidden w-full h-[8px] bg-[#F6F7F9] rounded-full"></div>
+                                            <div className="mt-8 sm:mt-12 mb-6 sm:mb-8">
+                                                <div className="flex justify-center">
+                                                    <div className="flex flex-col items-center w-full px-2 sm:px-0">
+                                                        {/* Colored background div - same width as four lines (169px * 4 = 676px) */}
+                                                        <div className="hidden sm:block w-[686px] h-[48px] bg-[#F6F7F9]"></div>
 
                                                         {/* Step indicator lines and labels */}
-                                                        <div className="mt-4 sm:mt-6 w-full overflow-x-auto">
-                                                            <div className="flex items-start gap-2 sm:gap-1 min-w-max sm:min-w-0 px-1 sm:px-0">
-                                                                {[
-                                                                    'Personal Information',
-                                                                    'Skills & Experience',
-                                                                    'Location & Equipment',
-                                                                    'Vehicle & Insurance'
-                                                                ].map((step, index) => (
+                                                        <div className="mt-4 sm:mt-0 flex items-start justify-between gap-4 sm:gap-1 overflow-x-auto w-full max-w-[686px] [&::-webkit-scrollbar]:hidden">
+                                                            {[
+                                                                'Personal Information',
+                                                                'Skills & Experience',
+                                                                'Location & Equipment',
+                                                                'Vehicle & Insurance'
+                                                            ].map((step, index) => (
+                                                                <div
+                                                                    key={index}
+                                                                    className="flex flex-col items-center flex-shrink-0 w-[130px] sm:w-[150px] lg:w-[169px]"
+                                                                >
+                                                                    {/* Step indicator line */}
                                                                     <div
-                                                                        key={index}
-                                                                        className="flex flex-col items-center flex-shrink-0 sm:flex-shrink"
-                                                                        style={{ width: '160px' }}
-                                                                    >
-                                                                        {/* Step indicator line */}
-                                                                        <div
-                                                                            className={`w-full h-[8px] rounded-full ${
-                                                                                index + 1 < onboardingStep
-                                                                                    ? 'bg-[#0051FE]'
-                                                                                    : index + 1 === onboardingStep
-                                                                                      ? 'bg-[#0051FE]'
-                                                                                      : 'bg-[#E0EAFE]'
-                                                                            }`}
-                                                                        ></div>
-                                                                        {/* Step label */}
-                                                                        <span className="text-xs sm:text-sm mt-2 text-center font-medium text-black">
-                                                                            Step {index + 1} - {step}
-                                                                        </span>
-                                                                    </div>
-                                                                ))}
-                                                            </div>
+                                                                        className={`w-full h-[6px] sm:h-[8px] rounded-full ${
+                                                                            index + 1 < onboardingStep
+                                                                                ? 'bg-[#0051FE]'
+                                                                                : index + 1 === onboardingStep
+                                                                                  ? 'bg-[#0051FE]'
+                                                                                  : 'bg-[#E0EAFE]'
+                                                                        }`}
+                                                                    ></div>
+                                                                    {/* Step label */}
+                                                                    <span className="mt-2 text-center font-medium text-black text-xs sm:text-sm">
+                                                                        Step {index + 1} - {step}
+                                                                    </span>
+                                                                </div>
+                                                            ))}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -844,15 +840,12 @@ const Contractors = () => {
                                                         <Input
                                                             id="firstName"
                                                             value={newContractor.firstName}
-                                                            onChange={(e) => {
-                                                                const value = e.target.value
-                                                                // Allow only letters, spaces, hyphens, and apostrophes
-                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                                                            onChange={(e) =>
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    firstName: filteredValue
+                                                                    firstName: e.target.value
                                                                 })
-                                                            }}
+                                                            }
                                                             placeholder="Enter first name"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
@@ -872,15 +865,12 @@ const Contractors = () => {
                                                         <Input
                                                             id="lastName"
                                                             value={newContractor.lastName}
-                                                            onChange={(e) => {
-                                                                const value = e.target.value
-                                                                // Allow only letters, spaces, hyphens, and apostrophes
-                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                                                            onChange={(e) =>
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    lastName: filteredValue
+                                                                    lastName: e.target.value
                                                                 })
-                                                            }}
+                                                            }
                                                             placeholder="Enter last name"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
@@ -1596,15 +1586,12 @@ const Contractors = () => {
                                                         <Input
                                                             id="emergencyContactName"
                                                             value={newContractor.emergencyContactName}
-                                                            onChange={(e) => {
-                                                                const value = e.target.value
-                                                                // Allow only letters, spaces, hyphens, and apostrophes
-                                                                const filteredValue = value.replace(/[^a-zA-Z\s'-]/g, '')
+                                                            onChange={(e) =>
                                                                 setNewContractor({
                                                                     ...newContractor,
-                                                                    emergencyContactName: filteredValue
+                                                                    emergencyContactName: e.target.value
                                                                 })
-                                                            }}
+                                                            }
                                                             placeholder="Enter contact name (if available)"
                                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76] focus-visible:ring-[#6B7280]"
                                                         />
