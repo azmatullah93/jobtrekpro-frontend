@@ -779,7 +779,8 @@ const Jobs = () => {
 									  selectedJobForDetails.service_details?.jobSummary?.totalTime || 
 									  '0 min'
 						}
-					}
+					},
+					generalFiles: selectedJobForDetails.generalFiles || []
 				} : undefined}
 			/>
 		</div>

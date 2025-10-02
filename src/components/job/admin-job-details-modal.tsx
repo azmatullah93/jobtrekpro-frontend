@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
-import { AlertTriangle, BarChart3, Bell, Briefcase, Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, User, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Bell, Briefcase, Calendar, Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, User, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import JobImageUpload from './job-image-upload'
 
@@ -20,6 +20,7 @@ interface AssignmentRequest {
 interface AdminJobDetailsModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  onRefresh?: () => void
   data?: {
     id?: string
     client?: {
@@ -72,6 +73,14 @@ interface AdminJobDetailsModalProps {
     }
     on_the_way_images?: string[]
     completed_images?: string[]
+    generalFiles?: Array<{
+      id: string
+      url: string
+      name: string
+      mimetype: string
+      size: number
+      uploadedAt: string
+    }>
     assignmentRequests?: AssignmentRequest[]
     contractorJobOffers?: Array<{
       id: string
@@ -135,6 +144,7 @@ interface AdminJobDetailsModalProps {
 export default function AdminJobDetailsModal({ 
   open, 
   onOpenChange, 
+  onRefresh,
   data, 
   onStatusUpdate,
   onFileUpload,
@@ -273,12 +283,15 @@ export default function AdminJobDetailsModal({
     return null
   }
 
-  // Reset to first tab when modal opens
+  // Refresh data when modal opens, but don't reset tab
   useEffect(() => {
     if (open) {
-      setActiveTab('job-info')
+      // Refresh job data to get latest files
+      if (onRefresh) {
+        onRefresh()
+      }
     }
-  }, [open])
+  }, [open, onRefresh])
 
   // Get technician name
   const getTechnicianName = (technician?: any) => {
@@ -641,6 +654,8 @@ export default function AdminJobDetailsModal({
         
         return (
           <div className="space-y-4">
+            
+
             {/* Job Status Section */}
             <div className="bg-white border border-gray-200 rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
@@ -748,7 +763,10 @@ export default function AdminJobDetailsModal({
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {files.filter(f => f.phase === 'on_my_way').map((file, index) => {
+                      {(files.filter(f => f.phase === 'on_my_way').length > 0 ? 
+                        files.filter(f => f.phase === 'on_my_way') : 
+                        data?.generalFiles || []
+                      ).map((file, index) => {
                         const imageUrl = `/api/uploads/${file.id}/content`
                         return (
                           <div key={file.id || index} className="relative group">
@@ -788,7 +806,10 @@ export default function AdminJobDetailsModal({
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {files.filter(f => f.phase === 'job_started').map((file, index) => {
+                      {(files.filter(f => f.phase === 'job_started').length > 0 ? 
+                        files.filter(f => f.phase === 'job_started') : 
+                        data?.generalFiles || []
+                      ).map((file, index) => {
                         const imageUrl = `/api/uploads/${file.id}/content`
                         return (
                           <div key={file.id || index} className="relative group">
@@ -813,6 +834,7 @@ export default function AdminJobDetailsModal({
                     </div>
                   </div>
                 )}
+
               </div>
             </div>
             )}
@@ -898,6 +920,14 @@ export default function AdminJobDetailsModal({
               </div>
               
               <div className="space-y-3">
+                {/* Scheduled Time */}
+                {data?.date && (
+                  <div className="flex items-center gap-3">
+                    <Calendar size={16} className="text-blue-500" />
+                    <span className="text-sm font-medium text-gray-900">Scheduled: {data.date}</span>
+                  </div>
+                )}
+                
                 {timeline.map((event, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <Clock size={16} className="text-orange-500" />
@@ -919,6 +949,7 @@ export default function AdminJobDetailsModal({
               </div>
             </div>
             )}
+
           </div>
         )
       }
