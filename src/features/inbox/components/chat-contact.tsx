@@ -15,13 +15,10 @@ export default function ChatContact({ chatGroup, ...props }: Props) {
     const { activeChatId } = useInboxStore()
     const { isOnline } = usePresence()
 
-    const otherParticipants = chatGroup.participants.filter((p) => {
-        return p.participantType === 'user' && p.participantId !== user?.id
-    })
-
-    const otherUserParticipants = otherParticipants.filter((p) => {
-        return p.participantType === 'user'
-    }) as ChatGroupUserParticipantModel[]
+    const otherParticipants = chatGroup.participants.filter((p) => p.participantId !== user?.id)
+    const otherUserParticipants = otherParticipants.filter(
+        (p) => p.participantType === 'user'
+    ) as ChatGroupUserParticipantModel[]
 
     const name = chatGroup.type === 'Individual' ? otherUserParticipants[0].user.profile.firstName : chatGroup.name
     const avatar = chatGroup.type === 'Individual' ? otherUserParticipants[0].user.profile.logoUrl : null
@@ -32,6 +29,25 @@ export default function ChatContact({ chatGroup, ...props }: Props) {
         const message = chatGroup.messages?.[0]
 
         if (!message) return 'No messages yet'
+
+        if (message.type === 'System') {
+            if (!message.metadata) {
+                return 'Unknown system message'
+            }
+
+            switch (message.metadata.type) {
+                case 'group_created':
+                    return 'Group created'
+                case 'member_added':
+                    return 'Member added'
+                case 'member_removed':
+                    return 'Member removed'
+                case 'group_updated':
+                    return 'Group updated'
+                default:
+                    return 'Unknown system message'
+            }
+        }
 
         const participant = otherParticipants.find(
             (p) =>

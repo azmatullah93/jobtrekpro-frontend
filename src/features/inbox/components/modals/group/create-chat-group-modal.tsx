@@ -8,7 +8,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { OPEN_CREATE_INBOX_GROUP_MODAL } from '@/features/inbox/events'
 import { useCreateChatGroup } from '@/features/inbox/hooks'
 import { useInbox } from '@/features/inbox/hooks/use-inbox'
-import { CreateChatGroup, CreateChatGroupSchema } from '@/features/inbox/schemas'
+import { CreateChatGroup, UpdateChatGroup, UpdateChatGroupSchema } from '@/features/inbox/schemas'
 import { InboxContact } from '@/features/inbox/schemas/inbox-contact.schema'
 import { useEvent } from '@/hooks'
 import { Id } from '@/lib/schemas'
@@ -24,15 +24,26 @@ export default function CreateChatGroupModal() {
     const [opened, handlers] = useDisclosure(false)
     const [participants, setParticipants] = useState<(InboxContact & { added: boolean })[]>([])
     const { mutate, isPending } = useCreateChatGroup()
-    const { contacts } = useInbox()
+    const { contacts, activeChat } = useInbox()
 
-    const form = useForm<CreateChatGroup>({
-        resolver: zodResolver(CreateChatGroupSchema),
+    const form = useForm<UpdateChatGroup>({
+        resolver: zodResolver(UpdateChatGroupSchema),
         defaultValues: {
             name: '',
             participants: []
         }
     })
+
+    useEffect(() => {
+        form.setValue('name', activeChat?.name || '')
+        form.setValue(
+            'participants',
+            activeChat?.participants.map((participant) => ({
+                id: participant.participantId,
+                type: participant.participantType === 'user' ? 'user' : 'client'
+            })) || []
+        )
+    }, [activeChat, form])
 
     // Handle opening the modal
     useEffect(() => {

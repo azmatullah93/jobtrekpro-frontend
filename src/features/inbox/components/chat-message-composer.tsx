@@ -30,11 +30,7 @@ export default function ChatMessageComposer({ chatGroupId, className, ...props }
     // Debounced typing indicator
     const dispatchTypingEvent = useDebouncedCallback(
         useCallback(() => {
-            console.log('Callback fired for typing event')
-
             if (chatChannel && user?.id && user.firstName) {
-                console.log('dispatching typing event')
-
                 chatChannel.trigger('client-typing', {
                     userId: user.id,
                     firstName: user.firstName

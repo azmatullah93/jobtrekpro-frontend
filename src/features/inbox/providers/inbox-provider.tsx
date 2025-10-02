@@ -37,6 +37,9 @@ export default function InboxProvider({ children }: InboxProviderProps) {
             const { admin, vas, contractors, clients } = businessDirectoryData.data
 
             setContactsState([admin, ...vas, ...contractors, ...clients])
+
+            console.log('Directory data', businessDirectoryData.data)
+            console.log('Contacts', contacts)
         }
     }, [businessDirectoryData, businessDirectorySuccess])
 

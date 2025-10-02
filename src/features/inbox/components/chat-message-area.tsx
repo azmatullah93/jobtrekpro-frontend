@@ -70,12 +70,14 @@ export default function ChatMessageArea({ chatGroupId, className, ...props }: Pr
                     {Array.from(messages).map((message) => {
                         let name = ''
 
-                        if (message.participant.participantType === 'user') {
-                            const { profile } = message.participant.user
+                        if (message.type !== 'System') {
+                            if (message.participant.participantType === 'user') {
+                                const { profile } = message.participant.user
 
-                            name = profile.fullName || `${profile.firstName} ${profile.lastName}`
-                        } else {
-                            name = message.participant.client.name
+                                name = profile.fullName || `${profile.firstName} ${profile.lastName}`
+                            } else {
+                                name = message.participant.client.name
+                            }
                         }
 
                         return <ChatMessage key={message.id} message={message} />

@@ -108,12 +108,6 @@ export default function ChatPreview() {
                                 Edit Group
                             </span>
                         ))}
-                    {/* <span className="w-px h-4 bg-[#D1D5DB]" /> */}
-                    {/* {isLoading ? (
-                        <Skeleton className="h-6 w-24 rounded shrink-0" />
-                    ) : (
-                        <span className="text-primary font-medium">Client Info</span>
-                    )} */}
                 </div>
             </div>
 
