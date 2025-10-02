@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
-import { AlertTriangle, BarChart3, Bell, Briefcase, Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, User, X } from 'lucide-react'
+import { AlertTriangle, BarChart3, Bell, Briefcase, Calendar, Camera, CheckCircle, Clock, CreditCard, FileText, MapPin, User, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import JobImageUpload from './job-image-upload'
 
@@ -1171,6 +1171,14 @@ export default function ContractorJobDetailsModal({
               </div>
               
               <div className="space-y-3">
+                {/* Scheduled Time */}
+                {data?.date && (
+                  <div className="flex items-center gap-3">
+                    <Calendar size={16} className="text-blue-500" />
+                    <span className="text-sm font-medium text-gray-900">Scheduled: {data.date}</span>
+                  </div>
+                )}
+                
                 {timeline.map((event, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <Clock size={16} className="text-orange-500" />

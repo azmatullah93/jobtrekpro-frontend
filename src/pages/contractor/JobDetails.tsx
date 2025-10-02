@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, MouseEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle, Eye } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle, Eye, Upload, Paperclip, Loader2, X } from 'lucide-react'
 import api from '@/lib/axios'
 import { ContractorJobDetailsModal } from '@/components/job'
+import { UploadModel, useCreateUpload, useDeleteUpload } from '@/features/upload'
+import { useFileDialog } from '@mantine/hooks'
 
 interface JobDetails {
   id: string
@@ -24,6 +27,9 @@ interface JobDetails {
   totalAmount?: number
   serviceDetails?: any
   service_details?: any
+  // Add missing properties for basePrice
+  basePrice?: number
+  base_price?: number
   client: {
     name: string
     email: string
@@ -50,6 +56,32 @@ export default function ContractorJobDetails() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [showDetailsModal, setShowDetailsModal] = useState(false)
+  const [uploadedFiles, setUploadedFiles] = useState<UploadModel[]>([])
+
+  // EXACT SAME CODE AS CHAT COMPOSER
+  const { mutate: uploadFile, isPending: isUploading } = useCreateUpload()
+  const { mutate: deleteUpload, isPending: isDeleting } = useDeleteUpload()
+
+  const { open } = useFileDialog({
+    accept: 'image/jpeg,image/jpg,image/png,image/gif,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv',
+    multiple: true,
+    onChange: (files) => {
+      if (files) {
+        // Upload each file sequentially
+        Array.from(files).forEach((file) => {
+          uploadFile(
+            { file }, // No phase specified - these will be general job files
+            {
+              onSuccess: (data) => {
+                setUploadedFiles(prev => [...prev, data.data])
+                console.log('file uploaded')
+              }
+            }
+          )
+        })
+      }
+    }
+  })
 
   useEffect(() => {
     if (token) {
@@ -163,13 +195,29 @@ export default function ContractorJobDetails() {
     }
   }
 
-  const handleFileUpload = async (files: File[]) => {
+  // MULTIPLE FILE UPLOAD HANDLERS
+  const handleFileUpload = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+
+    if (isUploading) {
+      return
+    }
+
+    open()
+  }
+
+  const handleUploadDelete = (fileId: string) => {
+    deleteUpload(fileId, {
+      onSuccess: () => {
+        setUploadedFiles(prev => prev.filter(file => file.id !== fileId))
+      }
+    })
+  }
+
+  const handleFileUploadForModal = async (files: File[]) => {
     try {
-      // Here you would make an API call to upload files
+      // This is for the modal component compatibility
       console.log('Uploading files:', files)
-      // const formData = new FormData()
-      // files.forEach(file => formData.append('files', file))
-      // await api.post(`/jobs/${job?.id}/files`, formData)
       setSuccess(`${files.length} file(s) uploaded successfully`)
     } catch (error) {
       console.error('Error uploading files:', error)
@@ -370,6 +418,89 @@ export default function ContractorJobDetails() {
                     )}
                   </div>
                 )}
+
+                {/* MULTIPLE FILE UPLOAD UI */}
+                <div className="border-t pt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Upload className="h-4 w-4 text-gray-600" />
+                    <h4 className="font-medium text-gray-900">Attach Files</h4>
+                    <span className="text-sm text-gray-500">({uploadedFiles.length} files)</span>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Upload documents, images, or other files related to this job
+                  </p>
+                  
+                  <div className="flex flex-col gap-4">
+                    {/* Uploaded Files Grid */}
+                    {uploadedFiles.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        {uploadedFiles.map((file) => (
+                          <div key={file.id} className="relative group">
+                            <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
+                              <img
+                                src={file.url}
+                                alt={file.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            
+                            {/* Delete Button */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  className="absolute top-1 right-1 w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() => handleUploadDelete(file.id)}
+                                  disabled={isDeleting}
+                                >
+                                  <X className="size-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Remove file</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
+                            {/* File Name */}
+                            <div className="mt-2 text-xs text-gray-500 truncate">
+                              {file.name}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {/* Upload Button */}
+                    <div className="flex items-center gap-2">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              onClick={handleFileUpload}
+                              disabled={isUploading}
+                              className="border border-[#D1D5DB] bg-white rounded-sm size-8"
+                            >
+                              {isUploading ? (
+                                <Loader2 className="!size-5 animate-spin" />
+                              ) : (
+                                <Paperclip className="!size-5" />
+                              )}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Select files to attach</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <span className="text-sm text-gray-500">
+                        {isUploading ? 'Uploading...' : 'Click to add files'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -648,7 +779,7 @@ export default function ContractorJobDetails() {
             }
           } : undefined}
           onStatusUpdate={handleStatusUpdate}
-          onFileUpload={handleFileUpload}
+          onFileUpload={handleFileUploadForModal}
           onTimelineUpdate={handleTimelineUpdate}
         />
       </div>

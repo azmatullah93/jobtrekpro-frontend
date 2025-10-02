@@ -92,6 +92,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const userData = res.data.data.user
       const profile = res.data.data.profile
       const accessToken = res.data.data.token
+      const refreshToken = res.data.data.refreshToken
 
       // Check if email is verified
       if (!userData.emailVerified) {
@@ -120,10 +121,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const storage = remember ? localStorage : sessionStorage
       storage.setItem('user', JSON.stringify(userWithRole))
       storage.setItem('token', accessToken)
+      storage.setItem('refreshToken', refreshToken)
       // Clear the other storage to avoid confusion
       const other = remember ? sessionStorage : localStorage
       other.removeItem('user')
       other.removeItem('token')
+      other.removeItem('refreshToken')
 
       // Set user state AFTER storing to ensure consistency
       setUser(userWithRole)
@@ -345,6 +348,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (data.success) {
         const userData = data.data.user
         const token = data.data.token
+        const refreshToken = data.data.refreshToken
 
         console.log('🔐 Google OAuth: FULL RESPONSE:', data)
         console.log('🔐 Google OAuth: User data received:', userData)
@@ -370,6 +374,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         // Store in localStorage
         localStorage.setItem('user', JSON.stringify(googleUser))
         localStorage.setItem('token', token)
+        localStorage.setItem('refreshToken', refreshToken)
 
         // Update state
         setUser(googleUser)
@@ -416,9 +421,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setProfileStatus(null)
     localStorage.removeItem('user')
     localStorage.removeItem('token')
+    localStorage.removeItem('refreshToken')
     sessionStorage.removeItem('user')
     sessionStorage.removeItem('token')
-    // }
+    sessionStorage.removeItem('refreshToken')
   }
 
   return (
