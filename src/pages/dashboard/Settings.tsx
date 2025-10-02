@@ -385,13 +385,25 @@ const Settings = () => {
 
       console.log('✅ Avatar upload successful:', response.data)
 
-      const { avatarUrl } = response.data?.data || {}
+      const { avatarUrl, avatar_url } = response.data?.data || {}
+      const finalAvatarUrl = avatarUrl || avatar_url
+
+      // Construct full URL if needed
+      const fullAvatarUrl = finalAvatarUrl?.startsWith('http') 
+        ? finalAvatarUrl 
+        : finalAvatarUrl 
+          ? `${window.location.origin}${finalAvatarUrl}`
+          : ''
+
+      console.log('🖼️ Avatar URL constructed:', { avatarUrl, avatar_url, finalAvatarUrl, fullAvatarUrl })
 
       // Update local profile state
       setProfile((prev) => {
         if (!prev) return prev
         const updated: UserProfile = { ...prev } as UserProfile
-        ;(updated as unknown as { avatar_url?: string }).avatar_url = avatarUrl || ''
+        // Update both avatar_url and logo_url for compatibility
+        ;(updated as unknown as { avatar_url?: string }).avatar_url = fullAvatarUrl
+        ;(updated as unknown as { logo_url?: string }).logo_url = fullAvatarUrl
         return updated
       })
 
@@ -407,6 +419,14 @@ const Settings = () => {
         console.log('✅ User profile refreshed after avatar upload')
       } catch (error) {
         console.error('❌ Error refreshing profile:', error)
+      }
+
+      // Also refresh the local profile data
+      try {
+        await fetchProfile()
+        console.log('✅ Local profile refreshed after avatar upload')
+      } catch (error) {
+        console.error('❌ Error refreshing local profile:', error)
       }
 
       // Clear the file input
@@ -1062,7 +1082,12 @@ const Settings = () => {
                     <div className="relative">
                       <Avatar className="w-[84px] h-[84px]">
                         <AvatarImage
-                          src={(profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture || ''}
+                          src={
+                            (profile as unknown as { logo_url?: string })?.logo_url ||
+                            (profile as unknown as { avatar_url?: string; logo_url?: string })?.avatar_url ||
+                            user?.picture ||
+                            ''
+                          }
                           alt="Personal Avatar"
                         />
                         <AvatarFallback className="bg-[#FABE15] text-black text-5xl">
@@ -1084,7 +1109,11 @@ const Settings = () => {
                         </div>
                       )}
 
-                      {Boolean((profile as unknown as { avatar_url?: string })?.avatar_url || user?.picture) && (
+                      {Boolean(
+                        (profile as unknown as { logo_url?: string })?.logo_url ||
+                        (profile as unknown as { avatar_url?: string; logo_url?: string })?.avatar_url ||
+                        user?.picture
+                      ) && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -1097,7 +1126,9 @@ const Settings = () => {
                                 const updated: UserProfile = {
                                   ...prev
                                 } as UserProfile
+                                // Clear both avatar_url and logo_url
                                 ;(updated as unknown as { avatar_url?: string }).avatar_url = ''
+                                ;(updated as unknown as { logo_url?: string }).logo_url = ''
                                 return updated
                               })
                               toast({
@@ -1107,6 +1138,13 @@ const Settings = () => {
                               try {
                                 fetchUserProfile?.()
                               } catch (_) {}
+                              // Also refresh the local profile data
+                              try {
+                                await fetchProfile()
+                                console.log('✅ Local profile refreshed after avatar removal')
+                              } catch (error) {
+                                console.error('❌ Error refreshing local profile after removal:', error)
+                              }
                             } catch (e) {
                               toast({
                                 title: 'Remove Failed',
