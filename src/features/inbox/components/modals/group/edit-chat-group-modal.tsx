@@ -6,9 +6,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth } from '@/contexts/AuthContext'
 import { OPEN_EDIT_INBOX_GROUP_MODAL } from '@/features/inbox/events'
-import { useCreateChatGroup } from '@/features/inbox/hooks'
+import { useUpdateChatGroup } from '@/features/inbox/hooks'
 import { useInbox } from '@/features/inbox/hooks/use-inbox'
-import { CreateChatGroup, CreateChatGroupSchema } from '@/features/inbox/schemas'
+import { UpdateChatGroup, UpdateChatGroupSchema } from '@/features/inbox/schemas'
 import { InboxContact } from '@/features/inbox/schemas/inbox-contact.schema'
 import { useEvent } from '@/hooks'
 import { Id } from '@/lib/schemas'
@@ -23,11 +23,11 @@ export default function EditChatGroupModal() {
     const { on } = useEvent()
     const [opened, handlers] = useDisclosure(false)
     const [participants, setParticipants] = useState<(InboxContact & { added: boolean })[]>([])
-    const { mutate, isPending } = useCreateChatGroup()
-    const { contacts } = useInbox()
+    const { contacts, activeChat } = useInbox()
+    const { mutate, isPending } = useUpdateChatGroup(activeChat?.id)
 
-    const form = useForm<CreateChatGroup>({
-        resolver: zodResolver(CreateChatGroupSchema),
+    const form = useForm<UpdateChatGroup>({
+        resolver: zodResolver(UpdateChatGroupSchema),
         defaultValues: {
             name: '',
             participants: []
@@ -41,7 +41,22 @@ export default function EditChatGroupModal() {
         })
     }, [on, handlers])
 
-    // Convert contacts to participants when contacts or modal opens
+    // Initialize form and participants when modal opens or active chat changes
+    useEffect(() => {
+        if (activeChat) {
+            // Set form values based on active chat
+            form.setValue('name', activeChat.name || '')
+
+            // Convert existing participants to form format
+            const existingParticipants = activeChat.participants.map((participant) => ({
+                id: participant.participantId,
+                type: participant.participantType === 'user' ? ('user' as const) : ('client' as const)
+            }))
+            form.setValue('participants', existingParticipants)
+        }
+    }, [activeChat, form])
+
+    // Convert contacts to participants when contacts are available
     useEffect(() => {
         if (contacts.length > 0) {
             const filteredContacts = contacts.filter((contact) => {
@@ -53,9 +68,22 @@ export default function EditChatGroupModal() {
                 return contact.role === 'client'
             })
 
-            setParticipants(filteredContacts.map((contact) => ({ ...contact, added: false })))
+            // Mark existing participants as added
+            const participantsWithStatus = filteredContacts.map((contact) => {
+                const isExistingParticipant = activeChat?.participants.some((participant) => {
+                    if (contact.role === 'client') {
+                        return participant.participantId === contact.id
+                    } else {
+                        return participant.participantId === (contact as InboxContact & { userId: string }).userId
+                    }
+                })
+
+                return { ...contact, added: !!isExistingParticipant }
+            })
+
+            setParticipants(participantsWithStatus)
         }
-    }, [contacts, user?.id])
+    }, [contacts, user?.id, activeChat])
 
     useEffect(() => {
         form.setValue(
@@ -63,19 +91,21 @@ export default function EditChatGroupModal() {
             participants
                 .filter((participant) => participant.added)
                 .map((participant) => ({
-                    id: participant.role === 'client' ? participant.id : (participant as any).userId,
+                    id:
+                        participant.role === 'client'
+                            ? participant.id
+                            : (participant as InboxContact & { userId: string }).userId,
                     type: participant.role === 'client' ? 'client' : 'user'
                 }))
         )
     }, [form, participants])
 
-    const handleSubmit = (data: CreateChatGroup) => {
-        console.log('Creating group...')
+    const handleSubmit = (data: UpdateChatGroup) => {
+        console.log('Updating group...')
 
         mutate(data, {
             onSuccess: (response) => {
-                // Add the new chat to the inbox context
-                // This will be handled automatically by the chat groups refetch
+                // Chat will be updated automatically by the chat groups refetch
                 close()
             }
         })
@@ -88,7 +118,7 @@ export default function EditChatGroupModal() {
 
         handlers.close()
         form.reset()
-        // setParticipants([])
+        setParticipants([])
     }
 
     const addParticipant = (participantId: Id) => {
@@ -214,7 +244,7 @@ export default function EditChatGroupModal() {
                             </Button>
                             <Button type="submit" disabled={isPending}>
                                 {isPending && <Loader2 className="size-4 animate-spin" />}
-                                {isPending ? 'Creating...' : 'Create Group'}
+                                {isPending ? 'Updating...' : 'Update Group'}
                             </Button>
                         </DialogFooter>
                     </form>
