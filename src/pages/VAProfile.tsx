@@ -24,15 +24,39 @@ const VAProfile: React.FC = () => {
   }, [user]);
 
   const save = async () => {
+    console.log('Save button clicked');
+    console.log('Current values:', { firstName, lastName, phone });
+    
     try {
       setSaving(true);
-      await api.put("/va/me", {
+      console.log('Sending API request...');
+      
+      const response = await api.put("/va/me", {
         first_name: firstName,
         last_name: lastName,
         full_name: `${firstName} ${lastName}`.trim(),
         mobile_number: phone || "",
       });
-      try { await fetchUserProfile?.(); } catch (_) {}
+      
+      console.log('API response:', response.data);
+      
+      if (response.data.success) {
+        console.log('Profile update successful, refreshing user profile...');
+        // Refresh user profile to get updated data
+        try { 
+          await fetchUserProfile?.(); 
+          console.log('Profile updated successfully');
+          alert('Profile saved successfully!'); // Temporary feedback
+        } catch (error) {
+          console.error('Error refreshing profile:', error);
+        }
+      } else {
+        console.error('API returned success: false', response.data);
+        alert('Failed to save profile: ' + (response.data.message || 'Unknown error'));
+      }
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      alert('Error saving profile: ' + (error.response?.data?.message || error.message || 'Unknown error'));
     } finally {
       setSaving(false);
     }
@@ -110,19 +134,62 @@ const VAProfile: React.FC = () => {
           <div className="grid grid-cols-1 gap-4">
             <div className="space-y-2">
               <Label htmlFor="first">First name</Label>
-              <Input id="first" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+              <Input 
+                id="first" 
+                value={firstName} 
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^a-zA-Z\s'-]/g, '');
+                  setFirstName(value);
+                }}
+                placeholder="Enter first name"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="last">Last name</Label>
-              <Input id="last" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+              <Input 
+                id="last" 
+                value={lastName} 
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^a-zA-Z\s'-]/g, '');
+                  setLastName(value);
+                }}
+                placeholder="Enter last name"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="phone">Phone</Label>
-              <Input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+              <Input 
+                id="phone" 
+                type="tel"
+                value={phone} 
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^0-9+()\- ]/g, '');
+                  setPhone(value);
+                }}
+                placeholder="Enter phone number"
+              />
             </div>
           </div>
-          <div className="flex justify-end">
-            <Button onClick={save} disabled={saving}>{saving ? "Saving..." : "Save"}</Button>
+          <div className="flex justify-end gap-2">
+            <Button 
+              onClick={() => {
+                console.log('Test button clicked!');
+                alert('Test button works!');
+              }} 
+              variant="outline"
+            >
+              Test
+            </Button>
+            <Button 
+              onClick={() => {
+                console.log('Save button clicked!');
+                save();
+              }} 
+              disabled={saving}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {saving ? "Saving..." : "Save"}
+            </Button>
           </div>
         </CardContent>
       </Card>
