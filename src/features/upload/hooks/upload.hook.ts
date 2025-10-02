@@ -5,11 +5,14 @@ import { Upload, UploadModel } from '../schemas/upload.schema'
 
 export function useCreateUpload() {
     return useMutation<ApiResponse<UploadModel>, Error, Upload>({
-        mutationFn: async ({ file, phase }) => {
+        mutationFn: async ({ file, attachableType, attachableId }) => {
             const formData = new FormData()
             formData.append('file', file)
-            if (phase) {
-                formData.append('phase', phase)
+            if (attachableType) {
+                formData.append('attachableType', attachableType)
+            }
+            if (attachableId) {
+                formData.append('attachableId', attachableId)
             }
 
             const { data } = await api.post<ApiResponse<UploadModel>>('/uploads', formData, {

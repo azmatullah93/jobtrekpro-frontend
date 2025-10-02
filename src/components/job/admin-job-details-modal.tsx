@@ -763,10 +763,7 @@ export default function AdminJobDetailsModal({
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {(files.filter(f => f.phase === 'on_my_way').length > 0 ? 
-                        files.filter(f => f.phase === 'on_my_way') : 
-                        data?.generalFiles || []
-                      ).map((file, index) => {
+                      {(data?.generalFiles || []).map((file, index) => {
                         const imageUrl = `/api/uploads/${file.id}/content`
                         return (
                           <div key={file.id || index} className="relative group">
@@ -806,10 +803,7 @@ export default function AdminJobDetailsModal({
                     </div>
                     
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {(files.filter(f => f.phase === 'job_started').length > 0 ? 
-                        files.filter(f => f.phase === 'job_started') : 
-                        data?.generalFiles || []
-                      ).map((file, index) => {
+                      {(data?.generalFiles || []).map((file, index) => {
                         const imageUrl = `/api/uploads/${file.id}/content`
                         return (
                           <div key={file.id || index} className="relative group">
