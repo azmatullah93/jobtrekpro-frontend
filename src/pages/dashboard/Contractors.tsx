@@ -1980,20 +1980,20 @@ const Contractors = () => {
             {showInlineDetails && selectedContractor && (
                 <div className="w-full py-0">
                     <Card className="border-0 rounded-none shadow-none bg-gradient-secondary/20">
-                        <div className=" flex flex-row items-center justify-between">
-                            <div className="text-[30px] font-bold tracking-tight text-[#000000]">
+                        <div className="flex flex-row items-center gap-[14px] mt-4 lg:mt-0 ">
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setShowInlineDetails(false)
+                                    setIsEditOnboarding(false)
+                                }}
+                                className="text-[#0051FE] font-semibold hover:text-blue-700 text-sm border-[#0051FE] rounded-[4px]"
+                            >
+                                <img src="/assets/images/back-button.svg" className="mr-1" alt="" />
+                                Back
+                            </Button>
+                            <div className="lg:text-[30px] text-[24px] font-bold tracking-tight text-[#000000]">
                                 Contractor Profile
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setShowInlineDetails(false)
-                                        setIsEditOnboarding(false)
-                                    }}
-                                >
-                                    <ArrowLeft className="h-4 w-4 mr-1" /> Back to Directory
-                                </Button>
                             </div>
                         </div>
                         <CardContent className="bg-transparent p-0">
@@ -2022,12 +2022,12 @@ const Contractors = () => {
                                             </div>
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] mt-5">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[16px] mt-5">
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px] ">
                                                 <div className="flex items-start gap-2">
                                                     <img
                                                         src="/assets/images/email.png"
-                                                        className="w-[36px] h-[36px] " /* push icon down a bit */
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px] " /* push icon down a bit */
                                                         alt="email icon"
                                                     />
                                                     <div className="flex flex-col">
@@ -2043,7 +2043,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/phone.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Phone Number
@@ -2058,7 +2061,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/phone.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col flex-1 min-w-0">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Address
@@ -2077,7 +2083,7 @@ const Contractors = () => {
                                                 <div className="flex items-start gap-[12px]">
                                                     <img
                                                         src="/assets/images/service.png"
-                                                        className="w-[36px] h-[36px]"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
                                                     />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
@@ -2099,7 +2105,7 @@ const Contractors = () => {
                                                 <div className="flex items-start gap-[12px]">
                                                     <img
                                                         src="/assets/images/status.png"
-                                                        className="w-[36px] h-[36px]"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
                                                     />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
@@ -2114,7 +2120,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/tag.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/tag.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Tag
@@ -2128,9 +2137,9 @@ const Contractors = () => {
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-[13px]">
+                                    <div className="grid grid-cols-2 xl:grid-cols-4 gap-[13px]">
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Total Jobs
                                                 </CardTitle>
@@ -2138,14 +2147,16 @@ const Contractors = () => {
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
                                                     src="../assets/images/total-jobs.svg"
-                                                    className="h-[36px] w-[36px]"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">60</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    60
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Jobs Completed
                                                 </CardTitle>
@@ -2153,14 +2164,16 @@ const Contractors = () => {
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
                                                     src="/assets/images/total-jobs.svg"
-                                                    className="h-[36px] w-[36px]"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">52</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    52
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     On-Time Rate
                                                 </CardTitle>
@@ -2168,14 +2181,16 @@ const Contractors = () => {
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
                                                     src="/assets/images/one-time.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">97%</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    97%
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Pay Rate
                                                 </CardTitle>
@@ -2183,10 +2198,10 @@ const Contractors = () => {
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
                                                     src="/assets/images/pay-rate.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
                                                     ${selectedContractor.hourlyRate}/hr
                                                 </div>
                                             </CardContent>
@@ -2196,40 +2211,40 @@ const Contractors = () => {
                                     <div className="rounded-xl border-none">
                                         <div className="bg-[#FFFFFF] rounded-tr-[40px] rounded-tl-[40px] rounded-br-[12px] rounded-bl-[12px]">
                                             <Tabs defaultValue="history">
-                                                <TabsList className="grid h-[64px] rounded-[99px] w-full grid-cols-2 p-[4px] bg-[#DFE9FF] border border-border/50">
+                                                <TabsList className="grid lg:h-[64px] rounded-[99px] w-full grid-cols-2 p-[4px] bg-[#DFE9FF] border border-border/50">
                                                     <TabsTrigger
                                                         value="history"
-                                                        className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
+                                                        className="group lg:h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-xs lg:text-base text-[#000000]"
                                                     >
                                                         <img
                                                             src="/assets/images/job-history.png"
-                                                            className="h-[24px] w-[24px]"
+                                                            className="lg:h-[24px] lg:w-[24px] h-[20px] w-[20px]"
                                                             alt=""
                                                         />
                                                         Job History
                                                     </TabsTrigger>
                                                     <TabsTrigger
                                                         value="documents"
-                                                        className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
+                                                        className="group lg:h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-xs lg:text-base text-[#000000]"
                                                     >
                                                         <img
                                                             src="/assets/images/documents.png"
-                                                            className="h-[24px] w-[24px]"
+                                                            className="lg:h-[24px] lg:w-[24px] h-[20px] w-[20px]"
                                                             alt=""
                                                         />
                                                         Documents & Media
                                                     </TabsTrigger>
                                                 </TabsList>
                                                 <TabsContent value="history">
-                                                    <div className="w-full overflow-x-auto p-5">
-                                                        <table className="w-full rounded-t-lg overflow-hidden">
+                                                    <div className="w-full overflow-x-auto lg:p-5">
+                                                        <table className="w-full rounded-t-lg overflow-x-auto">
                                                             <thead className="bg-[#f9f6f6] text-[#6B7280] font-bold text-[10px]">
                                                                 <tr className="text-left">
                                                                     <th className="py-2 px-3 first:rounded-tl-[8px] first:rounded-bl-[8px]">
                                                                         Date
                                                                     </th>
-                                                                    <th className="py-2 px-3">Client Name</th>
-                                                                    <th className="py-2 px-3">Service</th>
+                                                                    <th className="py-2 px-3 ">Client Name</th>
+                                                                    <th className="py-2 px-3 ">Service</th>
                                                                     <th className="py-2 px-3">Job Status</th>
                                                                     <th className="py-2 px-3 last:rounded-tr-[8px] last:rounded-br-[8px]">
                                                                         Amount

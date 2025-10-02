@@ -371,7 +371,7 @@ const DashboardLayout = () => {
                     <AppSidebar />
                     <div className="flex flex-col flex-1">
                         <DashboardHeader profile={profile} user={user} handleSignOut={handleSignOut} />
-                        <main className="flex-1 p-6 overflow-auto">
+                        <main className="flex-1 lg:p-6 p-4 overflow-auto">
                             <Outlet />
                         </main>
                     </div>
