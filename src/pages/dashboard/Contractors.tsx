@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -2755,13 +2755,20 @@ const Contractors = () => {
 
             {/* Pending Approval Modal */}
             <Dialog open={isPendingOpen} onOpenChange={setIsPendingOpen}>
-                <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    <DialogHeader>
-                        <DialogTitle className="font-bold text-2xl sm:text-[30px] text-[#000000] text-center sm:text-left">
+                <DialogContent
+                    closeButton={false}
+                    className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+                >
+                    <DialogHeader className="mt-0 flex-row items-center justify-between space-y-0 text-left">
+                        <DialogTitle className="font-bold text-2xl lg:text-[30px] text-[#000000]">
                             Pending Approval
                         </DialogTitle>
+                        <DialogClose className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0051FE] text-white transition hover:bg-[#003ac0] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 sm:h-9 sm:w-9">
+                            <X className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                            <span className="sr-only">Close</span>
+                        </DialogClose>
                     </DialogHeader>
-                    <div className="mt-6 sm:mt-8 space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+                    <div className="mt-2 sm:mt-8 space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                         {pendingContractors.length === 0 ? (
                             <div className="text-center py-8 text-muted-foreground">
                                 {contractors.length === 0
@@ -2779,7 +2786,7 @@ const Contractors = () => {
                                             {c.firstName.charAt(0)}
                                             {c.lastName.charAt(0)}
                                         </div>
-                                        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-8 text-sm flex-1 w-full">
+                                        <div className="grid grid-cols-2 xs:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-8 text-sm flex-1 w-full">
                                             <div className="space-y-1">
                                                 <div className="text-sm font-semibold text-[#000000]">Name</div>
                                                 <div className="font-medium text-xs sm:text-sm text-[#000000]">
@@ -2808,7 +2815,7 @@ const Contractors = () => {
                                                 </div>
                                                 <Badge
                                                     variant="secondary"
-                                                    className="bg-[#FFDBD9] text-[#DA2323] font-semibold text-[13px] justify-center w-[122.23px] h-[22px] rounded-[3.81px] py-[4px] px-[7.62x]"
+                                                    className="bg-[#FFDBD9] text-[#DA2323] font-semibold whitespace-nowrap text-[11px] lg:text-[13px] justify-center lg:w-[122.23px] lg:h-[22px] rounded-[3.81px] lg:py-[4px] lg:px-[7.62x]"
                                                 >
                                                     Pending Approval
                                                 </Badge>
@@ -2822,7 +2829,7 @@ const Contractors = () => {
                                                 setIsPendingOpen(false)
                                                 setIsPendingDetailsOpen(true)
                                             }}
-                                            className="bg-[#0051FE] font-bold text-sm sm:text-[14px] w-full sm:w-[149px] h-[39px] rounded-[8px] py-[10px] px-5 text-white"
+                                            className="bg-[#0051FE] font-bold text-[13px] lg:text-sm w-[141px] h-[35px] lg:w-[149px] lg:h-[39px] rounded-[8px] py-[10px] px-5 text-white"
                                         >
                                             {c.status === 'rejected' ? 'View Details' : 'View Application'}
                                         </Button>
@@ -2841,24 +2848,29 @@ const Contractors = () => {
                         <>
                             <DialogHeader>
                                 <DialogTitle className="font-bold text-2xl sm:text-[30px] text-[#000000] text-center sm:text-left">
-                                    {selectedContractor.status === 'rejected'
-                                        ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
-                                        : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
+                                    <span className="block sm:hidden">
+                                        {selectedContractor.status === 'rejected' ? 'Rejected' : 'Pending Approval'}
+                                    </span>
+                                    <span className="hidden sm:block">
+                                        {selectedContractor.status === 'rejected'
+                                            ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
+                                            : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
+                                    </span>
                                 </DialogTitle>
                             </DialogHeader>
                             <div className="rounded-xl border p-4 sm:p-6">
-                                <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 text-center sm:text-left">
+                                <div className="flex flex-col sm:flex-row items-start lg:items-center gap-4 mb-6 text-center sm:text-left">
                                     {selectedContractor.avatarUrl &&
                                     selectedContractor.avatarUrl !== 'null' &&
                                     selectedContractor.avatarUrl !== '' ? (
                                         <img
                                             src={selectedContractor.avatarUrl}
                                             alt="avatar"
-                                            className="h-20 w-20 sm:h-[79px] sm:w-[79px] rounded-full object-cover"
+                                            className="h-[60px] w-[60px] lg:h-[79px] lg:w-[79px] rounded-full object-cover"
                                         />
                                     ) : (
                                         <div
-                                            className={`h-20 w-20 sm:h-[79px] sm:w-[79px] rounded-full text-white flex items-center justify-center text-lg sm:text-xl font-bold ${
+                                            className={`h-[60px] w-[60px] sm:h-[79px] sm:w-[79px] rounded-full text-white flex items-center justify-center text-lg sm:text-xl font-bold ${
                                                 selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                                             }`}
                                         >
