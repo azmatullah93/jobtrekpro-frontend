@@ -1,0 +1,581 @@
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import api from '@/lib/axios'
+import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, FileText, Send, Convert } from 'lucide-react'
+import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
+import { useEvent } from '@/hooks'
+import JobModals from '@/features/job/components/modals/job-modals'
+import { useEffect, useState } from 'react'
+
+// Simple stat card (inline for this page only)
+function StatCard({ label, value }: { label: string; value: number }) {
+	return (
+		<Card className="shadow-none">
+			<CardContent className="py-5">
+				<div className="flex items-center justify-between">
+					<div>
+						<p className="text-xs text-muted-foreground mb-2">{label}</p>
+						<div className="text-2xl font-bold">{value}</div>
+					</div>
+					<div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
+						<span className="text-primary">📋</span>
+					</div>
+				</div>
+			</CardContent>
+		</Card>
+	)
+}
+
+// Simple status pill component
+function StatusPill({ status }: { status: string }) {
+	const getStatusColor = (status: string) => {
+		switch (status) {
+			case 'draft':
+				return 'bg-gray-100 text-gray-800'
+			case 'sent':
+				return 'bg-blue-100 text-blue-800'
+			case 'viewed':
+				return 'bg-purple-100 text-purple-800'
+			case 'accepted':
+				return 'bg-green-100 text-green-800'
+			case 'declined':
+				return 'bg-red-100 text-red-800'
+			case 'expired':
+				return 'bg-orange-100 text-orange-800'
+			case 'converted':
+				return 'bg-indigo-100 text-indigo-800'
+			default:
+				return 'bg-gray-100 text-gray-800'
+		}
+	}
+
+	return (
+		<span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(status)}`}>
+			{status.charAt(0).toUpperCase() + status.slice(1)}
+		</span>
+	)
+}
+
+// Estimate interface based on backend API response
+interface Estimate {
+	id: string
+	estimateNumber: string
+	title: string
+	description?: string
+	status: 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'converted'
+	locationAddress?: string
+	validUntil?: string
+	subtotal: number
+	taxRate: number
+	taxAmount: number
+	totalAmount: number
+	notes?: string
+	terms?: string
+	sentAt?: string
+	viewedAt?: string
+	acceptedAt?: string
+	declinedAt?: string
+	convertedToJobId?: string
+	createdAt: string
+	client?: {
+		id: string
+		name: string
+		email?: string
+		phone?: string
+		address?: string
+	}
+	estimateItems?: {
+		id: string
+		description: string
+		quantity: number
+		rate: number
+		amount: number
+	}[]
+	convertedToJob?: {
+		id: string
+		title: string
+		status: string
+	}
+}
+
+const Estimates = () => {
+	const [estimates, setEstimates] = useState<Estimate[]>([])
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState<string | null>(null)
+	const [statusFilter, setStatusFilter] = useState<string | null>(null)
+	const [deletingEstimateId, setDeletingEstimateId] = useState<string | null>(null)
+	const [selectedEstimateForDetails, setSelectedEstimateForDetails] = useState<Estimate | null>(null)
+	const [stats, setStats] = useState({
+		total: 0,
+		draft: 0,
+		sent: 0,
+		accepted: 0,
+		totalValue: 0
+	})
+	const { emit, on } = useEvent()
+
+	// Fetch estimates from API
+	const fetchEstimates = async () => {
+		try {
+			setLoading(true)
+			setError(null)
+			const response = await api.get('/estimates')
+			if (response.data?.success) {
+				setEstimates(response.data.data || [])
+			} else {
+				setError('Failed to fetch estimates')
+			}
+		} catch (err: any) {
+			console.error('Error fetching estimates:', err)
+			if (err?.response?.status === 404) {
+				setEstimates([])
+				setError(null)
+			} else {
+				setError('Failed to fetch estimates')
+			}
+		} finally {
+			setLoading(false)
+		}
+	}
+
+	// Calculate stats based on estimate status
+	const calculateStats = (estimates: Estimate[]) => {
+		const total = estimates.length
+		const draft = estimates.filter(estimate => estimate.status === 'draft').length
+		const sent = estimates.filter(estimate => estimate.status === 'sent').length
+		const accepted = estimates.filter(estimate => estimate.status === 'accepted').length
+		const totalValue = estimates.reduce((sum, estimate) => sum + estimate.totalAmount, 0)
+		
+		return { total, draft, sent, accepted, totalValue }
+	}
+
+	// Fetch estimate statistics
+	const fetchStats = async () => {
+		try {
+			const response = await api.get('/estimates/stats')
+			if (response.data?.success) {
+				const data = response.data.data
+				const calculatedStats = calculateStats(estimates)
+				setStats({
+					total: calculatedStats.total || data.totalEstimates || 0,
+					draft: calculatedStats.draft,
+					sent: calculatedStats.sent,
+					accepted: calculatedStats.accepted,
+					totalValue: calculatedStats.totalValue || data.totalValue || 0
+				})
+			}
+		} catch (err) {
+			console.error('Error fetching estimate stats:', err)
+			const calculatedStats = calculateStats(estimates)
+			setStats(calculatedStats)
+		}
+	}
+
+	// Delete estimate function
+	const deleteEstimate = async (estimateId: string) => {
+		try {
+			setDeletingEstimateId(estimateId)
+			const response = await api.delete(`/estimates/${estimateId}`)
+			if (response.data?.success) {
+				setEstimates(prevEstimates => prevEstimates.filter(estimate => estimate.id !== estimateId))
+				fetchStats()
+			} else {
+				setError('Failed to delete estimate')
+			}
+		} catch (err) {
+			console.error('Error deleting estimate:', err)
+			setError('Failed to delete estimate')
+		} finally {
+			setDeletingEstimateId(null)
+		}
+	}
+
+	// Send estimate function
+	const sendEstimate = async (estimateId: string) => {
+		try {
+			const response = await api.post(`/estimates/${estimateId}/send`)
+			if (response.data?.success) {
+				// Update the estimate in the list
+				setEstimates(prevEstimates => 
+					prevEstimates.map(estimate => 
+						estimate.id === estimateId 
+							? { ...estimate, status: 'sent', sentAt: new Date().toISOString() }
+							: estimate
+					)
+				)
+			} else {
+				setError('Failed to send estimate')
+			}
+		} catch (err) {
+			console.error('Error sending estimate:', err)
+			setError('Failed to send estimate')
+		}
+	}
+
+	// Convert estimate to job function
+	const convertToJob = async (estimateId: string) => {
+		try {
+			const response = await api.post(`/estimates/${estimateId}/convert-to-job`)
+			if (response.data?.success) {
+				// Update the estimate status to converted
+				setEstimates(prevEstimates => 
+					prevEstimates.map(estimate => 
+						estimate.id === estimateId 
+							? { ...estimate, status: 'converted', convertedToJobId: response.data.data.job.id }
+							: estimate
+					)
+				)
+				fetchStats()
+			} else {
+				setError('Failed to convert estimate to job')
+			}
+		} catch (err) {
+			console.error('Error converting estimate to job:', err)
+			setError('Failed to convert estimate to job')
+		}
+	}
+
+	useEffect(() => {
+		fetchEstimates()
+	}, [])
+
+	// Listen for estimate creation events to refresh the list
+	useEffect(() => {
+		const handleEstimateCreated = () => {
+			fetchEstimates()
+			fetchStats()
+		}
+
+		// Listen for estimate creation events
+		on('ESTIMATE_CREATED', handleEstimateCreated)
+		
+		// Cleanup listener
+		return () => {
+			// Note: You might need to implement an off method in your event system
+		}
+	}, [on])
+
+	// Update stats when estimates change
+	useEffect(() => {
+		if (estimates.length > 0) {
+			const calculatedStats = calculateStats(estimates)
+			setStats(calculatedStats)
+		}
+	}, [estimates])
+
+	// Filter estimates by status
+	const displayedEstimates = estimates.filter(estimate => 
+		!statusFilter || estimate.status === statusFilter
+	)
+
+	// Get all unique statuses for filtering
+	const allStatuses = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired', 'converted']
+
+	// Format date and time for display
+	const formatDateTime = (dateString?: string) => {
+		if (!dateString) return '—'
+		const date = new Date(dateString)
+		return date.toLocaleDateString('en-US', {
+			month: 'short',
+			day: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit',
+			hour12: true
+		})
+	}
+
+	// Format currency
+	const formatCurrency = (amount: number) => {
+		return new Intl.NumberFormat('en-US', {
+			style: 'currency',
+			currency: 'USD'
+		}).format(amount)
+	}
+
+	if (loading) {
+		return (
+			<div className="flex items-center justify-center h-64">
+				<div className="flex items-center gap-2">
+					<Loader2 className="h-6 w-6 animate-spin" />
+					<span>Loading estimates...</span>
+				</div>
+			</div>
+		)
+	}
+
+	if (error) {
+		return (
+			<div className="flex items-center justify-center h-64">
+				<div className="text-center">
+					<p className="text-red-600 mb-4">{error}</p>
+					<Button onClick={fetchEstimates}>Try Again</Button>
+				</div>
+			</div>
+		)
+	}
+
+	return (
+		<div className="space-y-6">
+			{/* Header */}
+			<div className="flex items-start justify-between">
+				<div>
+					<h1 className="text-2xl md:text-3xl font-bold">Estimates Management</h1>
+					<p className="text-sm text-muted-foreground mt-1">Create and manage estimates for your clients</p>
+				</div>
+				<div className="flex gap-2">
+					<Button 
+						variant="outline" 
+						size="sm" 
+						onClick={() => {
+							fetchEstimates()
+							fetchStats()
+						}}
+						disabled={loading}
+						className="gap-2"
+					>
+						<RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+						Refresh
+					</Button>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button className="gap-2">
+								<Plus className="h-4 w-4" /> New
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_JOB_MODAL)}>
+								<Plus className="h-4 w-4 mr-2" />
+								Job
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_ESTIMATE_MODAL)}>
+								<FileText className="h-4 w-4 mr-2" />
+								Estimate
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</div>
+			</div>
+
+			{/* Stats */}
+			<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+				<StatCard label="Total Estimates" value={stats.total} />
+				<StatCard label="Draft" value={stats.draft} />
+				<StatCard label="Sent" value={stats.sent} />
+				<StatCard label="Accepted" value={stats.accepted} />
+			</div>
+
+			{/* Total Value Card */}
+			<Card>
+				<CardContent className="py-5">
+					<div className="flex items-center justify-between">
+						<div>
+							<p className="text-xs text-muted-foreground mb-2">Total Value</p>
+							<div className="text-2xl font-bold">{formatCurrency(stats.totalValue)}</div>
+						</div>
+						<div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center">
+							<span className="text-green-600">💰</span>
+						</div>
+					</div>
+				</CardContent>
+			</Card>
+
+			{/* Estimate List */}
+			<Card>
+				<CardHeader className="flex flex-row items-center justify-between space-y-0 py-4">
+					<CardTitle className="text-base font-semibold">Estimate List</CardTitle>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button variant="outline" size="sm" className="gap-1">
+								{statusFilter ? `Status: ${statusFilter}` : 'Status'} <ChevronDown className="h-4 w-4" />
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={() => setStatusFilter(null)}>All</DropdownMenuItem>
+							{allStatuses.map((status) => (
+								<DropdownMenuItem key={status} onClick={() => setStatusFilter(status)}>
+									{status.charAt(0).toUpperCase() + status.slice(1)}
+								</DropdownMenuItem>
+							))}
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</CardHeader>
+				<CardContent>
+					<div className="rounded-md border">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead className="w-[100px]">ESTIMATE #</TableHead>
+									<TableHead>CLIENT NAME</TableHead>
+									<TableHead>ADDRESS</TableHead>
+									<TableHead>AMOUNT</TableHead>
+									<TableHead>VALID UNTIL</TableHead>
+									<TableHead>STATUS</TableHead>
+									<TableHead className="text-right">ACTIONS</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{displayedEstimates.length === 0 ? (
+									<TableRow>
+										<TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+											{statusFilter ? `No estimates found with status "${statusFilter}"` : 'No estimates found'}
+										</TableCell>
+									</TableRow>
+								) : (
+									displayedEstimates.map((estimate) => (
+										<TableRow key={estimate.id}>
+											<TableCell className="font-medium">{estimate.estimateNumber}</TableCell>
+											<TableCell>
+												<Button variant="link" className="p-0 h-auto">
+													{estimate.client?.name || 'Unknown Client'}
+												</Button>
+											</TableCell>
+											<TableCell className="text-muted-foreground">
+												{estimate.locationAddress || estimate.client?.address || '—'}
+											</TableCell>
+											<TableCell className="font-medium">
+												{formatCurrency(estimate.totalAmount)}
+											</TableCell>
+											<TableCell className="text-muted-foreground">
+												{formatDateTime(estimate.validUntil)}
+											</TableCell>
+											<TableCell>
+												<StatusPill status={estimate.status} />
+											</TableCell>
+											<TableCell className="text-right">
+												<DropdownMenu>
+													<DropdownMenuTrigger asChild>
+														<Button variant="ghost" size="icon">
+															<MoreHorizontal className="h-4 w-4" />
+														</Button>
+													</DropdownMenuTrigger>
+													<DropdownMenuContent align="end">
+														<DropdownMenuItem onClick={() => setSelectedEstimateForDetails(estimate)}>
+															<Eye className="h-4 w-4 mr-2" />
+															View Details
+														</DropdownMenuItem>
+														{estimate.status === 'draft' && (
+															<DropdownMenuItem>
+																<Edit className="h-4 w-4 mr-2" />
+																Edit Estimate
+															</DropdownMenuItem>
+														)}
+														{estimate.status === 'draft' && (
+															<DropdownMenuItem onClick={() => sendEstimate(estimate.id)}>
+																<Send className="h-4 w-4 mr-2" />
+																Send Estimate
+															</DropdownMenuItem>
+														)}
+														{estimate.status === 'accepted' && !estimate.convertedToJobId && (
+															<DropdownMenuItem onClick={() => convertToJob(estimate.id)}>
+																<Convert className="h-4 w-4 mr-2" />
+																Convert to Job
+															</DropdownMenuItem>
+														)}
+														{estimate.status === 'draft' && (
+															<AlertDialog>
+																<AlertDialogTrigger asChild>
+																	<DropdownMenuItem 
+																		onSelect={(e) => e.preventDefault()}
+																		className="text-red-600 focus:text-red-600"
+																	>
+																		<Trash2 className="h-4 w-4 mr-2" />
+																		Delete Estimate
+																	</DropdownMenuItem>
+																</AlertDialogTrigger>
+																<AlertDialogContent>
+																	<AlertDialogHeader>
+																		<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+																		<AlertDialogDescription>
+																			This action cannot be undone. This will permanently delete the estimate
+																			<strong> "{estimate.title}"</strong> and remove all associated data.
+																		</AlertDialogDescription>
+																	</AlertDialogHeader>
+																	<AlertDialogFooter>
+																		<AlertDialogCancel>Cancel</AlertDialogCancel>
+																		<AlertDialogAction
+																			onClick={() => deleteEstimate(estimate.id)}
+																			disabled={deletingEstimateId === estimate.id}
+																			className="bg-red-600 hover:bg-red-700"
+																		>
+																			{deletingEstimateId === estimate.id ? (
+																				<>
+																					<Loader2 className="h-4 w-4 mr-2 animate-spin" />
+																					Deleting...
+																				</>
+																			) : (
+																				<>
+																					<Trash2 className="h-4 w-4 mr-2" />
+																					Delete
+																				</>
+																			)}
+																		</AlertDialogAction>
+																	</AlertDialogFooter>
+																</AlertDialogContent>
+															</AlertDialog>
+														)}
+													</DropdownMenuContent>
+												</DropdownMenu>
+											</TableCell>
+										</TableRow>
+									))
+								)}
+							</TableBody>
+						</Table>
+					</div>
+				</CardContent>
+			</Card>
+
+			{/* Mount modals */}
+			<JobModals />
+
+			{/* Estimate Details Modal - Placeholder for now */}
+			{selectedEstimateForDetails && (
+				<Dialog open={!!selectedEstimateForDetails} onOpenChange={(open) => !open && setSelectedEstimateForDetails(null)}>
+					<DialogContent className="max-w-2xl">
+						<DialogHeader>
+							<DialogTitle>Estimate Details</DialogTitle>
+							<DialogDescription>
+								Details for estimate {selectedEstimateForDetails.estimateNumber}
+							</DialogDescription>
+						</DialogHeader>
+						<div className="space-y-4">
+							<div className="grid grid-cols-2 gap-4">
+								<div>
+									<label className="text-sm font-medium">Title</label>
+									<p className="text-sm text-muted-foreground">{selectedEstimateForDetails.title}</p>
+								</div>
+								<div>
+									<label className="text-sm font-medium">Amount</label>
+									<p className="text-sm text-muted-foreground">{formatCurrency(selectedEstimateForDetails.totalAmount)}</p>
+								</div>
+								<div>
+									<label className="text-sm font-medium">Status</label>
+									<p className="text-sm text-muted-foreground">
+										<StatusPill status={selectedEstimateForDetails.status} />
+									</p>
+								</div>
+								<div>
+									<label className="text-sm font-medium">Valid Until</label>
+									<p className="text-sm text-muted-foreground">{formatDateTime(selectedEstimateForDetails.validUntil)}</p>
+								</div>
+							</div>
+							{selectedEstimateForDetails.description && (
+								<div>
+									<label className="text-sm font-medium">Description</label>
+									<p className="text-sm text-muted-foreground">{selectedEstimateForDetails.description}</p>
+								</div>
+							)}
+						</div>
+					</DialogContent>
+				</Dialog>
+			)}
+		</div>
+	)
+}
+
+export default Estimates

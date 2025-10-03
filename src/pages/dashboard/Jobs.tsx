@@ -7,10 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import JobModals from '@/features/job/components/modals/job-modals'
-import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
+import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
 import api from '@/lib/axios'
-import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, FileText, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
 // Simple stat card (inline for this page only)
@@ -548,9 +548,23 @@ const Jobs = () => {
 						<RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
 						Refresh
 					</Button>
-					<Button className="gap-2" onClick={() => emit(OPEN_CREATE_JOB_MODAL)}>
-						<Plus className="h-4 w-4" /> Add New Job
-					</Button>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button className="gap-2">
+								<Plus className="h-4 w-4" /> New
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_JOB_MODAL)}>
+								<Plus className="h-4 w-4 mr-2" />
+								Job
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_ESTIMATE_MODAL)}>
+								<FileText className="h-4 w-4 mr-2" />
+								Estimate
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
 				</div>
 			</div>
 
