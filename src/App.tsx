@@ -14,6 +14,7 @@ import ResetPassword from './components/auth/ResetPassword'
 import RoleGuard from './components/auth/RoleGuard'
 import ContractorLayout from './components/layout/ContractorLayout'
 import DashboardLayout from './components/layout/DashboardLayout'
+import Auth from './pages/Auth'
 import ContractorAvailabilityPage from './pages/contractor/Availability'
 import ContractorAvailabilityEdit from './pages/contractor/AvailabilityEdit'
 import ContractorHome from './pages/contractor/Dashboard'
@@ -43,7 +44,6 @@ import Features from './pages/Features'
 import JobApproval from './pages/JobApproval'
 import MembershipPage from './pages/MembershipPage'
 import NotFound from './pages/NotFound'
-import Onboarding from './pages/Onboarding'
 import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
@@ -58,10 +58,10 @@ const App = () => (
                 <PresenceProvider>
                     <BrowserRouter>
                         <Routes>
-                            <Route path="/" element={<Onboarding />} />
+                            <Route path="/" element={<Auth />} />
                             <Route path="/features" element={<Features />} />
                             <Route path="/pricing" element={<Pricing />} />
-                            <Route path="/auth" element={<Onboarding />} />
+                            <Route path="/auth" element={<Auth />} />
                             <Route path="/verify-email" element={<VerifyEmail />} />
                             <Route path="/va-setup" element={<VASetup />} />
                             <Route path="/contractor-signup" element={<ContractorSignup />} />
@@ -149,3 +149,4 @@ const App = () => (
 )
 
 export default App
+

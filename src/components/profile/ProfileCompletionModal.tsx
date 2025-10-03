@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
+import axios from '@/lib/axios'
 import { ChevronRight, Loader2, X } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -136,155 +137,144 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
     }, [currentProfile?.industry])
 
     const onSubmit = async (data: ProfileCompletionData) => {
-        // FORM SUBMISSION COMMENTED OUT - ONBOARDING SKIPPED FOR NOW
-        // TODO: Re-enable form submission by uncommenting the code below
-        /*
-    setIsSubmitting(true)
-    try {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        throw new Error('No authentication token found')
-      }
+        setIsSubmitting(true)
+        try {
+            const token = localStorage.getItem('token')
+            if (!token) {
+                throw new Error('No authentication token found')
+            }
 
-      // Validate that at least one industry is selected
-      if (selectedIndustries.length === 0) {
-        toast({
-          title: 'Validation Error',
-          description: 'Please select at least one industry',
-          variant: 'destructive'
-        })
-        setIsSubmitting(false)
-        return
-      }
+            // Validate that at least one industry is selected
+            if (selectedIndustries.length === 0) {
+                toast({
+                    title: 'Validation Error',
+                    description: 'Please select at least one industry',
+                    variant: 'destructive'
+                })
+                setIsSubmitting(false)
+                return
+            }
 
-      // If we're on the payment step and skip is not checked, add payment method first
-      if (currentStep === 2 && !canCompleteOnboarding) {
-        toast({
-          title: 'Payment Required',
-          description: 'Please add a payment method or skip to continue',
-          variant: 'destructive'
-        })
-        setIsSubmitting(false)
-        return
-      }
+            // If we're on the payment step and skip is not checked, add payment method first
+            if (currentStep === 2 && !canCompleteOnboarding) {
+                toast({
+                    title: 'Payment Required',
+                    description: 'Please add a payment method or skip to continue',
+                    variant: 'destructive'
+                })
+                setIsSubmitting(false)
+                return
+            }
 
-      // If we're on the payment step and can complete (card is complete or skip is checked),
-      // we need to add the payment method if card is complete
-      if (currentStep === 2 && canCompleteOnboarding && !paymentMethodAdded) {
-        // This means the user has entered card details but hasn't skipped
-        // We need to add the payment method first
-        await handleAddPaymentMethod()
-        if (!paymentMethodAdded) {
-          setIsSubmitting(false)
-          return
+            // If we're on the payment step and can complete (card is complete or skip is checked),
+            // we need to add the payment method if card is complete
+            if (currentStep === 2 && canCompleteOnboarding && !paymentMethodAdded) {
+                // This means the user has entered card details but hasn't skipped
+                // We need to add the payment method first
+                await handleAddPaymentMethod()
+                if (!paymentMethodAdded) {
+                    setIsSubmitting(false)
+                    return
+                }
+            }
+
+            const emptyToNull = (value: string | undefined) => {
+                return value === '' ? null : value || null
+            }
+
+            // Upload any selected images now (deferred until save)
+            if (pendingLogoFile) {
+                const logoForm = new FormData()
+                logoForm.append('logo', pendingLogoFile)
+                await axios.post('/profile/upload-logo', logoForm, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'multipart/form-data'
+                    }
+                })
+            }
+            if (pendingAvatarFile) {
+                const avatarForm = new FormData()
+                avatarForm.append('avatar', pendingAvatarFile)
+                await axios.post('/profile/upload-avatar', avatarForm, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        'Content-Type': 'multipart/form-data'
+                    }
+                })
+            }
+
+            const response = await axios.put(
+                '/profile/',
+                {
+                    first_name: data.firstName,
+                    last_name: data.lastName,
+                    full_name: `${data.firstName} ${data.lastName}`,
+                    business_name: data.businessName,
+                    company_size: data.companySize,
+                    website: emptyToNull(data.website),
+                    phone: emptyToNull(data.phone),
+                    business_address: emptyToNull(data.businessAddress),
+                    business_email: emptyToNull(data.businessEmail),
+                    business_phone: emptyToNull(data.businessPhone),
+                    business_description: emptyToNull(data.businessDescription),
+                    industry: selectedIndustries.join(', '),
+                    license_number: emptyToNull(data.licenseNumber),
+                    tax_id: emptyToNull(data.taxId)
+                },
+                {
+                    headers: { Authorization: `Bearer ${token}` }
+                }
+            )
+
+            if (response.data.success) {
+                // Update local storage with new user data
+                const storedUser = localStorage.getItem('user')
+                if (storedUser) {
+                    const userData = JSON.parse(storedUser)
+                    const updatedUser = {
+                        ...userData,
+                        firstName: data.firstName,
+                        lastName: data.lastName,
+                        businessName: data.businessName,
+                        phone: data.phone,
+                        companySize: data.companySize,
+                        industry: selectedIndustries.join(', '),
+                        website: data.website || null
+                    }
+                    localStorage.setItem('user', JSON.stringify(updatedUser))
+
+                    // Redirect to appropriate dashboard based on role
+                    const redirectPath = userData.role === 'contractor' ? '/contractor' : '/dashboard'
+
+                    toast({
+                        title: 'Profile Updated',
+                        description: 'Your profile has been completed successfully! Redirecting to dashboard...',
+                        variant: 'default'
+                    })
+
+                    // Clean up and redirect
+                    setPendingLogoFile(null)
+                    setPendingAvatarFile(null)
+
+                    // Use window.location to force a full page reload with the new state
+                    setTimeout(() => {
+                        window.location.href = redirectPath
+                    }, 1500)
+                }
+            }
+        } catch (error: unknown) {
+            console.error('Profile update error:', error)
+            const axiosErr = error as { response?: { data?: { message?: string } } }
+            const errorMessage = axiosErr?.response?.data?.message || 'Failed to update profile'
+            toast({
+                title: 'Update Failed',
+                description: errorMessage,
+                variant: 'destructive'
+            })
+        } finally {
+            setIsSubmitting(false)
         }
-      }
-
-      const emptyToNull = (value: string | undefined) => {
-        return value === '' ? null : value || null
-      }
-
-      // Upload any selected images now (deferred until save)
-      if (pendingLogoFile) {
-        const logoForm = new FormData()
-        logoForm.append('logo', pendingLogoFile)
-        await axios.post('/profile/upload-logo', logoForm, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'multipart/form-data'
-          }
-        })
-      }
-      if (pendingAvatarFile) {
-        const avatarForm = new FormData()
-        avatarForm.append('avatar', pendingAvatarFile)
-        await axios.post('/profile/upload-avatar', avatarForm, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'multipart/form-data'
-          }
-        })
-      }
-
-      const response = await axios.put(
-        '/profile/',
-        {
-          first_name: data.firstName,
-          last_name: data.lastName,
-          full_name: `${data.firstName} ${data.lastName}`,
-          business_name: data.businessName,
-          company_size: data.companySize,
-          website: emptyToNull(data.website),
-          phone: emptyToNull(data.phone),
-          business_address: emptyToNull(data.businessAddress),
-          business_email: emptyToNull(data.businessEmail),
-          business_phone: emptyToNull(data.businessPhone),
-          business_description: emptyToNull(data.businessDescription),
-          industry: selectedIndustries.join(', '),
-          license_number: emptyToNull(data.licenseNumber),
-          tax_id: emptyToNull(data.taxId)
-        },
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      )
-
-      if (response.data.success) {
-        // Update local storage with new user data
-        const storedUser = localStorage.getItem('user')
-        if (storedUser) {
-          const userData = JSON.parse(storedUser)
-          const updatedUser = {
-            ...userData,
-            firstName: data.firstName,
-            lastName: data.lastName,
-            businessName: data.businessName,
-            phone: data.phone,
-            companySize: data.companySize,
-            industry: selectedIndustries.join(', '),
-            website: data.website || null
-          }
-          localStorage.setItem('user', JSON.stringify(updatedUser))
-
-          // Redirect to appropriate dashboard based on role
-          const redirectPath = userData.role === 'contractor' ? '/contractor' : '/dashboard'
-
-          toast({
-            title: 'Profile Updated',
-            description: 'Your profile has been completed successfully! Redirecting to dashboard...',
-            variant: 'default'
-          })
-
-          // Clean up and redirect
-          setPendingLogoFile(null)
-          setPendingAvatarFile(null)
-
-          // Use window.location to force a full page reload with the new state
-          setTimeout(() => {
-            window.location.href = redirectPath
-          }, 1500)
-        }
-      }
-    } catch (error: unknown) {
-      console.error('Profile update error:', error)
-      const axiosErr = error as { response?: { data?: { message?: string } } }
-      const errorMessage = axiosErr?.response?.data?.message || 'Failed to update profile'
-      toast({
-        title: 'Update Failed',
-        description: errorMessage,
-        variant: 'destructive'
-      })
-    } finally {
-      setIsSubmitting(false)
-    }
-    */
-
-        // Show success message without actually submitting
-        toast({
-            title: 'Form Filled',
-            description: 'Onboarding form completed! (Submission disabled for demo)',
-            variant: 'default'
-        })
     }
 
     const handleNext = async () => {
@@ -325,9 +315,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             reader.readAsDataURL(file)
             setPendingLogoFile(file)
             // toast({ title: "Logo selected" });
-        } catch (_) {
-            // File reading error - silently handled
-        }
+        } catch (_) { }
     }
 
     const handleRemoveBusinessLogo = () => {
@@ -346,9 +334,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
             reader.readAsDataURL(file)
             setPendingAvatarFile(file)
             // toast({ title: "Avatar selected" });
-        } catch (_) {
-            // File reading error - silently handled
-        }
+        } catch (_) { }
     }
 
     const handleRemoveAvatar = () => {
@@ -447,11 +433,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         {/* Logo */}
                         <div className="flex flex-col items-center xl:mb-[29px] mb-[22px]">
                             <img src="/assets/images/Group.svg" alt="JobTrek Logo" className="h-[35px] w-[36.36px]" />
-                            <img
-                                src="/assets/images/Group1.svg"
-                                alt="JobTrek Logo1"
-                                className="h-[16px] w-[83px] mt-[11px]"
-                            />
+                            <img src="/assets/images/Group1.svg" alt="JobTrek Logo1" className="h-[16px] w-[83px] mt-[11px]" />
                         </div>
 
                         {/* Header */}
@@ -493,16 +475,12 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                             {/* Step 1: Business Information */}
                             {currentStep === 0 && (
                                 <div>
-                                    <h2 className="xl:text-2xl text-xl font-semibold text-[#000000] mb-[24px]">
-                                        Business Information
-                                    </h2>
+                                    <h2 className="xl:text-2xl text-xl font-semibold text-[#000000] mb-[24px]">Business Information</h2>
 
                                     {/* Business Profile */}
                                     <div className="xl:space-y-[24px] space-y-[16px]">
                                         <div>
-                                            <Label className="justify-start text-black text-sm font-semibold">
-                                                Business Profile
-                                            </Label>
+                                            <Label className="justify-start text-black text-sm font-semibold">Business Profile</Label>
                                             <div className="flex items-center gap-4 mt-5">
                                                 <div className="relative">
                                                     <label
@@ -520,9 +498,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                         ) : (
                                                             <div className="flex flex-col items-center justify-center w-full h-full">
                                                                 <div className="w-full h-full bg-[#FABE15] rounded-full flex items-center justify-center">
-                                                                    <span className="text-black text-[48px] font-semibold">
-                                                                        H
-                                                                    </span>
+                                                                    <span className="text-black text-[48px] font-semibold">H</span>
                                                                 </div>
                                                             </div>
                                                         )}
@@ -550,9 +526,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                     variant="outline"
                                                     size="sm"
                                                     className="w-[139px] h-[41px] rounded-[8px] bg-[#DFE9FF] border-[#0051FE] border-[1px]"
-                                                    onClick={() =>
-                                                        document.getElementById('business-logo-upload')?.click()
-                                                    }
+                                                    onClick={() => document.getElementById('business-logo-upload')?.click()}
                                                 >
                                                     Upload Image
                                                 </Button>
@@ -574,9 +548,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                 className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                             />
                                             {errors.businessName && (
-                                                <p className="text-sm text-red-500 mb-5">
-                                                    {errors.businessName.message}
-                                                </p>
+                                                <p className="text-sm text-red-500 mb-5">{errors.businessName.message}</p>
                                             )}
                                         </div>
 
@@ -593,9 +565,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                 className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                             />
                                             {errors.businessEmail && (
-                                                <p className="text-sm text-red-500 mb-5">
-                                                    {errors.businessEmail.message}
-                                                </p>
+                                                <p className="text-sm text-red-500 mb-5">{errors.businessEmail.message}</p>
                                             )}
                                         </div>
 
@@ -615,9 +585,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                 className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                             />
                                             {errors.businessPhone && (
-                                                <p className="text-sm text-red-500 mb-5">
-                                                    {errors.businessPhone.message}
-                                                </p>
+                                                <p className="text-sm text-red-500 mb-5">{errors.businessPhone.message}</p>
                                             )}
                                         </div>
 
@@ -650,20 +618,18 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                         <SelectValue placeholder="Select Industry / Service Type" />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {INDUSTRIES.filter(
-                                                            (industry) => !selectedIndustries.includes(industry.value)
-                                                        ).map((industry) => (
-                                                            <SelectItem key={industry.value} value={industry.value}>
-                                                                {industry.label}
-                                                            </SelectItem>
-                                                        ))}
+                                                        {INDUSTRIES.filter((industry) => !selectedIndustries.includes(industry.value)).map(
+                                                            (industry) => (
+                                                                <SelectItem key={industry.value} value={industry.value}>
+                                                                    {industry.label}
+                                                                </SelectItem>
+                                                            )
+                                                        )}
                                                     </SelectContent>
                                                 </Select>
 
                                                 {selectedIndustries.length === 0 && hasAttemptedValidation && (
-                                                    <p className="text-sm text-red-500 mb-5">
-                                                        Please select at least one industry
-                                                    </p>
+                                                    <p className="text-sm text-red-500 mb-5">Please select at least one industry</p>
                                                 )}
                                             </div>
                                         </div>
@@ -688,11 +654,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                     </Select>
                                                 )}
                                             />
-                                            {errors.companySize && (
-                                                <p className="text-sm text-red-500 mb-5">
-                                                    {errors.companySize.message}
-                                                </p>
-                                            )}
+                                            {errors.companySize && <p className="text-sm text-red-500 mb-5">{errors.companySize.message}</p>}
                                         </div>
 
                                         <Input
@@ -701,9 +663,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                             placeholder="Business Address (Optional)"
                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                         />
-                                        {errors.businessAddress && (
-                                            <p className="text-sm text-red-500">{errors.businessAddress.message}</p>
-                                        )}
+                                        {errors.businessAddress && <p className="text-sm text-red-500">{errors.businessAddress.message}</p>}
 
                                         <Textarea
                                             id="businessDescription"
@@ -719,18 +679,14 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                             id="website"
                                             {...register('website', {
                                                 pattern: {
-                                                    value: /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/,
+                                                    value: /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/,
                                                     message: 'Please enter a valid URL (e.g., https://example.com)'
                                                 }
                                             })}
                                             placeholder="Your Website Url (Optional)"
                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                         />
-                                        {errors.website && (
-                                            <p className="text-sm !-mt-0 relative text-red-500">
-                                                {errors.website.message}
-                                            </p>
-                                        )}
+                                        {errors.website && <p className="text-sm !-mt-0 relative text-red-500">{errors.website.message}</p>}
 
                                         <Input
                                             id="licenseNumber"
@@ -738,9 +694,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                             placeholder="License Number (Optional)"
                                             className="w-full h-[50px] rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                         />
-                                        {errors.licenseNumber && (
-                                            <p className="text-sm text-red-500">{errors.licenseNumber.message}</p>
-                                        )}
+                                        {errors.licenseNumber && <p className="text-sm text-red-500">{errors.licenseNumber.message}</p>}
 
                                         <Input
                                             id="taxId"
@@ -753,10 +707,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
                                     {/* Consent Text for Business Information Step */}
                                     <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
-                                        By clicking next, you provide your express written consent to receive marketing
-                                        calls and text messages from us at the number you provide, including those made
-                                        using an auto-dialer, pre-recorded voice, or AI generated voice technology. Your
-                                        consent is not required to use our services.
+                                        By clicking next, you provide your express written consent to receive marketing calls and text
+                                        messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
+                                        voice, or AI generated voice technology. Your consent is not required to use our services.
                                     </p>
                                 </div>
                             )}
@@ -764,15 +717,11 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                             {/* Step 2: Personal Information */}
                             {currentStep === 1 && (
                                 <div>
-                                    <h2 className="text-[24px] font-semibold text-[#000000] mb-[24px]">
-                                        Personal Information
-                                    </h2>
+                                    <h2 className="text-[24px] font-semibold text-[#000000] mb-[24px]">Personal Information</h2>
 
                                     <div className="xl:space-y-[24px] space-y-[16px]">
                                         <div>
-                                            <Label className="justify-start text-black text-sm font-semibold">
-                                                Your Profile
-                                            </Label>
+                                            <Label className="justify-start text-black text-sm font-semibold">Your Profile</Label>
                                             <div className="flex items-center gap-4 mt-5">
                                                 <div className="relative">
                                                     <label
@@ -790,9 +739,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                         ) : (
                                                             <div className="flex flex-col items-center justify-center w-full h-full">
                                                                 <div className="w-full h-full bg-[#FABE15] rounded-full flex items-center justify-center">
-                                                                    <span className="text-black text-[48px] font-semibold">
-                                                                        H
-                                                                    </span>
+                                                                    <span className="text-black text-[48px] font-semibold">H</span>
                                                                 </div>
                                                             </div>
                                                         )}
@@ -841,9 +788,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                 placeholder="First Name"
                                                 className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                             />
-                                            {errors.firstName && (
-                                                <p className="text-sm text-red-500 mb-5">{errors.firstName.message}</p>
-                                            )}
+                                            {errors.firstName && <p className="text-sm text-red-500 mb-5">{errors.firstName.message}</p>}
                                         </div>
 
                                         <div>
@@ -860,9 +805,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                                 placeholder="Last Name"
                                                 className="w-full h-[50px] mb-1 rounded-[10px] border-[#686D76] border-[1px] py-11px px-15px justify-start text-black text-base font-normal placeholder:text-[#686D76]"
                                             />
-                                            {errors.lastName && (
-                                                <p className="text-sm text-red-500 mb-5">{errors.lastName.message}</p>
-                                            )}
+                                            {errors.lastName && <p className="text-sm text-red-500 mb-5">{errors.lastName.message}</p>}
                                         </div>
 
                                         <Input
@@ -875,10 +818,9 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 
                                     {/* Consent Text for Personal Information Step */}
                                     <p className="xl:text-sm text-xs text-[#000000] mt-[24px]">
-                                        By clicking next, you provide your express written consent to receive marketing
-                                        calls and text messages from us at the number you provide, including those made
-                                        using an auto-dialer, pre-recorded voice, or AI generated voice technology. Your
-                                        consent is not required to use our services.
+                                        By clicking next, you provide your express written consent to receive marketing calls and text
+                                        messages from us at the number you provide, including those made using an auto-dialer, pre-recorded
+                                        voice, or AI generated voice technology. Your consent is not required to use our services.
                                     </p>
                                 </div>
                             )}
@@ -889,31 +831,12 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                     {paymentMethodAdded ? (
                                         <div className="text-center space-y-4">
                                             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-                                                <svg
-                                                    className="w-8 h-8 text-green-600"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    viewBox="0 0 24 24"
-                                                >
-                                                    <path
-                                                        strokeLinecap="round"
-                                                        strokeLinejoin="round"
-                                                        strokeWidth={2}
-                                                        d="M5 13l4 4L19 7"
-                                                    />
+                                                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                                                 </svg>
                                             </div>
-                                            <h2 className="text-[24px] font-semibold text-[#000000]">
-                                                Payment Setup Complete!
-                                            </h2>
+                                            <h2 className="text-[24px] font-semibold text-[#000000]">Payment Setup Complete!</h2>
                                             <p className="text-gray-600">You can now complete your profile setup.</p>
-                                            {/* REDIRECT COMMENTED OUT - ONBOARDING SKIPPED FOR NOW */}
-                                            {/* TODO: Re-enable redirect by uncommenting the line below */}
-                                            {/*
-                      <p className="text-sm text-gray-500 mt-2">
-                        Redirecting to dashboard in 3 seconds...
-                      </p>
-                      */}
                                         </div>
                                     ) : (
                                         <PaymentMethodSetup
@@ -931,9 +854,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                         </div>
 
                         {/* Navigation Buttons */}
-                        <div
-                            className={`flex ${currentStep > 0 ? 'justify-between' : 'justify-end lg:justify-center'} mt-[46px]`}
-                        >
+                        <div className={`flex ${currentStep > 0 ? 'justify-between' : 'justify-end lg:justify-center'} mt-[46px]`}>
                             {currentStep > 0 && (
                                 <Button
                                     type="button"
@@ -951,9 +872,8 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                 <Button
                                     type="button"
                                     onClick={handleNext}
-                                    className={`lg:w-[196px] lg:h-[50px] w-[152px] h-[46px] rounded-[10px] bg-[#0051FE] text-center justify-center text-white text-base font-bold ${
-                                        currentStep > 0 ? '' : 'ml-0'
-                                    }`}
+                                    className={`lg:w-[196px] lg:h-[50px] w-[152px] h-[46px] rounded-[10px] bg-[#0051FE] text-center justify-center text-white text-base font-bold ${currentStep > 0 ? '' : 'ml-0'
+                                        }`}
                                 >
                                     Next
                                     <ChevronRight className="w-[4.5px] h-[9px] ml-[5px]" />
@@ -962,8 +882,7 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
                                 <Button
                                     type="button"
                                     onClick={currentStep === 2 ? handleSubmit(onSubmit) : handleSubmit(onSubmit)}
-                                    // disabled={isSubmitting || (currentStep === 2 && !canCompleteOnboarding)}
-                                    disabled={currentStep === 2 && !canCompleteOnboarding}
+                                    disabled={isSubmitting || (currentStep === 2 && !canCompleteOnboarding)}
                                     className="bg-[#0051FE] hover:bg-blue-700 rounded-[10px] w-[196px] h-[50px] text-center justify-center text-white text-base font-bold"
                                 >
                                     {isSubmitting ? (
@@ -990,3 +909,4 @@ const ProfileCompletionModal: React.FC<ProfileCompletionModalProps> = ({
 }
 
 export default ProfileCompletionModal
+

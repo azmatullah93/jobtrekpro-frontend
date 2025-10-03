@@ -15,8 +15,8 @@ import InvoiceSummaryStep from './steps/InvoiceSummaryStep'
 
 const steps = [
   'Select Client',
-  'Tags & Preferences',
   'Service Details',
+  'Tags & Preferences',
   'Assign Contractors (Priority List)',
   'Invoice Summary'
 ]
@@ -163,9 +163,9 @@ export default function CreateJobModal() {
     })
   }, [on])
 
-  // Load categories when step 2 (Service Details) is reached
+  // Load categories when step 1 (Service Details) is reached
   useEffect(() => {
-    if (step === 2) {
+    if (step === 1) {
       loadCategories()
     }
   }, [step])
@@ -327,9 +327,7 @@ export default function CreateJobModal() {
     switch (stepNumber) {
       case 0: // Select Client
         return !!selectedClient?.id
-      case 1: // Tags & Preferences
-        return !!(jobDate && jobTime && jobTags.length > 0)
-      case 2: // Service Details
+      case 1: // Service Details
         return !!(
           selectedCategory && 
           selectedSubcategory && 
@@ -339,6 +337,8 @@ export default function CreateJobModal() {
           serviceMarkup && 
           serviceKeywords
         )
+      case 2: // Tags & Preferences
+        return !!(jobDate && jobTime && jobTags.length > 0)
       case 3: // Contractor Assignment
         return contractorCount > 0
       case 4: // Invoice Summary
@@ -363,6 +363,8 @@ export default function CreateJobModal() {
   const handleContractorCountUpdate = (count: number) => {
     setContractorCount(count)
   }
+
+
 
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -512,6 +514,188 @@ export default function CreateJobModal() {
         )}
 
         {step === 1 && (
+          <div className="space-y-4">
+            <div className="font-semibold">Service Details</div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs mb-2">Category (Price Book)</div>
+                <Select value={selectedCategory} onValueChange={handleCategorySelect}>
+                  <SelectTrigger>
+                    <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select Category"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <div className="text-xs mb-2">Service (Price Book)</div>
+                <Select 
+                  value={selectedSubcategory} 
+                  onValueChange={handleSubcategorySelect}
+                  disabled={!selectedCategory || isLoadingSubcategories}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={
+                      !selectedCategory 
+                        ? "Select category first" 
+                        : isLoadingSubcategories 
+                          ? "Loading services..." 
+                          : "Select Service"
+                    } />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Array.isArray(subcategories) ? subcategories : []).map((subcategory) => (
+                      <SelectItem key={subcategory.id} value={subcategory.id}>
+                        {subcategory.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              {jobPrice && (
+                <div className="col-span-2">
+                  <div className="text-xs mb-2">Service Price</div>
+                  <Input 
+                    placeholder="Service Price" 
+                    value={`$${jobPrice}`}
+                    disabled
+                    className="bg-gray-50"
+                  />
+                </div>
+              )}
+              {/* Service Details Input Fields */}
+              {selectedSubcategory && (
+                <>
+                  <div>
+                    <div className="text-xs mb-2">Duration (hours)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceDuration}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive integers (no decimals, no negatives)
+                        if (value === '' || /^\d+$/.test(value)) {
+                          setServiceDuration(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="1"
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Base Price ($)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceBasePrice}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceBasePrice(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Materials Cost ($)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceMaterialsCost}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMaterialsCost(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Markup (%)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceMarkup}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        // Only allow positive numbers (no negatives, no empty)
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMarkup(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  
+                </>
+              )}
+              
+              {/* Keywords and Service Description in same row */}
+              {selectedSubcategory && (
+                <>
+                  <div>
+                    <div className="text-xs mb-2">Keywords</div>
+                    <Input 
+                      placeholder="Keywords (separate with commas)" 
+                      value={serviceKeywords}
+                      onChange={(e) => setServiceKeywords(e.target.value)}
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Service Description</div>
+                    <Textarea 
+                      placeholder="Service description..." 
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      className="bg-gray-50"
+                    />
+                  </div>
+                </>
+              )}
+              
+              <div className="col-span-2">
+                <div className="text-xs mb-2">Additional Notes</div>
+                <Textarea 
+                  placeholder="Add any additional notes for this job..." 
+                  value={additionalNotes}
+                  onChange={(e) => setAdditionalNotes(e.target.value)}
+                />
+              </div>
+            </div>
+            
+            
+            <div className="flex justify-between mt-2">
+              <Button variant="outline" onClick={prev}>Previous</Button>
+              <Button onClick={next} disabled={!isStepValid(1)}>
+                Next
+                {!isStepValid(1) && <span className="ml-2 text-xs">(Fill all service details)</span>}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
           <div className="space-y-4">
             <div className="font-semibold">Tags & Preferences</div>
             <div className="space-y-4">
@@ -835,190 +1019,10 @@ export default function CreateJobModal() {
             </div>
             <div className="flex justify-between mt-2">
               <Button variant="outline" onClick={prev}>Previous</Button>
-                <Button onClick={next} disabled={!isStepValid(1)}>
+                <Button onClick={next} disabled={!isStepValid(2)}>
                   Next
-                  {!isStepValid(1) && <span className="ml-2 text-xs">(Fill date, time & add tag)</span>}
+                  {!isStepValid(2) && <span className="ml-2 text-xs">(Fill date, time & add tag)</span>}
                 </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-4">
-            <div className="font-semibold">Service Details</div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="text-xs mb-2">Category (Price Book)</div>
-                <Select value={selectedCategory} onValueChange={handleCategorySelect}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select Category"} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <div className="text-xs mb-2">Service (Price Book)</div>
-                <Select 
-                  value={selectedSubcategory} 
-                  onValueChange={handleSubcategorySelect}
-                  disabled={!selectedCategory || isLoadingSubcategories}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder={
-                      !selectedCategory 
-                        ? "Select category first" 
-                        : isLoadingSubcategories 
-                          ? "Loading services..." 
-                          : "Select Service"
-                    } />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Array.isArray(subcategories) ? subcategories : []).map((subcategory) => (
-                      <SelectItem key={subcategory.id} value={subcategory.id}>
-                        {subcategory.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {jobPrice && (
-                <div className="col-span-2">
-                  <div className="text-xs mb-2">Service Price</div>
-                  <Input 
-                    placeholder="Service Price" 
-                    value={`$${jobPrice}`}
-                    disabled
-                    className="bg-gray-50"
-                  />
-                </div>
-              )}
-              {/* Service Details Input Fields */}
-              {selectedSubcategory && (
-                <>
-                  <div>
-                    <div className="text-xs mb-2">Duration (hours)</div>
-                    <Input 
-                      placeholder="0" 
-                      value={serviceDuration}
-                      onChange={(e) => {
-                        const value = e.target.value
-                        // Only allow positive integers (no decimals, no negatives)
-                        if (value === '' || /^\d+$/.test(value)) {
-                          setServiceDuration(value)
-                        }
-                      }}
-                      type="number"
-                      min="0"
-                      step="1"
-                    />
-                  </div>
-                  
-                  <div>
-                    <div className="text-xs mb-2">Base Price ($)</div>
-                    <Input 
-                      placeholder="0" 
-                      value={serviceBasePrice}
-                      onChange={(e) => {
-                        const value = e.target.value
-                        // Only allow positive numbers (no negatives, no empty)
-                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
-                          setServiceBasePrice(value)
-                        }
-                      }}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <div className="text-xs mb-2">Materials Cost ($)</div>
-                    <Input 
-                      placeholder="0" 
-                      value={serviceMaterialsCost}
-                      onChange={(e) => {
-                        const value = e.target.value
-                        // Only allow positive numbers (no negatives, no empty)
-                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
-                          setServiceMaterialsCost(value)
-                        }
-                      }}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <div className="text-xs mb-2">Markup (%)</div>
-                    <Input 
-                      placeholder="0" 
-                      value={serviceMarkup}
-                      onChange={(e) => {
-                        const value = e.target.value
-                        // Only allow positive numbers (no negatives, no empty)
-                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
-                          setServiceMarkup(value)
-                        }
-                      }}
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      required
-                    />
-                  </div>
-                  
-                </>
-              )}
-              
-              {/* Keywords and Service Description in same row */}
-              {selectedSubcategory && (
-                <>
-                  <div>
-                    <div className="text-xs mb-2">Keywords</div>
-                    <Input 
-                      placeholder="Keywords (separate with commas)" 
-                      value={serviceKeywords}
-                      onChange={(e) => setServiceKeywords(e.target.value)}
-                      required
-                    />
-                  </div>
-                  
-                  <div>
-                    <div className="text-xs mb-2">Service Description</div>
-                    <Textarea 
-                      placeholder="Service description..." 
-                      value={jobDescription}
-                      onChange={(e) => setJobDescription(e.target.value)}
-                      className="bg-gray-50"
-                    />
-                  </div>
-                </>
-              )}
-              
-              <div className="col-span-2">
-                <div className="text-xs mb-2">Additional Notes</div>
-                <Textarea 
-                  placeholder="Add any additional notes for this job..." 
-                  value={additionalNotes}
-                  onChange={(e) => setAdditionalNotes(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="flex justify-between mt-2">
-              <Button variant="outline" onClick={prev}>Previous</Button>
-              <Button onClick={next} disabled={!isStepValid(2)}>
-                Next
-                {!isStepValid(2) && <span className="ml-2 text-xs">(Fill all service details)</span>}
-              </Button>
             </div>
           </div>
         )}
