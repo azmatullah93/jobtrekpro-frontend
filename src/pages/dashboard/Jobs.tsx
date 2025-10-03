@@ -6,12 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import JobModals from '@/features/job/components/modals/job-modals'
 import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
 import api from '@/lib/axios'
 import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, FileText, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import Estimates from './Estimates'
 
 // Simple stat card (inline for this page only)
 function StatCard({ label, value }: { label: string; value: number }) {
@@ -151,6 +153,7 @@ function TagPill({ label, onClick, color }: { label: string; onClick?: () => voi
 
 
 const Jobs = () => {
+	const [activeTab, setActiveTab] = useState<string>('jobs')
 	const [jobs, setJobs] = useState<Job[]>([])
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
@@ -531,8 +534,8 @@ const Jobs = () => {
 			{/* Header */}
 			<div className="flex items-start justify-between">
 				<div>
-					<h1 className="text-2xl md:text-3xl font-bold">Jobs Management</h1>
-					<p className="text-sm text-muted-foreground mt-1">Manage and add new jobs here</p>
+					<h1 className="text-2xl md:text-3xl font-bold">Jobs & Estimates Management</h1>
+					<p className="text-sm text-muted-foreground mt-1">Manage jobs and estimates in one place</p>
 				</div>
 				<div className="flex gap-2">
 					<Button 
@@ -568,12 +571,20 @@ const Jobs = () => {
 				</div>
 			</div>
 
-			{/* Stats */}
-			<div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-				<StatCard label="Total Jobs" value={stats.total} />
-				<StatCard label="Scheduled Jobs" value={stats.scheduled} />
-				<StatCard label="Pending Jobs" value={stats.pending} />
-			</div>
+			{/* Tabs */}
+			<Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+				<TabsList className="grid w-full grid-cols-2">
+					<TabsTrigger value="jobs">Jobs</TabsTrigger>
+					<TabsTrigger value="estimates">Estimates</TabsTrigger>
+				</TabsList>
+				
+				<TabsContent value="jobs" className="mt-6">
+					{/* Stats */}
+					<div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+						<StatCard label="Total Jobs" value={stats.total} />
+						<StatCard label="Scheduled Jobs" value={stats.scheduled} />
+						<StatCard label="Pending Jobs" value={stats.pending} />
+					</div>
 
 			{/* Job List */}
 			<Card>
@@ -724,6 +735,12 @@ const Jobs = () => {
 					</div>
 				</CardContent>
 			</Card>
+				</TabsContent>
+				
+				<TabsContent value="estimates" className="mt-6">
+					<Estimates />
+				</TabsContent>
+			</Tabs>
 
 			{/* Mount modals */}
 			<JobModals />

@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import api from '@/lib/axios'
-import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, FileText, Send, Convert } from 'lucide-react'
+import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, FileText, Send, ArrowRight } from 'lucide-react'
 import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
 import JobModals from '@/features/job/components/modals/job-modals'
@@ -49,6 +50,8 @@ function StatusPill({ status }: { status: string }) {
 				return 'bg-orange-100 text-orange-800'
 			case 'converted':
 				return 'bg-indigo-100 text-indigo-800'
+			case 'resent':
+				return 'bg-amber-100 text-amber-800'
 			default:
 				return 'bg-gray-100 text-gray-800'
 		}
@@ -108,6 +111,7 @@ const Estimates = () => {
 	const [loading, setLoading] = useState(true)
 	const [error, setError] = useState<string | null>(null)
 	const [statusFilter, setStatusFilter] = useState<string | null>(null)
+	const [activeTab, setActiveTab] = useState<string>('active')
 	const [deletingEstimateId, setDeletingEstimateId] = useState<string | null>(null)
 	const [selectedEstimateForDetails, setSelectedEstimateForDetails] = useState<Estimate | null>(null)
 	const [stats, setStats] = useState({
@@ -149,7 +153,7 @@ const Estimates = () => {
 		const draft = estimates.filter(estimate => estimate.status === 'draft').length
 		const sent = estimates.filter(estimate => estimate.status === 'sent').length
 		const accepted = estimates.filter(estimate => estimate.status === 'accepted').length
-		const totalValue = estimates.reduce((sum, estimate) => sum + estimate.totalAmount, 0)
+		const totalValue = estimates.reduce((sum, estimate) => sum + Number(estimate.totalAmount), 0)
 		
 		return { total, draft, sent, accepted, totalValue }
 	}
@@ -217,7 +221,7 @@ const Estimates = () => {
 		}
 	}
 
-	// Convert estimate to job function
+	// ArrowRight estimate to job function
 	const convertToJob = async (estimateId: string) => {
 		try {
 			const response = await api.post(`/estimates/${estimateId}/convert-to-job`)
@@ -240,6 +244,66 @@ const Estimates = () => {
 		}
 	}
 
+	// Edit and resend declined estimate
+	const editAndResendEstimate = async (estimate: Estimate) => {
+		try {
+			// Prepare the update payload
+			const updatePayload = {
+				title: estimate.title,
+				description: estimate.description,
+				locationAddress: estimate.locationAddress,
+				status: 'draft',
+				items: estimate.estimateItems?.map(item => ({
+					description: item.description,
+					quantity: Number(item.quantity),
+					rate: Number(item.rate),
+					amount: Number(item.amount)
+				})) || []
+			}
+
+			// First, reset the estimate status to draft
+			const updateResponse = await api.put(`/estimates/${estimate.id}`, updatePayload)
+
+			if (updateResponse.data?.success) {
+				// Update the estimate in the list
+				setEstimates(prevEstimates => 
+					prevEstimates.map(est => 
+						est.id === estimate.id 
+							? { ...est, status: 'draft', declinedAt: null }
+							: est
+					)
+				)
+
+				// Open the edit modal with the original estimate data (which has estimateItems)
+				// The API response might not include all the original data
+				emit(OPEN_CREATE_ESTIMATE_MODAL, estimate)
+			} else {
+				setError('Failed to reset estimate status')
+			}
+		} catch (err) {
+			console.error('Error editing and resending estimate:', err)
+			const errorMessage = err.response?.data?.message || 'Failed to edit and resend estimate'
+			const validationErrors = err.response?.data?.error?.details || []
+			if (validationErrors.length > 0) {
+				setError(`${errorMessage}: ${validationErrors.join(', ')}`)
+			} else {
+				setError(errorMessage)
+			}
+		}
+	}
+
+	// Edit draft estimate
+	const editDraftEstimate = (estimate: Estimate) => {
+		// Open the edit modal with the estimate data
+		emit(OPEN_CREATE_ESTIMATE_MODAL, estimate)
+	}
+
+	// Edit estimate (for sent/viewed status)
+	const editEstimate = (estimate: Estimate) => {
+		// Open the edit modal with the estimate data
+		emit(OPEN_CREATE_ESTIMATE_MODAL, estimate)
+	}
+
 	useEffect(() => {
 		fetchEstimates()
 	}, [])
@@ -251,8 +315,20 @@ const Estimates = () => {
 			fetchStats()
 		}
 
-		// Listen for estimate creation events
+		const handleEstimateUpdated = () => {
+			fetchEstimates()
+			fetchStats()
+		}
+
+		const handleEstimateUpdatedAndSent = () => {
+			fetchEstimates()
+			fetchStats()
+		}
+
+		// Listen for estimate events
 		on('ESTIMATE_CREATED', handleEstimateCreated)
+		on('ESTIMATE_UPDATED', handleEstimateUpdated)
+		on('ESTIMATE_UPDATED_AND_SENT', handleEstimateUpdatedAndSent)
 		
 		// Cleanup listener
 		return () => {
@@ -268,10 +344,13 @@ const Estimates = () => {
 		}
 	}, [estimates])
 
-	// Filter estimates by status
-	const displayedEstimates = estimates.filter(estimate => 
-		!statusFilter || estimate.status === statusFilter
-	)
+	// Filter estimates by status only (no tab filtering)
+	const displayedEstimates = estimates.filter(estimate => {
+		// Filter by status filter if set
+		const matchesStatus = !statusFilter || estimate.status === statusFilter
+		
+		return matchesStatus
+	})
 
 	// Get all unique statuses for filtering
 	const allStatuses = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired', 'converted']
@@ -321,45 +400,6 @@ const Estimates = () => {
 
 	return (
 		<div className="space-y-6">
-			{/* Header */}
-			<div className="flex items-start justify-between">
-				<div>
-					<h1 className="text-2xl md:text-3xl font-bold">Estimates Management</h1>
-					<p className="text-sm text-muted-foreground mt-1">Create and manage estimates for your clients</p>
-				</div>
-				<div className="flex gap-2">
-					<Button 
-						variant="outline" 
-						size="sm" 
-						onClick={() => {
-							fetchEstimates()
-							fetchStats()
-						}}
-						disabled={loading}
-						className="gap-2"
-					>
-						<RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-						Refresh
-					</Button>
-					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button className="gap-2">
-								<Plus className="h-4 w-4" /> New
-							</Button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end">
-							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_JOB_MODAL)}>
-								<Plus className="h-4 w-4 mr-2" />
-								Job
-							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => emit(OPEN_CREATE_ESTIMATE_MODAL)}>
-								<FileText className="h-4 w-4 mr-2" />
-								Estimate
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
-				</div>
-			</div>
 
 			{/* Stats */}
 			<div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
@@ -384,7 +424,7 @@ const Estimates = () => {
 				</CardContent>
 			</Card>
 
-			{/* Estimate List */}
+			{/* Estimate List with Tabs */}
 			<Card>
 				<CardHeader className="flex flex-row items-center justify-between space-y-0 py-4">
 					<CardTitle className="text-base font-semibold">Estimate List</CardTitle>
@@ -405,128 +445,148 @@ const Estimates = () => {
 					</DropdownMenu>
 				</CardHeader>
 				<CardContent>
-					<div className="rounded-md border">
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead className="w-[100px]">ESTIMATE #</TableHead>
-									<TableHead>CLIENT NAME</TableHead>
-									<TableHead>ADDRESS</TableHead>
-									<TableHead>AMOUNT</TableHead>
-									<TableHead>VALID UNTIL</TableHead>
-									<TableHead>STATUS</TableHead>
-									<TableHead className="text-right">ACTIONS</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{displayedEstimates.length === 0 ? (
-									<TableRow>
-										<TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-											{statusFilter ? `No estimates found with status "${statusFilter}"` : 'No estimates found'}
-										</TableCell>
-									</TableRow>
-								) : (
-									displayedEstimates.map((estimate) => (
-										<TableRow key={estimate.id}>
-											<TableCell className="font-medium">{estimate.estimateNumber}</TableCell>
-											<TableCell>
-												<Button variant="link" className="p-0 h-auto">
-													{estimate.client?.name || 'Unknown Client'}
-												</Button>
-											</TableCell>
-											<TableCell className="text-muted-foreground">
-												{estimate.locationAddress || estimate.client?.address || '—'}
-											</TableCell>
-											<TableCell className="font-medium">
-												{formatCurrency(estimate.totalAmount)}
-											</TableCell>
-											<TableCell className="text-muted-foreground">
-												{formatDateTime(estimate.validUntil)}
-											</TableCell>
-											<TableCell>
-												<StatusPill status={estimate.status} />
-											</TableCell>
-											<TableCell className="text-right">
-												<DropdownMenu>
-													<DropdownMenuTrigger asChild>
-														<Button variant="ghost" size="icon">
-															<MoreHorizontal className="h-4 w-4" />
-														</Button>
-													</DropdownMenuTrigger>
-													<DropdownMenuContent align="end">
-														<DropdownMenuItem onClick={() => setSelectedEstimateForDetails(estimate)}>
-															<Eye className="h-4 w-4 mr-2" />
-															View Details
-														</DropdownMenuItem>
-														{estimate.status === 'draft' && (
-															<DropdownMenuItem>
-																<Edit className="h-4 w-4 mr-2" />
-																Edit Estimate
-															</DropdownMenuItem>
-														)}
-														{estimate.status === 'draft' && (
-															<DropdownMenuItem onClick={() => sendEstimate(estimate.id)}>
-																<Send className="h-4 w-4 mr-2" />
-																Send Estimate
-															</DropdownMenuItem>
-														)}
-														{estimate.status === 'accepted' && !estimate.convertedToJobId && (
-															<DropdownMenuItem onClick={() => convertToJob(estimate.id)}>
-																<Convert className="h-4 w-4 mr-2" />
-																Convert to Job
-															</DropdownMenuItem>
-														)}
-														{estimate.status === 'draft' && (
-															<AlertDialog>
-																<AlertDialogTrigger asChild>
-																	<DropdownMenuItem 
-																		onSelect={(e) => e.preventDefault()}
-																		className="text-red-600 focus:text-red-600"
-																	>
-																		<Trash2 className="h-4 w-4 mr-2" />
-																		Delete Estimate
-																	</DropdownMenuItem>
-																</AlertDialogTrigger>
-																<AlertDialogContent>
-																	<AlertDialogHeader>
-																		<AlertDialogTitle>Are you sure?</AlertDialogTitle>
-																		<AlertDialogDescription>
-																			This action cannot be undone. This will permanently delete the estimate
-																			<strong> "{estimate.title}"</strong> and remove all associated data.
-																		</AlertDialogDescription>
-																	</AlertDialogHeader>
-																	<AlertDialogFooter>
-																		<AlertDialogCancel>Cancel</AlertDialogCancel>
-																		<AlertDialogAction
-																			onClick={() => deleteEstimate(estimate.id)}
-																			disabled={deletingEstimateId === estimate.id}
-																			className="bg-red-600 hover:bg-red-700"
-																		>
-																			{deletingEstimateId === estimate.id ? (
-																				<>
-																					<Loader2 className="h-4 w-4 mr-2 animate-spin" />
-																					Deleting...
-																				</>
-																			) : (
-																				<>
-																					<Trash2 className="h-4 w-4 mr-2" />
-																					Delete
-																				</>
-																			)}
-																		</AlertDialogAction>
-																	</AlertDialogFooter>
-																</AlertDialogContent>
-															</AlertDialog>
-														)}
-													</DropdownMenuContent>
-												</DropdownMenu>
-											</TableCell>
+					<Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+						<TabsList className="grid w-full grid-cols-1">
+							<TabsTrigger value="active">Estimates</TabsTrigger>
+						</TabsList>
+						
+						<TabsContent value="active" className="mt-6">
+							<div className="rounded-md border">
+								<Table>
+									<TableHeader>
+										<TableRow>
+											<TableHead className="w-[100px]">ESTIMATE #</TableHead>
+											<TableHead>CLIENT NAME</TableHead>
+											<TableHead>ADDRESS</TableHead>
+											<TableHead>AMOUNT</TableHead>
+											<TableHead>VALID UNTIL</TableHead>
+											<TableHead>STATUS</TableHead>
+											<TableHead className="text-right">ACTIONS</TableHead>
 										</TableRow>
-									))
-								)}
-							</TableBody>
-						</Table>
-					</div>
+									</TableHeader>
+									<TableBody>
+										{displayedEstimates.length === 0 ? (
+											<TableRow>
+												<TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+													{statusFilter ? `No estimates found with status "${statusFilter}"` : 'No estimates found'}
+												</TableCell>
+											</TableRow>
+										) : (
+											displayedEstimates.map((estimate) => (
+												<TableRow key={estimate.id}>
+													<TableCell className="font-medium">{estimate.estimateNumber}</TableCell>
+													<TableCell>
+														<Button variant="link" className="p-0 h-auto">
+															{estimate.client?.name || 'Unknown Client'}
+														</Button>
+													</TableCell>
+													<TableCell className="text-muted-foreground">
+														{estimate.locationAddress || estimate.client?.address || '—'}
+													</TableCell>
+													<TableCell className="font-medium">
+														{formatCurrency(estimate.totalAmount)}
+													</TableCell>
+													<TableCell className="text-muted-foreground">
+														{formatDateTime(estimate.validUntil)}
+													</TableCell>
+													<TableCell>
+														<StatusPill status={estimate.status} />
+													</TableCell>
+													<TableCell className="text-right">
+														<DropdownMenu>
+															<DropdownMenuTrigger asChild>
+																<Button variant="ghost" size="icon">
+																	<MoreHorizontal className="h-4 w-4" />
+																</Button>
+															</DropdownMenuTrigger>
+															<DropdownMenuContent align="end">
+																<DropdownMenuItem onClick={() => setSelectedEstimateForDetails(estimate)}>
+																	<Eye className="h-4 w-4 mr-2" />
+																	View Details
+																</DropdownMenuItem>
+																{estimate.status === 'draft' && (
+																	<DropdownMenuItem onClick={() => editDraftEstimate(estimate)}>
+																		<Edit className="h-4 w-4 mr-2" />
+																		Edit Estimate
+																	</DropdownMenuItem>
+																)}
+																{estimate.status === 'draft' && (
+																	<DropdownMenuItem onClick={() => sendEstimate(estimate.id)}>
+																		<Send className="h-4 w-4 mr-2" />
+																		Send Estimate
+																	</DropdownMenuItem>
+																)}
+																{estimate.status === 'accepted' && !estimate.convertedToJobId && (
+																	<DropdownMenuItem onClick={() => convertToJob(estimate.id)}>
+																		<ArrowRight className="h-4 w-4 mr-2" />
+																		ArrowRight to Job
+																	</DropdownMenuItem>
+																)}
+																{estimate.status === 'declined' && (
+																	<DropdownMenuItem onClick={() => editAndResendEstimate(estimate)}>
+																		<Edit className="h-4 w-4 mr-2" />
+																		Edit & Resend
+																	</DropdownMenuItem>
+																)}
+																{(estimate.status === 'sent' || estimate.status === 'viewed' || estimate.status === 'resent') && (
+																	<DropdownMenuItem onClick={() => editEstimate(estimate)}>
+																		<Edit className="h-4 w-4 mr-2" />
+																		Edit Estimate
+																	</DropdownMenuItem>
+																)}
+																{estimate.status === 'draft' && (
+																	<AlertDialog>
+																		<AlertDialogTrigger asChild>
+																			<DropdownMenuItem 
+																				onSelect={(e) => e.preventDefault()}
+																				className="text-red-600 focus:text-red-600"
+																			>
+																				<Trash2 className="h-4 w-4 mr-2" />
+																				Delete Estimate
+																			</DropdownMenuItem>
+																		</AlertDialogTrigger>
+																		<AlertDialogContent>
+																			<AlertDialogHeader>
+																				<AlertDialogTitle>Are you sure?</AlertDialogTitle>
+																				<AlertDialogDescription>
+																					This action cannot be undone. This will permanently delete the estimate
+																					<strong> "{estimate.title}"</strong> and remove all associated data.
+																				</AlertDialogDescription>
+																			</AlertDialogHeader>
+																			<AlertDialogFooter>
+																				<AlertDialogCancel>Cancel</AlertDialogCancel>
+																				<AlertDialogAction
+																					onClick={() => deleteEstimate(estimate.id)}
+																					disabled={deletingEstimateId === estimate.id}
+																					className="bg-red-600 hover:bg-red-700"
+																				>
+																					{deletingEstimateId === estimate.id ? (
+																						<>
+																							<Loader2 className="h-4 w-4 mr-2 animate-spin" />
+																							Deleting...
+																						</>
+																					) : (
+																						<>
+																							<Trash2 className="h-4 w-4 mr-2" />
+																							Delete
+																						</>
+																					)}
+																				</AlertDialogAction>
+																			</AlertDialogFooter>
+																		</AlertDialogContent>
+																	</AlertDialog>
+																)}
+															</DropdownMenuContent>
+														</DropdownMenu>
+													</TableCell>
+												</TableRow>
+											))
+										)}
+									</TableBody>
+								</Table>
+							</div>
+						</TabsContent>
+					</Tabs>
 				</CardContent>
 			</Card>
 

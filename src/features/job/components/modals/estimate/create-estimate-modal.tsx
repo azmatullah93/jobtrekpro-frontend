@@ -18,6 +18,7 @@ const steps = [
 export default function CreateEstimateModal() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState(0)
+  const [editingEstimate, setEditingEstimate] = useState<any>(null)
   const { on, emit } = useEvent()
 
   // Clients state
@@ -39,6 +40,7 @@ export default function CreateEstimateModal() {
   const [jobTitle, setJobTitle] = useState('')
   const [jobDescription, setJobDescription] = useState('')
   const [additionalNotes, setAdditionalNotes] = useState('')
+  const [locationAddress, setLocationAddress] = useState('')
   const [selectedSubcategoryDetails, setSelectedSubcategoryDetails] = useState<any>(null)
   
   // Individual service detail inputs
@@ -101,10 +103,18 @@ export default function CreateEstimateModal() {
   }
 
   useEffect(() => {
-    return on(OPEN_CREATE_ESTIMATE_MODAL, () => {
+    return on(OPEN_CREATE_ESTIMATE_MODAL, async (estimateData?: any) => {
       setStep(0)
       setOpen(true)
+      setEditingEstimate(estimateData || null)
       loadClients()
+      
+      // If editing an existing estimate, populate the form
+      if (estimateData) {
+        await populateFormWithEstimate(estimateData)
+      } else {
+        resetForm()
+      }
     })
   }, [on])
 
@@ -115,8 +125,95 @@ export default function CreateEstimateModal() {
     }
   }, [step])
 
+
+
+
   const handleClientAdded = async () => {
     await loadClients()
+  }
+
+  const populateFormWithEstimate = async (estimate: any) => {
+    // Set client
+    if (estimate.client) {
+      setSelectedClient(estimate.client)
+    }
+    
+    // Set basic details
+    setJobTitle(estimate.title || '')
+    setJobDescription(estimate.description || '')
+    setAdditionalNotes(estimate.notes || '')
+    
+    // Set location
+    setLocationAddress(estimate.locationAddress || '')
+    
+    // Load categories first
+    await loadCategories()
+    
+    // If there are service details stored, use them
+    if (estimate.serviceDetails) {
+      setServiceDuration(estimate.serviceDetails.duration || '1')
+      setServiceBasePrice(estimate.serviceDetails.basePrice || '0')
+      setServiceMaterialsCost(estimate.serviceDetails.materialsCost || '0')
+      setServiceMarkup(estimate.serviceDetails.markup || '0')
+      setServiceKeywords(estimate.serviceDetails.keywords || 'Service')
+      
+      // Set category and load subcategories
+      if (estimate.serviceDetails.categoryId) {
+        setSelectedCategory(estimate.serviceDetails.categoryId)
+        await loadSubcategories(estimate.serviceDetails.categoryId)
+        
+        // Set subcategory after subcategories are loaded
+        if (estimate.serviceDetails.subcategoryId) {
+          setTimeout(() => {
+            setSelectedSubcategory(estimate.serviceDetails.subcategoryId)
+          }, 100)
+        }
+      }
+    } else if (estimate.estimateItems && estimate.estimateItems.length > 0) {
+      // Fallback to estimate items if service details not available
+      const firstItem = estimate.estimateItems[0]
+      
+      setServiceDuration('1') // Default duration
+      setServiceBasePrice(firstItem.rate?.toString() || '0')
+      setServiceMaterialsCost('0')
+      setServiceMarkup('0')
+      setServiceKeywords(firstItem.description || 'Service')
+      
+      // Set default category and subcategory
+      if (categories.length > 0) {
+        setSelectedCategory(categories[0].id)
+        await loadSubcategories(categories[0].id)
+      }
+    } else {
+      // Set default values for required fields to pass validation
+      setServiceDuration('1')
+      setServiceBasePrice('0')
+      setServiceMaterialsCost('0')
+      setServiceMarkup('0')
+      setServiceKeywords('Service')
+      
+      // Set default category and subcategory
+      if (categories.length > 0) {
+        setSelectedCategory(categories[0].id)
+        await loadSubcategories(categories[0].id)
+      }
+    }
+  }
+
+  const resetForm = () => {
+    setSelectedClient(null)
+    setJobTitle('')
+    setJobDescription('')
+    setAdditionalNotes('')
+    setLocationAddress('')
+    setServiceDuration('')
+    setServiceBasePrice('')
+    setServiceMaterialsCost('')
+    setServiceMarkup('')
+    setServiceKeywords('')
+    setSelectedCategory('')
+    setSelectedSubcategory('')
+    setSelectedSubcategoryDetails(null)
   }
 
   const handleClientSelect = (client: any) => {
@@ -220,30 +317,42 @@ export default function CreateEstimateModal() {
         clientId: selectedClient.id,
         title: jobTitle,
         description: jobDescription || additionalNotes || '',
-        locationAddress: selectedClient.address || undefined,
-        items: items
+        locationAddress: locationAddress || selectedClient.address || undefined,
+        items: items,
+        // Store service details for editing
+        serviceDetails: {
+          duration: serviceDuration,
+          basePrice: serviceBasePrice,
+          materialsCost: serviceMaterialsCost,
+          markup: serviceMarkup,
+          keywords: serviceKeywords,
+          categoryId: selectedCategory,
+          subcategoryId: selectedSubcategory
+        }
       }
 
-      const res = await api.post('/estimates', payload)
+      let res
+      if (editingEstimate) {
+        // Update existing estimate
+        res = await api.put(`/estimates/${editingEstimate.id}`, payload)
+      } else {
+        // Create new estimate
+        res = await api.post('/estimates', payload)
+      }
+
       if (res?.data?.success) {
+        // If editing an estimate, the backend already sends the email automatically
+        if (editingEstimate) {
+          emit('ESTIMATE_UPDATED_AND_SENT')
+        } else {
+          emit('ESTIMATE_CREATED')
+        }
+        
         setOpen(false)
         // Reset form
+        resetForm()
         setStep(0)
-        setSelectedClient(null)
-        setJobTitle('')
-        setJobDescription('')
-        setAdditionalNotes('')
-        setSelectedCategory('')
-        setSelectedSubcategory('')
-        setServiceDuration('')
-        setServiceBasePrice('')
-        setServiceMaterialsCost('')
-        setServiceMarkup('')
-        setServiceKeywords('')
-        setServiceImage('')
-        setSelectedSubcategoryDetails(null)
-        // Emit event to refresh estimates list
-        emit('ESTIMATE_CREATED')
+        setEditingEstimate(null)
       }
     } catch (e) {
       console.error('Failed to create estimate', e)
@@ -257,7 +366,7 @@ export default function CreateEstimateModal() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle>Create New Estimate</DialogTitle>
+          <DialogTitle>{editingEstimate ? 'Edit Estimate' : 'Create New Estimate'}</DialogTitle>
         </DialogHeader>
 
         {/* Stepper */}
@@ -514,7 +623,7 @@ export default function CreateEstimateModal() {
                 <div className="flex justify-between mt-2">
                   <Button variant="outline" onClick={prev}>Previous</Button>
                   <Button onClick={handleSubmit} disabled={!isStepValid(1) || isSubmitting}>
-                    {isSubmitting ? 'Creating...' : 'Create Estimate'}
+                    {isSubmitting ? (editingEstimate ? 'Updating & Sending...' : 'Creating...') : (editingEstimate ? 'Update & Send Estimate' : 'Create Estimate')}
                     {!isStepValid(1) && <span className="ml-2 text-xs">(Fill all service details)</span>}
                   </Button>
                 </div>
