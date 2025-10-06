@@ -1,11 +1,10 @@
 import AddClientModal from '@/components/clients/AddClientModal'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
+import { OPEN_CONVERT_ESTIMATE_TO_JOB_MODAL, OPEN_CREATE_JOB_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
 import api from '@/lib/axios'
 import { Edit3, Plus, X } from 'lucide-react'
@@ -24,6 +23,8 @@ const steps = [
 export default function CreateJobModal() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState(0)
+  const [isConvertMode, setIsConvertMode] = useState(false)
+  const [estimateData, setEstimateData] = useState<any>(null)
   const { on, emit } = useEvent()
 
   // Clients state
@@ -157,9 +158,86 @@ export default function CreateJobModal() {
 
   useEffect(() => {
     return on(OPEN_CREATE_JOB_MODAL, () => {
+      setIsConvertMode(false)
+      setEstimateData(null)
       setStep(0)
       setOpen(true)
       loadClients()
+    })
+  }, [on])
+
+        useEffect(() => {
+            return on(OPEN_CONVERT_ESTIMATE_TO_JOB_MODAL, (estimate: any) => {
+              console.log('Estimate data received:', estimate)
+              console.log('Estimate items:', estimate?.estimateItems)
+              console.log('Estimate serviceDetails:', estimate?.serviceDetails)
+              console.log('Estimate title:', estimate?.title)
+              console.log('Estimate description:', estimate?.description)
+              setIsConvertMode(true)
+              setEstimateData(estimate)
+              setStep(2) // Start from Step 3 (Tags & Preferences)
+              setOpen(true)
+              
+              // Pre-populate client data from estimate
+              if (estimate?.client) {
+                setSelectedClient(estimate.client)
+              }
+              
+              // Extract service details from serviceDetails JSON field
+              let serviceDetails: any = {}
+              if (estimate?.serviceDetails) {
+                try {
+                  serviceDetails = typeof estimate.serviceDetails === 'string' 
+                    ? JSON.parse(estimate.serviceDetails) 
+                    : estimate.serviceDetails
+                } catch (e) {
+                  console.error('Error parsing serviceDetails:', e)
+                  serviceDetails = {}
+                }
+              }
+              
+              console.log('Parsed serviceDetails:', serviceDetails)
+              
+              // Pre-populate service details from estimate and serviceDetails
+              setJobTitle(estimate.title || '')
+              setJobDescription(estimate.description || '')
+              setAdditionalNotes(estimate.notes || '')
+              
+              // Use serviceDetails for price book information
+              setServiceBasePrice(serviceDetails.basePrice?.toString() || (estimate?.estimateItems?.[0]?.rate?.toString()) || '')
+              setServiceMaterialsCost(serviceDetails.materialsCost?.toString() || '0')
+              setServiceMarkup(serviceDetails.markup?.toString() || '0')
+              setServiceKeywords(serviceDetails.keywords || '')
+              setServiceDuration(serviceDetails.duration?.toString() || '1')
+              
+              // Set category and subcategory from serviceDetails
+              if (serviceDetails.categoryId) {
+                setSelectedCategory(serviceDetails.categoryId)
+              }
+              if (serviceDetails.subcategoryId) {
+                setSelectedSubcategory(serviceDetails.subcategoryId)
+              }
+              
+              // Set total amount from estimate
+              if (estimate?.totalAmount) {
+                setJobPrice(Number(estimate.totalAmount))
+              }
+              
+              console.log('Set values:', {
+                jobTitle: estimate?.title || '',
+                jobDescription: estimate?.description || '',
+                serviceBasePrice: serviceDetails?.basePrice?.toString() || estimate?.estimateItems?.[0]?.rate?.toString() || '',
+                serviceMaterialsCost: serviceDetails?.materialsCost?.toString() || '0',
+                serviceMarkup: serviceDetails?.markup?.toString() || '0',
+                serviceKeywords: serviceDetails?.keywords || '',
+                serviceDuration: serviceDetails?.duration?.toString() || '1',
+                additionalNotes: estimate.notes || '',
+                categoryId: serviceDetails.categoryId,
+                subcategoryId: serviceDetails.subcategoryId
+              })
+              
+              // Load categories for convert mode
+              loadCategories()
     })
   }, [on])
 
@@ -324,6 +402,23 @@ export default function CreateJobModal() {
 
   // Step validation functions
   const isStepValid = (stepNumber: number): boolean => {
+    if (isConvertMode) {
+      // In convert mode, steps 0 and 1 are always valid (pre-filled from estimate)
+      switch (stepNumber) {
+        case 0: // Select Client (pre-filled from estimate)
+        case 1: // Service Details (pre-filled from estimate)
+          return true
+        case 2: // Tags & Preferences
+          return !!(jobDate && jobTime && jobTags.length > 0)
+        case 3: // Contractor Assignment
+          return contractorCount > 0
+        case 4: // Invoice Summary
+          return contractorCount > 0
+        default:
+          return false
+      }
+    } else {
+      // Normal mode
     switch (stepNumber) {
       case 0: // Select Client
         return !!selectedClient?.id
@@ -345,6 +440,7 @@ export default function CreateJobModal() {
         return contractorCount > 0
       default:
         return false
+      }
     }
   }
 
@@ -356,6 +452,7 @@ export default function CreateJobModal() {
   const prev = () => setStep((s) => Math.max(s - 1, 0))
 
   const handleContractorSelection = (contractors: string[], priorityContractors: string[]) => {
+    console.log('Contractor selection updated:', { contractors, priorityContractors })
     setSelectedContractors(contractors)
     setPriorityContractors(priorityContractors)
   }
@@ -369,6 +466,84 @@ export default function CreateJobModal() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async () => {
+    if (isConvertMode) {
+      // Convert mode: create job from estimate
+      if (!estimateData?.id) return
+      if (!jobTitle) return
+      if (!jobDate || !jobTime) return
+
+      setIsSubmitting(true)
+      try {
+        const payload: any = {
+          clientId: estimateData.clientId,
+          title: jobTitle,
+          description: jobDescription || estimateData.description || '',
+          jobDate,
+          jobTime,
+          durationHours: serviceDuration ? parseFloat(serviceDuration) : undefined,
+          requestedService: jobTitle,
+          jobTag: jobTags[0]?.name || undefined,
+          serviceDetails: {
+            durationHours: serviceDuration ? parseFloat(serviceDuration) : null,
+            basePrice: serviceBasePrice ? parseFloat(serviceBasePrice) : null,
+            materialsCost: serviceMaterialsCost ? parseFloat(serviceMaterialsCost) : null,
+            markup: serviceMarkup ? parseFloat(serviceMarkup) : null,
+            keywords: serviceKeywords || '',
+            image: serviceImage || '',
+            categoryId: null,
+            subcategoryId: null,
+            selectedSubcategoryName: null
+          },
+          selectedTags: jobTags.map((t) => t.name),
+          locationAddress: estimateData.locationAddress || estimateData.client?.address || undefined,
+          candidateContractorIds: selectedContractors,
+          priorityContractorIds: priorityContractors.length > 0 ? priorityContractors : selectedContractors
+        }
+
+        console.log('Creating job from estimate with payload:', payload)
+        console.log('Convert mode - Contractor selection debug:', {
+          selectedContractors,
+          priorityContractors,
+          contractorCount,
+          selectedContractorsLength: selectedContractors?.length,
+          priorityContractorsLength: priorityContractors?.length,
+          finalContractorIds: priorityContractors.length > 0 ? priorityContractors : selectedContractors
+        })
+        
+        console.log('Arrays check:', {
+          selectedContractorsIsArray: Array.isArray(selectedContractors),
+          priorityContractorsIsArray: Array.isArray(priorityContractors),
+          selectedContractorsContent: selectedContractors,
+          priorityContractorsContent: priorityContractors
+        })
+        const res = await api.post('/jobs', payload)
+        if (res?.data?.success) {
+          // Now convert the estimate to job
+          const convertRes = await api.post(`/estimates/${estimateData.id}/convert-to-job`)
+          if (convertRes?.data?.success) {
+            setOpen(false)
+            // Reset state
+            setIsConvertMode(false)
+            setEstimateData(null)
+            // Emit event to refresh both jobs and estimates lists
+            emit('JOB_CREATED')
+            emit('ESTIMATE_UPDATED')
+            
+            // Fallback: Force refresh after a delay in case event system fails
+            setTimeout(() => {
+              console.log('🔄 Fallback refresh triggered after estimate conversion')
+              emit('JOB_CREATED')
+              emit('ESTIMATE_UPDATED')
+            }, 2000)
+          }
+        }
+      } catch (e) {
+        console.error('Failed to create job from estimate', e)
+      } finally {
+        setIsSubmitting(false)
+      }
+    } else {
+      // Normal mode: create job normally
     if (!selectedClient?.id) return
     if (!jobTitle) return
     if (!jobDate || !jobTime) return
@@ -382,11 +557,8 @@ export default function CreateJobModal() {
         jobDate,
         jobTime,
         durationHours: serviceDuration ? parseFloat(serviceDuration) : undefined,
-        // Use the current title the user can edit as the requested service name
         requestedService: jobTitle || undefined,
-        // Single-select job tag (first selected tag)
         jobTag: jobTags[0]?.name || undefined,
-        // Store fully editable service details
         serviceDetails: {
           durationHours: serviceDuration ? parseFloat(serviceDuration) : null,
           basePrice: serviceBasePrice ? parseFloat(serviceBasePrice) : null,
@@ -400,27 +572,63 @@ export default function CreateJobModal() {
         },
         selectedTags: jobTags.map((t) => t.name),
         locationAddress: selectedClient.address || undefined,
+          candidateContractorIds: selectedContractors,
         priorityContractorIds: priorityContractors.length > 0 ? priorityContractors : selectedContractors
       }
 
+        console.log('Creating job with payload:', payload)
+        console.log('Contractor selection debug:', {
+          selectedContractors,
+          priorityContractors,
+          contractorCount,
+          selectedContractorsLength: selectedContractors?.length,
+          priorityContractorsLength: priorityContractors?.length,
+          finalContractorIds: priorityContractors.length > 0 ? priorityContractors : selectedContractors
+        })
+        
+        console.log('Arrays check:', {
+          selectedContractorsIsArray: Array.isArray(selectedContractors),
+          priorityContractorsIsArray: Array.isArray(priorityContractors),
+          selectedContractorsContent: selectedContractors,
+          priorityContractorsContent: priorityContractors
+        })
       const res = await api.post('/jobs', payload)
+        console.log('Job creation response:', res.data)
       if (res?.data?.success) {
+          console.log('Job created successfully, emitting JOB_CREATED event')
         setOpen(false)
-        // Emit event to refresh jobs list
         emit('JOB_CREATED')
+        
+        // Fallback: Force refresh after a delay in case event system fails
+        setTimeout(() => {
+          console.log('🔄 Fallback refresh triggered after job creation')
+          emit('JOB_CREATED')
+        }, 2000)
+        } else {
+          console.error('Job creation failed:', res.data)
       }
     } catch (e) {
       console.error('Failed to create job', e)
     } finally {
       setIsSubmitting(false)
+      }
+    }
+  }
+
+  const handleOpenChange = (newOpen: boolean) => {
+    setOpen(newOpen)
+    if (!newOpen) {
+      // Reset state when modal closes
+      setIsConvertMode(false)
+      setEstimateData(null)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden flex flex-col">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle>Add New Job</DialogTitle>
+          <DialogTitle>{isConvertMode ? 'Convert Estimate to Job' : 'Add New Job'}</DialogTitle>
         </DialogHeader>
 
         {/* Stepper */}
@@ -428,10 +636,20 @@ export default function CreateJobModal() {
           <div className="grid grid-cols-5 gap-2 p-3">
             {steps.map((label, i) => (
               <div key={label} className="space-y-1">
-                <div className={`h-1 rounded ${i <= step ? 'bg-primary' : 'bg-muted-foreground/20'}`}></div>
+                <div className={`h-1 rounded ${
+                  isConvertMode 
+                    ? (i < 2 ? 'bg-green-500' : (i <= step && isStepValid(i) ? 'bg-green-500' : (i <= step ? 'bg-primary' : 'bg-muted-foreground/20')))
+                    : (i <= step ? 'bg-primary' : 'bg-muted-foreground/20')
+                }`}></div>
                 <div className="text-xs text-center">
-                  <div className="font-semibold">Step {i + 1}</div>
-                  <div className="text-muted-foreground">{label}</div>
+                  <div className={`font-semibold ${
+                    isConvertMode && (i < 2 || (i <= step && isStepValid(i))) ? 'text-green-600' : ''
+                  }`}>Step {i + 1}</div>
+                  <div className={`text-muted-foreground ${
+                    isConvertMode && (i < 2 || (i <= step && isStepValid(i))) ? 'text-green-600' : ''
+                  }`}>
+                    {isConvertMode && (i < 2 || (i <= step && isStepValid(i))) ? `${label} ✓` : label}
+                  </div>
                 </div>
               </div>
             ))}
@@ -441,10 +659,12 @@ export default function CreateJobModal() {
         {/* Scrollable Content Area */}
         <div className="flex-1 overflow-y-auto px-1 scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100">
           <div className="py-4">
+
             {/* Step content */}
         {step === 0 && (
           <div className="space-y-4">
             <div className="font-semibold">Select or Create Client</div>
+            
             
             {selectedClient && (
               <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
@@ -457,6 +677,7 @@ export default function CreateJobModal() {
                   size="sm" 
                   onClick={() => setSelectedClient(null)}
                   className="mt-2"
+                  disabled={isConvertMode}
                 >
                   Change Client
                 </Button>
@@ -470,11 +691,13 @@ export default function CreateJobModal() {
                     placeholder="Search existing client by name, email or phone number..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
+                    disabled={isConvertMode}
+                    className={isConvertMode ? "bg-gray-50" : ""}
                   />
-                  <Button variant="outline" onClick={loadClients} disabled={isLoadingClients}>
+                  <Button variant="outline" onClick={loadClients} disabled={isLoadingClients || isConvertMode}>
                     {isLoadingClients ? 'Loading...' : 'Search'}
                   </Button>
-                  <Button onClick={() => setAddClientOpen(true)}>+ Add New Client</Button>
+                  <Button onClick={() => setAddClientOpen(true)} disabled={isConvertMode}>+ Add New Client</Button>
                 </div>
                 <div className="rounded border max-h-60 overflow-y-auto">
                   <div className="grid grid-cols-4 text-xs text-muted-foreground px-4 py-2 border-b bg-gray-50">
@@ -486,8 +709,8 @@ export default function CreateJobModal() {
                   {filteredClients.map((c) => (
                     <div 
                       key={c.id} 
-                      className="grid grid-cols-4 px-4 py-3 text-sm border-b last:border-b-0 hover:bg-gray-50 cursor-pointer"
-                      onClick={() => handleClientSelect(c)}
+                      className={`grid grid-cols-4 px-4 py-3 text-sm border-b last:border-b-0 ${isConvertMode ? 'cursor-not-allowed bg-gray-50' : 'hover:bg-gray-50 cursor-pointer'}`}
+                      onClick={isConvertMode ? undefined : () => handleClientSelect(c)}
                     >
                       <div className="font-medium">{c.name}</div>
                       <div>{c.email || '—'}</div>
@@ -501,6 +724,7 @@ export default function CreateJobModal() {
                 </div>
               </>
             )}
+
 
             <div className="flex justify-end">
               <Button onClick={next} disabled={!isStepValid(0)}>
@@ -516,12 +740,17 @@ export default function CreateJobModal() {
         {step === 1 && (
           <div className="space-y-4">
             <div className="font-semibold">Service Details</div>
+            
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <div className="text-xs mb-2">Category (Price Book)</div>
-                <Select value={selectedCategory} onValueChange={handleCategorySelect}>
-                  <SelectTrigger>
-                    <SelectValue placeholder={isLoadingCategories ? "Loading categories..." : "Select Category"} />
+                <Select value={selectedCategory} onValueChange={handleCategorySelect} disabled={isConvertMode}>
+                  <SelectTrigger className={isConvertMode ? "bg-gray-50" : ""}>
+                    <SelectValue placeholder={
+                      isConvertMode 
+                        ? (selectedCategory ? "Category from estimate" : "No category in estimate") 
+                        : (isLoadingCategories ? "Loading categories..." : "Select Category")
+                    } />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
@@ -537,15 +766,17 @@ export default function CreateJobModal() {
                 <Select 
                   value={selectedSubcategory} 
                   onValueChange={handleSubcategorySelect}
-                  disabled={!selectedCategory || isLoadingSubcategories}
+                  disabled={!selectedCategory || isLoadingSubcategories || isConvertMode}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className={isConvertMode ? "bg-gray-50" : ""}>
                     <SelectValue placeholder={
-                      !selectedCategory 
+                      isConvertMode
+                        ? (selectedSubcategory ? "Service from estimate" : "No service in estimate")
+                        : (!selectedCategory 
                         ? "Select category first" 
                         : isLoadingSubcategories 
                           ? "Loading services..." 
-                          : "Select Service"
+                              : "Select Service")
                     } />
                   </SelectTrigger>
                   <SelectContent>
@@ -568,8 +799,20 @@ export default function CreateJobModal() {
                   />
                 </div>
               )}
+              
+              {jobTitle && (
+                <div className="col-span-2">
+                  <div className="text-xs mb-2">Job Title</div>
+                  <Input 
+                    placeholder="Job Title" 
+                    value={jobTitle}
+                    disabled
+                    className="bg-gray-50"
+                  />
+                </div>
+              )}
               {/* Service Details Input Fields */}
-              {selectedSubcategory && (
+              {isConvertMode ? (
                 <>
                   <div>
                     <div className="text-xs mb-2">Duration (hours)</div>
@@ -586,6 +829,8 @@ export default function CreateJobModal() {
                       type="number"
                       min="0"
                       step="1"
+                      disabled={isConvertMode}
+                      className={isConvertMode ? "bg-gray-50" : ""}
                     />
                   </div>
                   
@@ -605,6 +850,8 @@ export default function CreateJobModal() {
                       min="0"
                       step="0.01"
                       required
+                      disabled={isConvertMode}
+                      className={isConvertMode ? "bg-gray-50" : ""}
                     />
                   </div>
                   
@@ -624,6 +871,8 @@ export default function CreateJobModal() {
                       min="0"
                       step="0.01"
                       required
+                      disabled={isConvertMode}
+                      className={isConvertMode ? "bg-gray-50" : ""}
                     />
                   </div>
                   
@@ -643,14 +892,114 @@ export default function CreateJobModal() {
                       min="0"
                       step="0.01"
                       required
+                      disabled={isConvertMode}
+                      className={isConvertMode ? "bg-gray-50" : ""}
                     />
                   </div>
                   
                 </>
+              ) : selectedSubcategory && (
+                <>
+                  <div>
+                    <div className="text-xs mb-2">Duration (hours)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceDuration}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (value === '' || /^\d+$/.test(value)) {
+                          setServiceDuration(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="1"
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Base Price ($)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceBasePrice}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceBasePrice(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Materials Cost ($)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceMaterialsCost}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMaterialsCost(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Markup (%)</div>
+                    <Input 
+                      placeholder="0" 
+                      value={serviceMarkup}
+                      onChange={(e) => {
+                        const value = e.target.value
+                        if (value === '' || /^\d+(\.\d+)?$/.test(value)) {
+                          setServiceMarkup(value)
+                        }
+                      }}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                </>
               )}
               
               {/* Keywords and Service Description in same row */}
-              {selectedSubcategory && (
+              {isConvertMode ? (
+                <>
+                  <div>
+                    <div className="text-xs mb-2">Keywords</div>
+                    <Input 
+                      placeholder="Keywords (separate with commas)" 
+                      value={serviceKeywords}
+                      onChange={(e) => setServiceKeywords(e.target.value)}
+                      required
+                      disabled={isConvertMode}
+                      className={isConvertMode ? "bg-gray-50" : ""}
+                    />
+                  </div>
+                  
+                  <div>
+                    <div className="text-xs mb-2">Service Description</div>
+                    <Textarea 
+                      placeholder="Service description..." 
+                      value={jobDescription}
+                      onChange={(e) => setJobDescription(e.target.value)}
+                      className={isConvertMode ? "bg-gray-50" : "bg-gray-50"}
+                      disabled={isConvertMode}
+                    />
+                  </div>
+                </>
+              ) : selectedSubcategory && (
                 <>
                   <div>
                     <div className="text-xs mb-2">Keywords</div>
@@ -680,6 +1029,8 @@ export default function CreateJobModal() {
                   placeholder="Add any additional notes for this job..." 
                   value={additionalNotes}
                   onChange={(e) => setAdditionalNotes(e.target.value)}
+                  disabled={isConvertMode}
+                  className={isConvertMode ? "bg-gray-50" : ""}
                 />
               </div>
             </div>
@@ -728,7 +1079,7 @@ export default function CreateJobModal() {
                 {jobTags.length > 0 && (
                   <div className="flex flex-wrap gap-2 mb-3">
                     {jobTags.map((tag, index) => (
-                      <Badge 
+                      <div 
                         key={index}
                         className="px-3 py-1 text-xs rounded-full flex items-center gap-1"
                         style={{ backgroundColor: tag.color, color: 'white' }}
@@ -739,7 +1090,7 @@ export default function CreateJobModal() {
                           className="cursor-pointer hover:bg-white/20 rounded" 
                           onClick={() => removeSelectedTag(tag.name)}
                         />
-                      </Badge>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -1038,6 +1389,9 @@ export default function CreateJobModal() {
             onContractorCountUpdate={handleContractorCountUpdate}
             isStepValid={isStepValid(3)}
             validationMessage="No contractors found"
+            selectedContractors={selectedContractors}
+            priorityContractors={priorityContractors}
+            contractorCount={contractorCount}
           />
         )}
 

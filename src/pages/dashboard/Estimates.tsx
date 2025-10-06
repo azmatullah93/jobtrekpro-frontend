@@ -8,9 +8,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import api from '@/lib/axios'
 import { AlertTriangle, CheckCircle, ChevronDown, Clock, Edit, Eye, Loader2, MoreHorizontal, Plus, RefreshCw, Trash2, FileText, Send, ArrowRight } from 'lucide-react'
-import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
+import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL, OPEN_CONVERT_ESTIMATE_TO_JOB_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
-import JobModals from '@/features/job/components/modals/job-modals'
 import { useEffect, useState } from 'react'
 
 // Simple stat card (inline for this page only)
@@ -128,9 +127,14 @@ const Estimates = () => {
 		try {
 			setLoading(true)
 			setError(null)
+			console.log('Fetching estimates from API...')
 			const response = await api.get('/estimates')
+			console.log('Estimates API response:', response.data)
 			if (response.data?.success) {
-				setEstimates(response.data.data || [])
+				const estimatesData = response.data.data || []
+				console.log('Estimates fetched:', estimatesData.length, 'estimates')
+				console.log('Estimate statuses:', estimatesData.map(e => ({ id: e.id, status: e.status })))
+				setEstimates(estimatesData)
 			} else {
 				setError('Failed to fetch estimates')
 			}
@@ -221,27 +225,10 @@ const Estimates = () => {
 		}
 	}
 
-	// ArrowRight estimate to job function
-	const convertToJob = async (estimateId: string) => {
-		try {
-			const response = await api.post(`/estimates/${estimateId}/convert-to-job`)
-			if (response.data?.success) {
-				// Update the estimate status to converted
-				setEstimates(prevEstimates => 
-					prevEstimates.map(estimate => 
-						estimate.id === estimateId 
-							? { ...estimate, status: 'converted', convertedToJobId: response.data.data.job.id }
-							: estimate
-					)
-				)
-				fetchStats()
-			} else {
-				setError('Failed to convert estimate to job')
-			}
-		} catch (err) {
-			console.error('Error converting estimate to job:', err)
-			setError('Failed to convert estimate to job')
-		}
+	// Convert estimate to job function
+	const convertToJob = (estimate: Estimate) => {
+		// Open the job modal with estimate data
+		emit(OPEN_CONVERT_ESTIMATE_TO_JOB_MODAL, estimate)
 	}
 
 	// Edit and resend declined estimate
@@ -316,6 +303,7 @@ const Estimates = () => {
 		}
 
 		const handleEstimateUpdated = () => {
+			console.log('ESTIMATE_UPDATED event received, refreshing estimates list')
 			fetchEstimates()
 			fetchStats()
 		}
@@ -346,14 +334,19 @@ const Estimates = () => {
 
 	// Filter estimates by status only (no tab filtering)
 	const displayedEstimates = estimates.filter(estimate => {
+		// Always exclude converted estimates from main display
+		if (estimate.status === 'converted') {
+			return false
+		}
+		
 		// Filter by status filter if set
 		const matchesStatus = !statusFilter || estimate.status === statusFilter
 		
 		return matchesStatus
 	})
 
-	// Get all unique statuses for filtering
-	const allStatuses = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired', 'converted']
+	// Get all unique statuses for filtering (excluding 'converted' since they're hidden)
+	const allStatuses = ['draft', 'sent', 'viewed', 'accepted', 'declined', 'expired']
 
 	// Format date and time for display
 	const formatDateTime = (dateString?: string) => {
@@ -500,7 +493,10 @@ const Estimates = () => {
 																</Button>
 															</DropdownMenuTrigger>
 															<DropdownMenuContent align="end">
-																<DropdownMenuItem onClick={() => setSelectedEstimateForDetails(estimate)}>
+																<DropdownMenuItem onClick={() => {
+																	console.log('View Details clicked for estimate:', estimate.id, estimate.title)
+																	setSelectedEstimateForDetails(estimate)
+																}}>
 																	<Eye className="h-4 w-4 mr-2" />
 																	View Details
 																</DropdownMenuItem>
@@ -517,9 +513,9 @@ const Estimates = () => {
 																	</DropdownMenuItem>
 																)}
 																{estimate.status === 'accepted' && !estimate.convertedToJobId && (
-																	<DropdownMenuItem onClick={() => convertToJob(estimate.id)}>
+																	<DropdownMenuItem onClick={() => convertToJob(estimate)}>
 																		<ArrowRight className="h-4 w-4 mr-2" />
-																		ArrowRight to Job
+																		Convert to Job
 																	</DropdownMenuItem>
 																)}
 																{estimate.status === 'declined' && (
@@ -528,7 +524,7 @@ const Estimates = () => {
 																		Edit & Resend
 																	</DropdownMenuItem>
 																)}
-																{(estimate.status === 'sent' || estimate.status === 'viewed' || estimate.status === 'resent') && (
+																{(estimate.status === 'sent' || estimate.status === 'viewed') && (
 																	<DropdownMenuItem onClick={() => editEstimate(estimate)}>
 																		<Edit className="h-4 w-4 mr-2" />
 																		Edit Estimate
@@ -590,19 +586,25 @@ const Estimates = () => {
 				</CardContent>
 			</Card>
 
-			{/* Mount modals */}
-			<JobModals />
+			{/* Mount modals - handled by parent Jobs page */}
 
 			{/* Estimate Details Modal - Placeholder for now */}
+			{selectedEstimateForDetails && (() => {
+				console.log('Rendering estimate details modal for:', selectedEstimateForDetails.id)
+				return null
+			})()}
 			{selectedEstimateForDetails && (
-				<Dialog open={!!selectedEstimateForDetails} onOpenChange={(open) => !open && setSelectedEstimateForDetails(null)}>
-					<DialogContent className="max-w-2xl">
-						<DialogHeader>
-							<DialogTitle>Estimate Details</DialogTitle>
-							<DialogDescription>
-								Details for estimate {selectedEstimateForDetails.estimateNumber}
-							</DialogDescription>
-						</DialogHeader>
+				<div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+					<div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+						<div className="flex justify-between items-center mb-4">
+							<h2 className="text-xl font-semibold">Estimate Details</h2>
+							<button 
+								onClick={() => setSelectedEstimateForDetails(null)}
+								className="text-gray-500 hover:text-gray-700 text-xl"
+							>
+								✕
+							</button>
+						</div>
 						<div className="space-y-4">
 							<div className="grid grid-cols-2 gap-4">
 								<div>
@@ -631,8 +633,8 @@ const Estimates = () => {
 								</div>
 							)}
 						</div>
-					</DialogContent>
-				</Dialog>
+					</div>
+				</div>
 			)}
 		</div>
 	)

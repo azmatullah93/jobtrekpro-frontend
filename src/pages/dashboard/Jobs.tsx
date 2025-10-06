@@ -1,4 +1,5 @@
 import { AdminJobDetailsModal } from '@/components/job'
+import JobModals from '@/features/job/components/modals/job-modals'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import JobModals from '@/features/job/components/modals/job-modals'
 import { OPEN_CREATE_JOB_MODAL, OPEN_CREATE_ESTIMATE_MODAL } from '@/features/job/events/job.events'
 import { useEvent } from '@/hooks'
 import api from '@/lib/axios'
@@ -111,14 +111,21 @@ interface Job {
 	}
 	service_details?: {
 		basePrice?: number
+		base_price?: number
 		materialsCost?: number
+		materials_cost?: number
 		markup?: number
 		durationHours?: number
+		duration_hours?: number
 		keywords?: string
 		categoryId?: string
+		category_id?: string
 		subcategoryId?: string
+		subcategory_id?: string
 		contractorWorkStatus?: string
+		contractor_status?: string
 		contractorStatusUpdatedAt?: string
+		contractor_status_updated_at?: string
 	}
 }
 
@@ -174,9 +181,12 @@ const Jobs = () => {
 		try {
 			setLoading(true)
 			setError(null)
+			console.log('Fetching jobs from API...')
 			const response = await api.get('/jobs')
+			console.log('Jobs API response:', response.data)
 			if (response.data?.success) {
 				setJobs(response.data.data || [])
+				console.log('Jobs updated:', response.data.data?.length || 0, 'jobs')
 			} else {
 				setError('Failed to fetch jobs')
 			}
@@ -262,6 +272,7 @@ const Jobs = () => {
 	// Listen for job creation events to refresh the list
 	useEffect(() => {
 		const handleJobCreated = () => {
+			console.log('JOB_CREATED event received, refreshing jobs list')
 			fetchJobs()
 			fetchStats()
 		}
@@ -742,11 +753,11 @@ const Jobs = () => {
 				</TabsContent>
 			</Tabs>
 
-			{/* Mount modals */}
+			{/* Job Creation and Estimate Modals */}
 			<JobModals />
 			
 			{/* Job Details Modal */}
-			<AdminJobDetailsModal 
+			 <AdminJobDetailsModal 
 				open={!!selectedJobForDetails}
 				onOpenChange={(open) => !open && setSelectedJobForDetails(null)}
 				onRefresh={refreshJobDetails}
@@ -814,6 +825,7 @@ const Jobs = () => {
 					generalFiles: selectedJobForDetails.generalFiles || []
 				} : undefined}
 			/>
+
 		</div>
 	)
 }
