@@ -931,38 +931,7 @@ export default function ContractorJobDetailsModal({
                         />
                       </div>
                     )}
-                    
-                    {/* Display existing images */}
-                    {files.filter(f => f.phase === 'on_my_way').length > 0 && (
-                      <div className="space-y-2">
-                        <h5 className="text-sm font-medium text-gray-700">Uploaded Images ({files.filter(f => f.phase === 'on_my_way').length})</h5>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {files.filter(f => f.phase === 'on_my_way').map((file, index) => {
-                        const imageUrl = `/api/uploads/${file.id}/content`
-                        return (
-                          <div key={file.id || index} className="relative group">
-                            <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
-                              <img
-                                src={imageUrl}
-                                alt={`on_my_way image ${index + 1}`}
-                                className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                                onClick={() => window.open(imageUrl, '_blank')}
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement
-                                  target.src = 'https://via.placeholder.com/300x300/E5E7EB/6B7280?text=Image+Not+Found'
-                                }}
-                              />
-                            </div>
-                            <div className="mt-2 text-xs text-gray-500">
-                              <div className="font-medium">On My Way</div>
-                              <div>{new Date(file.uploadedAt).toLocaleDateString()}</div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                      </div>
-                    )}
+                
                   </div>
                 )}
 
@@ -994,37 +963,7 @@ export default function ContractorJobDetailsModal({
                       </div>
                     )}
                     
-                    {/* Display existing images */}
-                    {files.filter(f => f.phase === 'job_started').length > 0 && (
-                      <div className="space-y-2">
-                        <h5 className="text-sm font-medium text-gray-700">Uploaded Images ({files.filter(f => f.phase === 'job_started').length})</h5>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {files.filter(f => f.phase === 'job_started').map((file, index) => {
-                        const imageUrl = `/api/uploads/${file.id}/content`
-                        return (
-                          <div key={file.id || index} className="relative group">
-                            <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
-                              <img
-                                src={imageUrl}
-                                alt={`job_started image ${index + 1}`}
-                                className="w-full h-full object-cover cursor-pointer hover:opacity-90 transition-opacity"
-                                onClick={() => window.open(imageUrl, '_blank')}
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement
-                                  target.src = 'https://via.placeholder.com/300x300/E5E7EB/6B7280?text=Image+Not+Found'
-                                }}
-                              />
-                            </div>
-                            <div className="mt-2 text-xs text-gray-500">
-                              <div className="font-medium">Job Started</div>
-                              <div>{new Date(file.uploadedAt).toLocaleDateString()}</div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                      </div>
-                    )}
+                 
                   </div>
                 )}
               </div>
@@ -1068,54 +1007,7 @@ export default function ContractorJobDetailsModal({
                   </Button>
                 </div>
                 
-                {(() => {
-                  const phaseImages = files.filter(f => f.phase === selectedImagePhase)
-                  console.log('🔍 Contractor phaseImages for', selectedImagePhase, ':', phaseImages)
-                  return phaseImages.length > 0 ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {phaseImages.map((file, index) => {
-                          console.log('🔍 Contractor rendering image:', file)
-                          // Use backend proxy endpoint instead of direct S3 URL
-                          const imageUrl = `/api/uploads/${file.id}/content`
-                          console.log('🔍 Using backend proxy URL:', imageUrl)
-                        
-                        return (
-                          <div key={file.id || index} className="relative group">
-                            <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
-                              <img
-                                src={imageUrl}
-                                alt={`${selectedImagePhase} image ${index + 1}`}
-                                className="w-full h-full object-cover"
-                                onLoad={() => console.log('🔍 Image loaded successfully via backend proxy:', imageUrl)}
-                                onError={(e) => {
-                                  console.log('🔍 Image failed to load via backend proxy:', imageUrl)
-                                  console.log('🔍 File ID:', file.id)
-                                  const target = e.target as HTMLImageElement
-                                  target.src = 'https://via.placeholder.com/300x300/E5E7EB/6B7280?text=Image+Not+Found'
-                                }}
-                              />
-                            </div>
-                            <div className="mt-2 text-xs text-gray-500">
-                              <div className="font-medium">
-                                {selectedImagePhase === 'on_my_way' ? 'On My Way' : 'Job Started'}
-                              </div>
-                              <div>
-                                {new Date(file.uploadedAt).toLocaleDateString()}
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 text-gray-500">
-                      <Camera size={48} className="mx-auto mb-2 text-gray-300" />
-                      <p className="text-sm">
-                        No images available for {selectedImagePhase === 'on_my_way' ? 'On My Way' : 'Job Started'} phase
-                      </p>
-                    </div>
-                  )
-                })()}
+         
                 
                 {/* Upload functionality for this phase */}
                 {(currentStatus === 'On My Way' || currentStatus === 'Job Started' || currentStatus === 'Job Finished') && (

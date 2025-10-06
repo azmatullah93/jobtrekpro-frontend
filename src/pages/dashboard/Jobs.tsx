@@ -98,6 +98,9 @@ interface Job {
 			email: string
 		}
 	}[]
+	// Contractor assignment fields
+	candidate_contractor_ids?: string[]
+	priority_contractor_ids?: string[]
 	serviceDetails?: {
 		basePrice?: number
 		materialsCost?: number
@@ -168,6 +171,7 @@ const Jobs = () => {
 	const [deletingJobId, setDeletingJobId] = useState<string | null>(null)
 	const [selectedJobForDetails, setSelectedJobForDetails] = useState<Job | null>(null)
 	const [refreshingJobDetails, setRefreshingJobDetails] = useState(false)
+	const [filteredContractors, setFilteredContractors] = useState<any[]>([])
 	const [stats, setStats] = useState({
 		total: 0,
 		scheduled: 0,
@@ -285,6 +289,55 @@ const Jobs = () => {
 			// Note: You might need to implement an off method in your event system
 		}
 	}, [on])
+
+	// Fetch contractor details when a job is selected for details
+	useEffect(() => {
+		if (selectedJobForDetails) {
+			const allContractorIds = [
+				...(selectedJobForDetails.candidate_contractor_ids || []),
+				...(selectedJobForDetails.priority_contractor_ids || [])
+			]
+			if (allContractorIds.length > 0) {
+				fetchFilteredContractors(allContractorIds)
+			} else {
+				setFilteredContractors([])
+			}
+		} else {
+			setFilteredContractors([])
+		}
+	}, [selectedJobForDetails])
+
+	// Function to fetch contractor details for filtered contractor IDs
+	const fetchFilteredContractors = async (contractorIds: string[]) => {
+		if (!contractorIds || contractorIds.length === 0) {
+			setFilteredContractors([])
+			return
+		}
+
+		try {
+			console.log('🔍 Fetching contractor details for IDs:', contractorIds)
+			const promises = contractorIds.map(async (contractorId) => {
+				try {
+					const response = await api.get(`/contractors/${contractorId}`)
+					if (response.data?.success) {
+						return response.data.data
+					}
+					return null
+				} catch (error) {
+					console.error(`Error fetching contractor ${contractorId}:`, error)
+					return null
+				}
+			})
+
+			const contractors = await Promise.all(promises)
+			const validContractors = contractors.filter(Boolean)
+			console.log('🔍 Fetched contractor details:', validContractors)
+			setFilteredContractors(validContractors)
+		} catch (error) {
+			console.error('Error fetching filtered contractors:', error)
+			setFilteredContractors([])
+		}
+	}
 
 	// Function to refresh job details
 	const refreshJobDetails = async () => {
@@ -822,7 +875,81 @@ const Jobs = () => {
 									  '0 min'
 						}
 					},
-					generalFiles: selectedJobForDetails.generalFiles || []
+					generalFiles: selectedJobForDetails.generalFiles || [],
+					// Map filtered contractors to assignment requests
+					assignmentRequests: (() => {
+						console.log('🔍 Mapping assignment requests for job:', selectedJobForDetails.id)
+						console.log('🔍 Full job data:', selectedJobForDetails)
+						console.log('🔍 Job offers data:', selectedJobForDetails.jobOffers)
+						console.log('🔍 Candidate contractor IDs:', selectedJobForDetails.candidate_contractor_ids)
+						console.log('🔍 Priority contractor IDs:', selectedJobForDetails.priority_contractor_ids)
+						
+						// Get all filtered contractor IDs (candidates + priority)
+						const allFilteredContractorIds = new Set([
+							...(selectedJobForDetails.candidate_contractor_ids || []),
+							...(selectedJobForDetails.priority_contractor_ids || [])
+						])
+						
+						console.log('🔍 All filtered contractor IDs:', Array.from(allFilteredContractorIds))
+						
+						// If we have job offers, map them to show status
+						if (selectedJobForDetails.jobOffers && selectedJobForDetails.jobOffers.length > 0) {
+							return selectedJobForDetails.jobOffers.map(offer => ({
+								id: offer.id,
+								jobId: selectedJobForDetails.id,
+								contractorName: offer.contractor?.firstName && offer.contractor?.lastName 
+									? `${offer.contractor.firstName} ${offer.contractor.lastName}`
+									: offer.contractor?.email || 'Unknown Contractor',
+								contractorEmail: offer.contractor?.email || '',
+								status: offer.status === 'accepted' ? 'accepted' : 
+										offer.status === 'declined' ? 'rejected' : 'pending',
+								requestedAt: offer.sent_at,
+								responseTime: offer.responded_at
+							}))
+						}
+						
+						// If no job offers but we have filtered contractor IDs, show them with real contractor details
+						if (allFilteredContractorIds.size > 0) {
+							console.log('🔍 Creating assignment requests for filtered contractors (no offers sent yet)')
+							console.log('🔍 Available filtered contractors:', filteredContractors)
+							
+							// Use real contractor details if available, otherwise fallback to placeholder
+							return Array.from(allFilteredContractorIds).map((contractorId, index) => {
+								const contractor = filteredContractors.find(c => c.id === contractorId)
+								
+								if (contractor) {
+									// Use real contractor details
+									const contractorName = contractor.profile?.firstName && contractor.profile?.lastName 
+										? `${contractor.profile.firstName} ${contractor.profile.lastName}`
+										: contractor.email || 'Unknown Contractor'
+									
+									return {
+										id: `filtered-${contractorId}`,
+										jobId: selectedJobForDetails.id,
+										contractorName,
+										contractorEmail: contractor.email || '',
+										status: 'pending' as const, // Indicates job offers haven't been sent yet
+										requestedAt: selectedJobForDetails.createdAt,
+										responseTime: null
+									}
+								} else {
+									// Fallback to placeholder if contractor details not loaded yet
+									return {
+										id: `filtered-${contractorId}`,
+										jobId: selectedJobForDetails.id,
+										contractorName: `Contractor ${contractorId.slice(-4)}`,
+										contractorEmail: `contractor-${contractorId.slice(-4)}@example.com`,
+										status: 'pending' as const, // Indicates job offers haven't been sent yet
+										requestedAt: selectedJobForDetails.createdAt,
+										responseTime: null
+									}
+								}
+							})
+						}
+						
+						console.log('🔍 No filtered contractor data found for assignment requests')
+						return []
+					})()
 				} : undefined}
 			/>
 
