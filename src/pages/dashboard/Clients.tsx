@@ -254,7 +254,7 @@ const Clients = () => {
     }
 
     return (
-        <div className="min-h-screen bg-[#F5F8FF] overflow-x-hidden max-w-[100vw]">
+        <div className="min-h-screen bg-[#F5F8FF] ">
             {/* Hero Section */}
             <div className="relative overflow-hidden bg-gradient-hero rounded-3xl mb-8 shadow-hero">
                 <div className="pt-2">
@@ -348,7 +348,7 @@ const Clients = () => {
                                     alt="clients"
                                 />
                                 <span className="hidden sm:inline">All Clients</span>
-                                <span className="sm:hidden">All</span>
+                                <span className="sm:hidden">All Clients</span>
                             </TabsTrigger>
                             <TabsTrigger
                                 value="recurring"
@@ -367,7 +367,7 @@ const Clients = () => {
                                     alt="clients"
                                 />
                                 <span className="hidden sm:inline">Recurring</span>
-                                <span className="sm:hidden">Recur</span>
+                                <span className="sm:hidden">Recurring</span>
                             </TabsTrigger>
                             <TabsTrigger
                                 value="one-time"
@@ -386,7 +386,7 @@ const Clients = () => {
                                     alt="clients"
                                 />
                                 <span className="hidden sm:inline">One-time ({oneTimeClients.length})</span>
-                                <span className="sm:hidden">Once ({oneTimeClients.length})</span>
+                                <span className="sm:hidden">One-time ({oneTimeClients.length})</span>
                             </TabsTrigger>
                         </TabsList>
 
