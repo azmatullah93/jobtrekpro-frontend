@@ -4,6 +4,8 @@ import { cn, formatFileSize, initials } from '@/lib/utils'
 import { ArrowDownToLine } from 'lucide-react'
 import moment from 'moment'
 import { ChatMessageModel } from '../schemas'
+import { SystemMessageMeta } from '../schemas/system-message.schema'
+import ChatSystemMessageContent from './chat-system-message-content'
 
 interface Props {
     message: ChatMessageModel
@@ -11,6 +13,21 @@ interface Props {
 
 export default function ChatMessage({ message }: Props) {
     const { user } = useAuth()
+
+    if (message.type === 'System') {
+        if (!message.metadata) {
+            return null
+        }
+
+        return (
+            <div className="flex items-start gap-x-6 max-w-[80%] mb-6 mx-auto justify-center">
+                <p className="max-w-max px-3.5 py-2 rounded-md bg-muted text-black text-sm">
+                    <ChatSystemMessageContent meta={message.metadata as unknown as SystemMessageMeta} />
+                </p>
+            </div>
+        )
+    }
+
     const sent = message.participant.participantType === 'user' && user.id === message.participant.user.id
     const system = false
 
@@ -31,12 +48,12 @@ export default function ChatMessage({ message }: Props) {
                     {initials(name)}
                 </span>
                 {/* {image ? (
-          <img src={image} alt={name} className="size-full object-cover object-center" />
-        ) : (
-          <span className="text-white font-medium text bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
-            {initials(name)}
-          </span>
-        )} */}
+                        <img src={image} alt={name} className="size-full object-cover object-center" />
+                    ) : (
+                    <span className="text-white font-medium text bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
+                        {initials(name)}
+                    </span>
+                )} */}
             </div>
 
             <div

@@ -3,52 +3,33 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuth } from '@/contexts/AuthContext'
-import { useBusinessDirectory } from '@/features/business/hooks'
-import { AdminUser, ContractorUser, MixedBusinessDirectory, VAUser } from '@/features/business/schemas'
 import { OPEN_CREATE_INBOX_MESSAGE_MODAL } from '@/features/inbox/events'
 import { useCreateIndividualChatGroup } from '@/features/inbox/hooks'
+import { useInbox } from '@/features/inbox/hooks/use-inbox'
+import { InboxContact } from '@/features/inbox/schemas/inbox-contact.schema'
 import { useEvent } from '@/hooks'
 import { useDisclosure } from '@mantine/hooks'
 import { X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 export default function CreateIndividualChatModal() {
     const { user } = useAuth()
     const { on } = useEvent()
     const [opened, handlers] = useDisclosure(false)
-    const [members, setMembers] = useState<MixedBusinessDirectory[]>([])
     const { mutate, isPending } = useCreateIndividualChatGroup()
-    const userMembers = members.filter((member) => member.role !== 'client') as (AdminUser | VAUser | ContractorUser)[]
+    const { contacts } = useInbox()
 
-    const {
-        data: businessDirectory,
-        isLoading: isLoadingBusinessDirectory,
-        refetch: refetchBusinessDirectory
-    } = useBusinessDirectory()
+    // Filter contacts to only show users (not clients) and exclude current user
+    const userMembers = contacts.filter((contact): contact is InboxContact => {
+        return contact.role !== 'client' && 'userId' in contact && contact.userId !== user?.id
+    })
 
     // Handle opening the modal
     useEffect(() => {
         return on(OPEN_CREATE_INBOX_MESSAGE_MODAL, () => {
             handlers.open()
-
-            if (!isLoadingBusinessDirectory) {
-                refetchBusinessDirectory()
-            }
         })
-    }, [on, handlers, isLoadingBusinessDirectory, refetchBusinessDirectory])
-
-    useEffect(() => {
-        if (businessDirectory && !isLoadingBusinessDirectory) {
-            setMembers(
-                [
-                    businessDirectory.data.admin,
-                    ...businessDirectory.data.vas,
-                    ...businessDirectory.data.contractors,
-                    ...businessDirectory.data.clients
-                ].filter((participant) => (participant.role !== 'client' ? participant.userId !== user?.id : true))
-            )
-        }
-    }, [businessDirectory, isLoadingBusinessDirectory, user?.id])
+    }, [on, handlers])
 
     return (
         <Dialog open={opened} onOpenChange={(opened) => (opened ? handlers.open() : handlers.close())}>
@@ -64,7 +45,7 @@ export default function CreateIndividualChatModal() {
                 </DialogHeader>
 
                 <div className="flex flex-col gap-y-4">
-                    {isLoadingBusinessDirectory ? (
+                    {contacts.length === 0 ? (
                         <Skeleton className="w-full h-10" />
                     ) : (
                         <>
@@ -99,7 +80,7 @@ export default function CreateIndividualChatModal() {
                                                         className="h-8 w-24 rounded-sm"
                                                         disabled={isPending}
                                                         onClick={() =>
-                                                            mutate(participant.userId, {
+                                                            mutate((participant as any).userId, {
                                                                 onSuccess: () => handlers.close()
                                                             })
                                                         }

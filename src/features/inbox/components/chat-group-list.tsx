@@ -1,10 +1,7 @@
-import { useAuth } from '@/contexts/AuthContext'
-import { usePresence } from '@/hooks/use-presence'
 import { Fragment } from 'react'
 import { ChatContact } from '.'
-import { useChatGroups } from '../hooks'
-import { ChatGroupModel, ChatGroupUserParticipantModel } from '../schemas'
-import { useInboxStore } from '../stores'
+import { useInbox } from '../hooks/use-inbox'
+import { ChatGroupModel } from '../schemas'
 
 interface Props {
     activeChatGroupId: ChatGroupModel['id']
@@ -12,27 +9,18 @@ interface Props {
 }
 
 export default function ChatGroupList() {
-    const { user } = useAuth()
-    const { data: chatGroups } = useChatGroups()
-    const { setActiveChatId } = useInboxStore()
-    const { isOnline } = usePresence()
+    const { chats } = useInbox()
+    const { setActiveChatId } = useInbox()
 
     return (
         <Fragment>
-            {chatGroups?.data.length === 0 && (
+            {chats.length === 0 && (
                 <div className="grow flex items-center justify-center p-4 h-full">
                     <p className="text-sm text-muted-foreground">No chats yet 😢</p>
                 </div>
             )}
 
-            {chatGroups?.data.map((chatGroup) => {
-                const otherParticipants = chatGroup.participants.filter(
-                    (p) => p.participantType === 'user' && p.participantId !== user?.id
-                )
-                const otherUserParticipants = otherParticipants.filter(
-                    (p) => p.participantType === 'user'
-                ) as ChatGroupUserParticipantModel[]
-
+            {chats.map((chatGroup) => {
                 return (
                     <ChatContact
                         key={chatGroup.id}
