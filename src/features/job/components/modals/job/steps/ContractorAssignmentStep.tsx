@@ -16,6 +16,9 @@ interface ContractorAssignmentStepProps {
   onContractorCountUpdate?: (count: number) => void
   isStepValid?: boolean
   validationMessage?: string
+  selectedContractors?: string[]
+  priorityContractors?: string[]
+  contractorCount?: number
 }
 
 const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
@@ -27,7 +30,10 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   onContractorSelection,
   onContractorCountUpdate,
   isStepValid = false,
-  validationMessage = ''
+  validationMessage = '',
+  selectedContractors: parentSelectedContractors = [],
+  priorityContractors: parentPriorityContractors = [],
+  contractorCount: parentContractorCount = 0
 }) => {
   // Availability toggles removed; availability comes from Step 2 date/time
 
@@ -45,7 +51,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   // Contractors state
   const [contractors, setContractors] = useState<any[]>([])
   const [allContractorsData, setAllContractorsData] = useState<any[]>([]) // Store original contractor data with tags
-  const [selectedContractors, setSelectedContractors] = useState<string[]>([])
+  const [selectedContractors, setSelectedContractors] = useState<string[]>(parentSelectedContractors)
   const [isLoadingContractors, setIsLoadingContractors] = useState(false)
 
   // Priority mode state
@@ -85,6 +91,15 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
         : [...prev, tag]
     )
   }
+
+  // Sync parent state with local state
+  useEffect(() => {
+    setSelectedContractors(parentSelectedContractors)
+    setPriorityList(parentPriorityContractors.map(id => ({ id })))
+    if (onContractorCountUpdate) {
+      onContractorCountUpdate(parentContractorCount)
+    }
+  }, [parentSelectedContractors, parentPriorityContractors, parentContractorCount, onContractorCountUpdate])
 
   // Load tags immediately when component mounts
   useEffect(() => {
@@ -484,6 +499,16 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
       if (onContractorCountUpdate) {
         onContractorCountUpdate(finalContractors.length)
       }
+      
+      // Auto-select all visible contractors
+      const allContractorIds = finalContractors.map(c => c.id)
+      setSelectedContractors(allContractorIds)
+      
+      // Immediately update parent component with all contractors
+      if (onContractorSelection) {
+        console.log('Auto-selecting all visible contractors:', allContractorIds)
+        onContractorSelection(allContractorIds, allContractorIds)
+      }
     } catch (error) {
       console.error('Error fetching contractors:', error)
       setContractors([])
@@ -497,15 +522,20 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
   }
 
   const handleContractorSelect = (contractorId: string) => {
+    console.log('handleContractorSelect called with:', contractorId)
+    console.log('Current selectedContractors:', selectedContractors)
+    
     const newSelected = selectedContractors.includes(contractorId) 
       ? selectedContractors.filter(id => id !== contractorId)
       : [...selectedContractors, contractorId]
     
+    console.log('New selected contractors:', newSelected)
     setSelectedContractors(newSelected)
     
     // Immediately update parent component
     if (onContractorSelection) {
       const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : newSelected
+      console.log('Contractor selection in step:', { newSelected, priorityIds, isPriorityMode })
       onContractorSelection(newSelected, priorityIds)
     }
   }
@@ -556,6 +586,7 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
     if (onContractorSelection) {
       const contractorIds = selectedContractors
       const priorityIds = isPriorityMode ? priorityList.map(c => c.id) : selectedContractors
+      console.log('Next button - passing contractors to parent:', { contractorIds, priorityIds, isPriorityMode })
       onContractorSelection(contractorIds, priorityIds)
     }
     onNext()
@@ -819,7 +850,11 @@ const ContractorAssignmentStep: React.FC<ContractorAssignmentStepProps> = ({
                   key={contractor.id}
                   className={`border rounded-lg p-4 flex items-center gap-4 ${getMatchColor(matchPercentage)}`}
                 >
-                 
+                  <Checkbox
+                    checked={true}
+                    disabled={true}
+                    className="mr-2"
+                  />
                   <div className="flex-1">
                     <div className="font-medium text-sm flex items-center gap-2">
                       <span className="text-lg font-bold text-blue-600">#{index + 1}</span>
