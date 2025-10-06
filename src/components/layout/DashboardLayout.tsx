@@ -145,7 +145,8 @@ const DashboardHeader = ({
                                         <div>
                                             <span className="text-[#1F2937] text-sm font-semibold">
                                                 {(() => {
-                                                    const displayFirst = profile?.firstName || user?.firstName || 'no name'
+                                                    const displayFirst =
+                                                        profile?.firstName || user?.firstName || 'no name'
                                                     const displayLast = profile?.lastName || user?.lastName || 'no name'
                                                     console.log('🔄 Header display:', {
                                                         profileFirstName: profile?.firstName,
@@ -367,7 +368,7 @@ const DashboardLayout = () => {
                     } as React.CSSProperties
                 }
             >
-                <div className="flex min-h-screen lg:w-full bg-[#F5F8FF]">
+                <div className="flex min-h-screen w-full bg-[#F5F8FF]">
                     <AppSidebar />
                     <div className="flex flex-col flex-1">
                         <DashboardHeader profile={profile} user={user} handleSignOut={handleSignOut} />

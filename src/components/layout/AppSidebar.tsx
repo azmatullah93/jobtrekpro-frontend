@@ -146,6 +146,12 @@ export function AppSidebar() {
     const { state, isMobile, toggleSidebar } = useSidebar()
     const location = useLocation()
     const currentPath = location.pathname
+    const userFullName = user
+        ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.businessName || user.email
+        : ''
+    const userEmail = user?.email || profile?.business_email || 'email@example.com'
+    const userAvatar =
+        (user?.picture && user.picture.trim().length > 0 ? user.picture : null) || profile?.logo_url || null
 
     const handleSignOut = async () => {
         try {
@@ -293,6 +299,46 @@ export function AppSidebar() {
                     <>
                         {isMobile ? (
                             <div className="px-2 space-y-4">
+                                {user && (
+                                    <div className="bg-[#F6F7F9] border-[1px] border-[#D1D5DB] rounded-[12px] px-3 py-3 flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            {loading ? (
+                                                <div className="w-[44px] h-[44px] rounded-full bg-gray-200 animate-pulse" />
+                                            ) : userAvatar ? (
+                                                <img
+                                                    src={userAvatar}
+                                                    alt={userFullName || 'User Avatar'}
+                                                    className="w-[44px] h-[44px] rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-[44px] h-[44px] rounded-full bg-[#0051FE]/10 flex items-center justify-center">
+                                                    <span className="text-base font-semibold text-[#0051FE]">
+                                                        {(userFullName || userEmail)?.charAt(0).toUpperCase() || 'U'}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div className="flex flex-col">
+                                                <span className="text-sm font-semibold text-[#1F2937] mb-[7px]">
+                                                    {userFullName || 'Account User'}
+                                                </span>
+                                                <span className="text-xs text-[#6B7280] truncate max-w-[140px]">
+                                                    {userEmail}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={handleSignOut}
+                                            className="bg-[#FFEAEA] hover:bg-[#FFD6D6] text-[#FE0004] text-xs font-medium px-3 py-2 rounded-[10px] transition-all flex items-center gap-2"
+                                        >
+                                            <img
+                                                src="../assets/images/Logout.png"
+                                                alt="Logout"
+                                                className="w-[18px] h-[18px]"
+                                            />
+                                            <span>Logout</span>
+                                        </button>
+                                    </div>
+                                )}
                                 {/* Row 1: Main Menu & Team Management */}
                                 <div className="grid grid-cols-2 gap-4 items-start">
                                     {renderMenuGroup('Main Menu', menuItems)}
@@ -303,29 +349,9 @@ export function AppSidebar() {
                                     {renderMenuGroup('Task Management', taskManagementItems)}
                                     {renderMenuGroup('Billing & Invoicing', billingItems)}
                                 </div>
-                                {/* Row 3: Settings & Controls and Profile */}
+                                {/* Row 3: Settings & Controls */}
                                 <div className="grid grid-cols-2 gap-4 items-start">
                                     {renderMenuGroup('Settings & Controls', settingsItems)}
-                                    {/* Profile group with Logout */}
-                                    <SidebarGroup className="w-full -p-2">
-                                        <SidebarGroupLabel className="text-[#202020] font-regular text-[13px] opacity-70 mb-[10px] pl-[16px] flex items-center">
-                                            Profile
-                                        </SidebarGroupLabel>
-                                        <SidebarGroupContent>
-                                            <SidebarMenu className="w-full">
-                                                <SidebarMenuItem>
-                                                    <SidebarMenuButton asChild>
-                                                        <button
-                                                            onClick={handleSignOut}
-                                                            className="w-full h-[44px] pl-4 pr-2 flex items-center justify-start gap-[8px] text-[13px] font-regular transition-all duration-200 rounded-[10px] hover:bg-[#FFEAEA] hover:text-[#FE0004] text-[#FE0004]"
-                                                        >
-                                                            <span className="truncate">Logout</span>
-                                                        </button>
-                                                    </SidebarMenuButton>
-                                                </SidebarMenuItem>
-                                            </SidebarMenu>
-                                        </SidebarGroupContent>
-                                    </SidebarGroup>
                                 </div>
                             </div>
                         ) : (
@@ -379,48 +405,6 @@ export function AppSidebar() {
                         </p>
                     </div>
                 )}
-                {/* {user?.role !== 'va_admin' ? (
-
-                ) : (
-                    renderMenuGroup('Settings', [
-                        {
-                            title: 'Settings',
-                            url: '/dashboard/settings',
-                            icon: IconSettings
-                        }
-                    ])
-                )} */}
-
-                {/* { title: 'Dashboard', url: '/dashboard', icon: IconShape }, */}
-                {/* { title: 'Calendar', url: '/dashboard/calendar', icon: IconCalendar }, */}
-                {/* { title: 'Payouts', url: '/dashboard/payouts', icon: IconPayout }, */}
-                {/* { title: 'Inbox', url: '/dashboard/inbox', icon: IconInbox }, */}
-
-                {/* <SidebarGroup className="px-2 mt-4">
-          <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground/80 mb-2 px-2">
-            VA Portal
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu className="space-y-1">
-              {vaMenuItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      className={`${getNavCls(
-                        isActive(item.url),
-                      )} rounded-lg mx-2 px-3 py-2.5 flex items-center gap-3 text-sm font-medium transition-all duration-200 hover-scale`}>
-                      <item.icon className="h-5 w-5 flex-shrink-0" />
-                      {!collapsed && (
-                        <span className="truncate">{item.title}</span>
-                      )}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup> */}
             </SidebarContent>
         </Sidebar>
     )
