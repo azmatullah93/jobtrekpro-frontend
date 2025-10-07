@@ -43,6 +43,7 @@ interface JobEditModalProps {
   technicians: string[];
   jobTypes: string[];
   isCreating?: boolean;
+  isJobAccepted?: boolean;
 }
 
 export const JobEditModal: React.FC<JobEditModalProps> = ({
@@ -53,7 +54,8 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
   onDelete,
   technicians,
   jobTypes,
-  isCreating = false
+  isCreating = false,
+  isJobAccepted = false
 }) => {
   const [formData, setFormData] = useState<Job>({
     id: '',
@@ -132,6 +134,16 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
           <DialogTitle>
             {isCreating ? 'Create New Job' : 'Edit Job'}
           </DialogTitle>
+          {isJobAccepted && !isCreating && (
+            <div className="mt-2 p-3 bg-yellow-50 border border-yellow-200 rounded-md">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                <span className="text-sm text-yellow-800 font-medium">
+                  This job has been accepted by a contractor and cannot be edited or deleted.
+                </span>
+              </div>
+            </div>
+          )}
         </DialogHeader>
 
         <div className="grid gap-6 py-4">
@@ -144,6 +156,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Enter job title"
+                disabled={isJobAccepted}
               />
             </div>
             <div>
@@ -153,6 +166,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 value={formData.client}
                 onChange={(e) => setFormData({ ...formData, client: e.target.value })}
                 placeholder="Enter client name"
+                disabled={isJobAccepted}
               />
             </div>
           </div>
@@ -164,6 +178,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
               <Select
                 value={formData.jobType}
                 onValueChange={(value) => setFormData({ ...formData, jobType: value })}
+                disabled={isJobAccepted}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -180,6 +195,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
               <Select
                 value={formData.technician || ''}
                 onValueChange={(value) => setFormData({ ...formData, technician: value })}
+                disabled={isJobAccepted}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select technician" />
@@ -226,6 +242,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
                   className="w-24"
+                  disabled={isJobAccepted}
                 />
               </div>
             </div>
@@ -260,6 +277,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                   className="w-24"
+                  disabled={isJobAccepted}
                 />
               </div>
             </div>
@@ -272,6 +290,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
               <Select
                 value={formData.status}
                 onValueChange={(value: any) => setFormData({ ...formData, status: value })}
+                disabled={isJobAccepted}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -290,6 +309,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
               <Select
                 value={formData.priority}
                 onValueChange={(value: any) => setFormData({ ...formData, priority: value })}
+                disabled={isJobAccepted}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -307,6 +327,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 type="number"
                 value={formData.estimatedDuration}
                 onChange={(e) => setFormData({ ...formData, estimatedDuration: parseInt(e.target.value) || 60 })}
+                disabled={isJobAccepted}
               />
             </div>
           </div>
@@ -320,6 +341,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 value={formData.location || ''}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                 placeholder="Enter job location"
+                disabled={isJobAccepted}
               />
             </div>
             <div>
@@ -330,6 +352,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 value={formData.totalAmount || ''}
                 onChange={(e) => setFormData({ ...formData, totalAmount: parseFloat(e.target.value) || undefined })}
                 placeholder="0.00"
+                disabled={isJobAccepted}
               />
             </div>
           </div>
@@ -343,6 +366,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Enter job description"
               rows={3}
+              disabled={isJobAccepted}
             />
           </div>
 
@@ -353,6 +377,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                 id="recurring"
                 checked={isRecurring}
                 onCheckedChange={setIsRecurring}
+                disabled={isJobAccepted}
               />
               <Label htmlFor="recurring" className="flex items-center gap-2">
                 <Repeat className="h-4 w-4" />
@@ -376,6 +401,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                         }
                       })
                     }
+                    disabled={isJobAccepted}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -403,6 +429,7 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
                         }
                       })
                     }
+                    disabled={isJobAccepted}
                   />
                 </div>
               </div>
@@ -413,7 +440,11 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
         <DialogFooter className="flex justify-between">
           <div>
             {!isCreating && formData.id && (
-              <Button variant="destructive" onClick={handleDelete}>
+              <Button 
+                variant="destructive" 
+                onClick={handleDelete}
+                disabled={isJobAccepted}
+              >
                 Delete Job
               </Button>
             )}
@@ -422,7 +453,10 @@ export const JobEditModal: React.FC<JobEditModalProps> = ({
             <Button variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button onClick={handleSave}>
+            <Button 
+              onClick={handleSave}
+              disabled={isJobAccepted}
+            >
               {isCreating ? 'Create Job' : 'Save Changes'}
             </Button>
           </div>

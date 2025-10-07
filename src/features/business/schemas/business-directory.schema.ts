@@ -2,17 +2,19 @@ import { UserModelSchema, UserRole } from '@/features/user/user.schema'
 import z from 'zod'
 
 export const DirectoryUserSchema = z.object({
-    userId: UserModelSchema.shape.id,
+    id: z.string(),
     name: z.string(),
     avatar: z.string().nullish(),
     role: UserRole
 })
 
-const AdminUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('owner') })
-const VAUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('va_admin') })
-const ContractorUserSchema = DirectoryUserSchema.extend({ id: z.string(), role: z.literal('contractor') })
-const ClientUserSchema = DirectoryUserSchema.omit({ userId: true }).extend({
-    id: z.string(),
+const AdminUserSchema = DirectoryUserSchema.extend({ userId: UserModelSchema.shape.id, role: z.literal('owner') })
+const VAUserSchema = DirectoryUserSchema.extend({ userId: UserModelSchema.shape.id, role: z.literal('va_admin') })
+const ContractorUserSchema = DirectoryUserSchema.extend({
+    userId: UserModelSchema.shape.id,
+    role: z.literal('contractor')
+})
+const ClientUserSchema = DirectoryUserSchema.extend({
     role: z.literal('client')
 })
 

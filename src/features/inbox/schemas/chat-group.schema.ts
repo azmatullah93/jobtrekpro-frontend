@@ -37,4 +37,7 @@ export const CreateChatGroupSchema = z.object({
         .max(30)
 })
 
+export const UpdateChatGroupSchema = CreateChatGroupSchema.pick({ name: true, participants: true })
+
 export type CreateChatGroup = z.infer<typeof CreateChatGroupSchema>
+export type UpdateChatGroup = z.infer<typeof UpdateChatGroupSchema>

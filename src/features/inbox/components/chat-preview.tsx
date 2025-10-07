@@ -1,27 +1,28 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/contexts/AuthContext'
+import { useEvent } from '@/hooks'
 import { usePresence } from '@/hooks/use-presence'
 import { cn, initials } from '@/lib/utils'
 import { useHotkeys } from '@mantine/hooks'
 import { ChatMessageComposer } from '.'
-import { useChatGroup } from '../hooks'
-import { ChatGroupModel, ChatGroupUserParticipantModel } from '../schemas'
-import { useInboxStore } from '../stores'
+import { OPEN_EDIT_INBOX_GROUP_MODAL } from '../events'
+import { useInbox } from '../hooks/use-inbox'
+import { ChatGroupUserParticipantModel } from '../schemas'
 import ChatActivityStatus from './chat-activity-status'
 import ChatMessageArea from './chat-message-area'
 
-interface Props {
-    chatGroupId: ChatGroupModel['id']
-}
-
 export default function ChatPreview() {
     const { user } = useAuth()
-    const { activeChatId, setActiveChatId } = useInboxStore()
-    const { data: chatGroup, isLoading } = useChatGroup(activeChatId)
+    const { activeChatId, activeChat, setActiveChatId } = useInbox()
     const { isOnline } = usePresence()
+    const { emit } = useEvent()
+
+    // Use activeChat from context instead of making separate API call
+    const chatGroup = activeChat
+    const isLoading = !chatGroup && !!activeChatId
 
     const otherParticipants =
-        chatGroup?.data.participants.filter((p) => p.participantType === 'user' && p.participantId !== user?.id) || []
+        chatGroup?.participants.filter((p) => p.participantType === 'user' && p.participantId !== user?.id) || []
     const otherUserParticipants = otherParticipants.filter(
         (p) => p.participantType === 'user'
     ) as ChatGroupUserParticipantModel[]
@@ -36,8 +37,7 @@ export default function ChatPreview() {
         )
     }
 
-    const name =
-        chatGroup?.data.type === 'Individual' ? otherUserParticipants[0].user.profile.firstName : chatGroup?.data.name
+    const name = chatGroup?.type === 'Individual' ? otherUserParticipants[0]?.user.profile.firstName : chatGroup?.name
 
     return (
         <>
@@ -49,11 +49,11 @@ export default function ChatPreview() {
                         <span className="text-white font-medium text bg-blue-500 w-full h-full rounded-full flex items-center justify-center">
                             {initials(name)}
                         </span>
-                        {chatGroup.data.type === 'Individual' && (
+                        {chatGroup.type === 'Individual' && (
                             <div
                                 className={cn(
                                     'absolute bottom-0 right-0 border-[3px] border-white size-4 rounded-full',
-                                    isOnline(otherUserParticipants[0].user.id) ? 'bg-[#02B25F]' : 'bg-[#CECDCD]'
+                                    isOnline(otherUserParticipants[0]?.user.id) ? 'bg-[#02B25F]' : 'bg-[#CECDCD]'
                                 )}
                             />
                         )}
@@ -71,15 +71,15 @@ export default function ChatPreview() {
                         <>
                             <span className="text-lg font-semibold">{name}</span>
                             <span className="text-[#6B7280] line-clamp-1">
-                                {chatGroup.data.type === 'Group' ? (
+                                {chatGroup.type === 'Group' ? (
                                     <>
                                         You{otherUserParticipants.length === 1 ? ' and ' : ', '}
-                                        {`${otherUserParticipants[0].user.profile.firstName}`}
+                                        {`${otherUserParticipants[0]?.user.profile.firstName}`}
                                         {otherUserParticipants.length > 1 &&
                                             `, and ${otherUserParticipants.length - 1} others`}
                                     </>
                                 ) : (
-                                    <ChatActivityStatus userId={otherUserParticipants[0].user.id} />
+                                    <ChatActivityStatus userId={otherUserParticipants[0]?.user.id} />
                                 )}
                             </span>
                         </>
@@ -97,17 +97,17 @@ export default function ChatPreview() {
                 )}
 
                 <div className="flex items-center gap-x-2 divide-[#D1D5DB]">
-                    {isLoading ? (
-                        <Skeleton className="h-6 w-24 rounded shrink-0" />
-                    ) : (
-                        <span className="text-primary font-medium">View Job</span>
-                    )}
-                    <span className="w-px h-4 bg-[#D1D5DB]" />
-                    {isLoading ? (
-                        <Skeleton className="h-6 w-24 rounded shrink-0" />
-                    ) : (
-                        <span className="text-primary font-medium">Client Info</span>
-                    )}
+                    {chatGroup?.type === 'Group' &&
+                        (isLoading ? (
+                            <Skeleton className="h-6 w-24 rounded shrink-0" />
+                        ) : (
+                            <span
+                                className="text-primary font-medium"
+                                onClick={() => emit(OPEN_EDIT_INBOX_GROUP_MODAL)}
+                            >
+                                Edit Group
+                            </span>
+                        ))}
                 </div>
             </div>
 

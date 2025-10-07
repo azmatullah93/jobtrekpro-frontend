@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -309,13 +309,41 @@ const Contractors = () => {
     const rejectedContractors = contractors.filter((c) => c.status === 'rejected')
     const displayedContractors = contractors.filter((c) => ['approved', 'rejected'].includes(c.status))
 
-    // Pagination for Contractor Directory (fixed 2 rows x 4 cards = 8 per page)
-    const CARDS_PER_ROW = 4
-    const ROWS_PER_PAGE = 2
-    const CARDS_PER_PAGE = CARDS_PER_ROW * ROWS_PER_PAGE
+    // Responsive pagination layout for Contractor Directory
+    const [layoutConfig, setLayoutConfig] = useState({ cardsPerRow: 4, rowsPerPage: 2 })
+    const cardsPerPage = layoutConfig.cardsPerRow * layoutConfig.rowsPerPage
     const [currentPage, setCurrentPage] = useState(0)
 
-    const totalPages = Math.max(1, Math.ceil(displayedContractors.length / CARDS_PER_PAGE))
+    useEffect(() => {
+        if (typeof window === 'undefined') return
+
+        const calculateLayout = () => {
+            const width = window.innerWidth
+            if (width >= 1536) {
+                return { cardsPerRow: 4, rowsPerPage: 2 }
+            }
+            if (width >= 1280) {
+                return { cardsPerRow: 3, rowsPerPage: 2 }
+            }
+            if (width >= 768) {
+                return { cardsPerRow: 2, rowsPerPage: 2 }
+            }
+            return { cardsPerRow: 1, rowsPerPage: 2 }
+        }
+
+        const applyLayout = () => {
+            const next = calculateLayout()
+            setLayoutConfig((prev) =>
+                prev.cardsPerRow === next.cardsPerRow && prev.rowsPerPage === next.rowsPerPage ? prev : next
+            )
+        }
+
+        applyLayout()
+        window.addEventListener('resize', applyLayout)
+        return () => window.removeEventListener('resize', applyLayout)
+    }, [])
+
+    const totalPages = Math.max(1, Math.ceil(displayedContractors.length / cardsPerPage))
 
     useEffect(() => {
         if (currentPage > totalPages - 1) {
@@ -694,10 +722,10 @@ const Contractors = () => {
                     <div className="mx-auto">
                         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                             <div className="flex-1 min-w-0 ">
-                                <h1 className="text-[30px] font-bold tracking-tight text-[#000000]">
+                                <h1 className="lg:text-[30px] text-[24px] font-bold tracking-tight mb-[14px] lg:mb-[8px] text-[#000000]">
                                     Contractor Management
                                 </h1>
-                                <p className=" text-[14px] font-regular text-[#6B7280]">
+                                <p className=" text-[14px] font-regular text-[#6B7280] leading-[1.4]">
                                     Manage your contractor network, review applications, and track performance
                                 </p>
                             </div>
@@ -751,21 +779,21 @@ const Contractors = () => {
                                             + Add Contractor
                                         </Button>
                                     </DialogTrigger>
-                                    <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-y-auto p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                                        <DialogHeader className="mb-6">
-                                            <DialogTitle className="text-[45px] font-bold leading-[49.95px] text-center mb-8">
+                                    <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-[100vw] max-h-[90vh] rounded-xl overflow-y-auto p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+                                        <DialogHeader className="mb-4 sm:mb-6">
+                                            <DialogTitle className="text-2xl sm:text-[38px] lg:text-[45px] font-bold leading-tight sm:leading-[44px] lg:leading-[49.95px] text-center mb-6 sm:mb-8">
                                                 Contractor Onboarding
                                             </DialogTitle>
 
                                             {/* Steps Indicator */}
-                                            <div className="mb-8 mt-12">
+                                            <div className="mt-8 sm:mt-12 mb-6 sm:mb-8">
                                                 <div className="flex justify-center">
-                                                    <div className="flex flex-col items-center">
+                                                    <div className="flex flex-col items-center w-full px-2 sm:px-0">
                                                         {/* Colored background div - same width as four lines (169px * 4 = 676px) */}
-                                                        <div className="w-[686px] h-[48px] bg-[#F6F7F9] "></div>
+                                                        <div className="hidden sm:block w-[686px] h-[48px] bg-[#F6F7F9]"></div>
 
                                                         {/* Step indicator lines and labels */}
-                                                        <div className="flex items-start space-x-1">
+                                                        <div className="mt-4 sm:mt-0 flex items-start justify-between gap-4 sm:gap-1 overflow-x-auto w-full max-w-[686px] [&::-webkit-scrollbar]:hidden">
                                                             {[
                                                                 'Personal Information',
                                                                 'Skills & Experience',
@@ -774,12 +802,11 @@ const Contractors = () => {
                                                             ].map((step, index) => (
                                                                 <div
                                                                     key={index}
-                                                                    className="flex flex-col items-center"
-                                                                    style={{ width: '169px' }}
+                                                                    className="flex flex-col items-center flex-shrink-0 w-[130px] sm:w-[150px] lg:w-[169px]"
                                                                 >
                                                                     {/* Step indicator line */}
                                                                     <div
-                                                                        className={`w-full h-[8px] rounded-full ${
+                                                                        className={`w-full h-[6px] sm:h-[8px] rounded-full ${
                                                                             index + 1 < onboardingStep
                                                                                 ? 'bg-[#0051FE]'
                                                                                 : index + 1 === onboardingStep
@@ -788,7 +815,7 @@ const Contractors = () => {
                                                                         }`}
                                                                     ></div>
                                                                     {/* Step label */}
-                                                                    <span className="text-sm mt-2 text-center font-medium text-black">
+                                                                    <span className="mt-2 text-center font-medium text-black text-xs sm:text-sm">
                                                                         Step {index + 1} - {step}
                                                                     </span>
                                                                 </div>
@@ -1625,81 +1652,107 @@ const Contractors = () => {
 
             {!showInlineDetails && (
                 <div className="mx-auto py-4">
-                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-[13px] mb-8">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 lg:gap-[13px] gap-[10px] mb-8">
                         <Card className="h-[150px] w-full bg-[#ffffff] border-none">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                                <CardTitle className="2xl:text-[14px] text-[12px] text-[#000000] font-semibold">
                                     Total Contractors
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="flex gap-4 item-center">
-                                <img src="../assets/images/total.svg" className="w-[36px] h-[36px]" />
+                            <CardContent className="flex lg:gap-4 gap-[10px] item-center">
+                                <img
+                                    src="../assets/images/total.svg"
+                                    className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                />
                                 <div>
-                                    <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                                    <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold lg:mb-[4px]">
                                         {contractors.length}
                                     </div>
-                                    <p className="text-[12px] text-[#6B7280] font-medium">Active Network</p>
+                                    <p className="lg:text-[12px] text-[11px] text-[#6B7280] font-medium">
+                                        Active Network
+                                    </p>
                                 </div>
                             </CardContent>
                         </Card>
                         <Card className="border-none h-[150px] w-full bg-[#ffffff]">
-                            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                                <div className="flex flex-row items-center w-full justify-between">
-                                    <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                            <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between space-y-0 pb-5">
+                                <div className="flex w-full flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                                    <CardTitle className="2xl:text-[14px] text-[12px] text-[#000000] font-semibold">
                                         Pending Approval
                                     </CardTitle>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsPendingOpen(true)}
-                                        className="2xl:text-[14px] text-[11px] font-bold text-[#0051FE] hover:underline"
-                                    >
-                                        View Now
-                                    </button>
+                                    <div className="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsPendingOpen(true)}
+                                            className="2xl:text-[14px] text-[11px] font-bold text-[#0051FE] hover:underline"
+                                        >
+                                            View Now
+                                        </button>
+                                        <img
+                                            src="../assets/images/Expand_down.svg"
+                                            className="lg:w-[18px] lg:h-[18px] w-[16px] h-[16px]"
+                                        />
+                                    </div>
                                 </div>
-                                <img src="../assets/images/Expand_down.svg" className="w-[18px] h-[18px]" />
                             </CardHeader>
-                            <CardContent className="flex gap-4 item-center">
-                                <img src="../assets/images/pending.svg" className="w-[36px] h-[36px]" />
+                            <CardContent className="flex lg:gap-4 gap-[10px] item-center">
+                                <img
+                                    src="../assets/images/pending.svg"
+                                    className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                />
                                 <div>
-                                    <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                                    <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold lg:mb-[4px]">
                                         {pendingContractors.length}
                                     </div>
-                                    <p className="text-[12px] text-[#6B7280] font-medium">Needs review</p>
+                                    <p className="lg:text-[12px] text-[11px] text-[#6B7280] font-medium">
+                                        Needs review
+                                    </p>
                                 </div>
                             </CardContent>
                         </Card>
 
                         <Card className="border-0">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                                <CardTitle className="2xl:text-[14px] text-[12px] text-[#000000] font-semibold">
                                     Average Rating
                                 </CardTitle>
                             </CardHeader>
-                            <CardContent className="flex gap-4 item-center">
-                                <img src="../assets/images/average.svg" className="w-[36px] h-[36px]" />
+                            <CardContent className="flex lg:gap-4 gap-[10px] item-center">
+                                <img
+                                    src="../assets/images/average.svg"
+                                    className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                />
                                 <div>
-                                    <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
-                                        <div className="text-2xl font-bold">4.9/5.0</div>
+                                    <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold lg:mb-[4px]">
+                                        <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                                            4.9/5.0
+                                        </div>
                                     </div>
-                                    <p className="text-[12px] text-[#6B7280] font-medium">Across all contractors</p>
+                                    <p className="lg:text-[12px] text-[11px] text-[#6B7280] font-medium">
+                                        Across all contractors
+                                    </p>
                                 </div>
                             </CardContent>
                         </Card>
 
                         <Card className="border-0">
                             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-5">
-                                <CardTitle className="2xl:text-[14px] text-[13px] text-[#000000] font-semibold">
+                                <CardTitle className="2xl:text-[14px] text-[12px] text-[#000000] font-semibold">
                                     Monthly Growth
                                 </CardTitle>
                             </CardHeader>
 
-                            <CardContent className="flex gap-4 item-center">
+                            <CardContent className="flex lg:gap-4 gap-[10px] item-center">
                                 <img src="../assets/images/growth.svg" className="w-[36px] h-[36px]" />
                                 <div>
-                                    <div className="text-[32px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
-                                        <div className="text-2xl font-bold">+43%</div>
+                                    <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold lg:mb-[4px]">
+                                        <div className="lg:text-[32px] text-[25px] -mt-1 text-[#000000] w-[36px] h-[36px] font-bold mb-[4px]">
+                                            +43%
+                                        </div>
                                     </div>
-                                    <p className="text-[12px] text-[#6B7280] font-medium">New contractors</p>
+                                    <p className="lg:text-[12px] text-[11px] text-[#6B7280] font-medium">
+                                        New contractors
+                                    </p>
                                 </div>
                             </CardContent>
                         </Card>
@@ -1708,34 +1761,13 @@ const Contractors = () => {
                     {!showInlineDetails && (
                         <Card className="border-0">
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-[24px] text-[#000000] font-semibold flex items-center gap-2">
+                                <CardTitle className="lg:text-[24px] text-[22px] text-[#000000] font-semibold flex items-center gap-2">
                                     <img src="../assets/images/Work.svg" className="w-[18px] h-[18px]" />
                                     <span>Contractor Directory</span>
                                 </CardTitle>
                                 <CardDescription className="text-[14px] text-[#6B7280] font-regular">
                                     View and manage all contractors in your network
                                 </CardDescription>
-                                {/* Carousel Controls */}
-                                {/* <div className="flex items-center justify-end gap-2 mt-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-[28px] w-[28px] rounded-lg text-[#0051FE]"
-                    onClick={goPrev}
-                    disabled={currentPage === 0}
-                  >
-                    <ChevronLeft className="h-[20px] w-[20px]" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-[28px] w-[28px] rounded-lg text-[#0051FE]"
-                    onClick={goNext}
-                    disabled={currentPage >= totalPages - 1}
-                  >
-                    <ChevronRight className="h-[20px] w-[20px]" />
-                  </Button>
-                </div> */}
                             </CardHeader>
                             <CardContent>
                                 {loading ? (
@@ -1754,11 +1786,11 @@ const Contractors = () => {
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[13px] min-h-[500px] items-start">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-[13px] min-h-[500px] items-start">
                                             {displayedContractors
                                                 .slice(
-                                                    currentPage * CARDS_PER_PAGE,
-                                                    currentPage * CARDS_PER_PAGE + CARDS_PER_PAGE
+                                                    currentPage * cardsPerPage,
+                                                    currentPage * cardsPerPage + cardsPerPage
                                                 )
                                                 .map((contractor) => (
                                                     <div
@@ -1948,20 +1980,20 @@ const Contractors = () => {
             {showInlineDetails && selectedContractor && (
                 <div className="w-full py-0">
                     <Card className="border-0 rounded-none shadow-none bg-gradient-secondary/20">
-                        <div className=" flex flex-row items-center justify-between">
-                            <div className="text-[30px] font-bold tracking-tight text-[#000000]">
+                        <div className="flex flex-row items-center gap-[14px] mt-4 lg:mt-0 ">
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setShowInlineDetails(false)
+                                    setIsEditOnboarding(false)
+                                }}
+                                className="text-[#0051FE] font-semibold hover:text-blue-700 text-sm border-[#0051FE] rounded-[4px]"
+                            >
+                                <img src="/assets/images/back-button.svg" className="mr-1" alt="" />
+                                Back
+                            </Button>
+                            <div className="lg:text-[30px] text-[24px] font-bold tracking-tight text-[#000000]">
                                 Contractor Profile
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setShowInlineDetails(false)
-                                        setIsEditOnboarding(false)
-                                    }}
-                                >
-                                    <ArrowLeft className="h-4 w-4 mr-1" /> Back to Directory
-                                </Button>
                             </div>
                         </div>
                         <CardContent className="bg-transparent p-0">
@@ -1988,51 +2020,14 @@ const Contractors = () => {
                                                     {selectedContractor.firstName} {selectedContractor.lastName}
                                                 </div>
                                             </div>
-                                            {/* <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-[#0051FE] font-bold text-[16px] hover:bg-[#F5F8FF] hover:text-[#0051FE] "
-                        onClick={() => {
-                          // Open the existing modal in edit mode with prefilled data
-                          setIsDetailsOpen(true)
-                          setShowInlineDetails(false)
-                          setIsEditOnboarding(true)
-                          setOnboardingStep(1)
-                          setNewContractor({
-                            firstName: selectedContractor.firstName,
-                            lastName: selectedContractor.lastName,
-                            email: selectedContractor.email,
-                            phone: selectedContractor.phone || '',
-                            dateOfBirth: selectedContractor.dateOfBirth || '',
-                            specializations: selectedContractor.specializations || [],
-                            skillLevel: selectedContractor.skillLevel || '',
-                            yearsExperience: selectedContractor.yearsExperience || 0,
-                            hourlyRate: selectedContractor.hourlyRate || 0,
-                            homeBaseAddress: selectedContractor.homeBaseAddress || '',
-                            serviceRadius: selectedContractor.serviceRadius || 25,
-                            serviceAreas: selectedContractor.serviceAreas || [],
-                            hasVehicle: !!selectedContractor.hasVehicle,
-                            vehicleType: selectedContractor.vehicleType || '',
-                            ownsTools: !!selectedContractor.ownsTools,
-                            licenseNumber: selectedContractor.licenseNumber || '',
-                            licenseState: selectedContractor.licenseState || '',
-                            insuranceProvider: selectedContractor.insuranceProvider || '',
-                            emergencyContactName: selectedContractor.emergencyContactName || '',
-                            emergencyContactPhone: selectedContractor.emergencyContactPhone || ''
-                          })
-                        }}
-                      >
-                        Edit Profile
-                        <img src="/assets/images/Edit-Profile.svg" className="w-[18px] h-[18px] -ml-1" />
-                      </Button> */}
                                         </div>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] mt-5">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-[16px] mt-5">
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px] ">
                                                 <div className="flex items-start gap-2">
                                                     <img
                                                         src="/assets/images/email.png"
-                                                        className="w-[36px] h-[36px] " /* push icon down a bit */
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px] " /* push icon down a bit */
                                                         alt="email icon"
                                                     />
                                                     <div className="flex flex-col">
@@ -2048,7 +2043,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/phone.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Phone Number
@@ -2063,7 +2061,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/phone.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/phone.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col flex-1 min-w-0">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Address
@@ -2082,7 +2083,7 @@ const Contractors = () => {
                                                 <div className="flex items-start gap-[12px]">
                                                     <img
                                                         src="/assets/images/service.png"
-                                                        className="w-[36px] h-[36px]"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
                                                     />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
@@ -2104,7 +2105,7 @@ const Contractors = () => {
                                                 <div className="flex items-start gap-[12px]">
                                                     <img
                                                         src="/assets/images/status.png"
-                                                        className="w-[36px] h-[36px]"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
                                                     />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
@@ -2119,7 +2120,10 @@ const Contractors = () => {
 
                                             <div className="p-4 rounded-xl border-[#D1D5DB] border-[0.95px] bg-[#F6F7F9] h-[75px]">
                                                 <div className="flex items-start gap-[12px]">
-                                                    <img src="/assets/images/tag.png" className="w-[36px] h-[36px]" />
+                                                    <img
+                                                        src="/assets/images/tag.png"
+                                                        className="lg:w-[36px] lg:h-[36px] w-[32px] h-[32px]"
+                                                    />
                                                     <div className="flex flex-col">
                                                         <div className="text-[14px] font-medium text-[#6B7280] ">
                                                             Tag
@@ -2133,65 +2137,71 @@ const Contractors = () => {
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-1 md:grid-cols-4 gap-[13px]">
+                                    <div className="grid grid-cols-2 xl:grid-cols-4 gap-[13px]">
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Total Jobs
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
-                                                    src="/assets/images/cards.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    src="../assets/images/total-jobs.svg"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">60</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    60
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Jobs Completed
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
-                                                    src="/assets/images/cards.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    src="/assets/images/total-jobs.svg"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">52</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    52
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     On-Time Rate
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
-                                                    src="/assets/images/cards.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    src="/assets/images/one-time.png"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">97%</div>
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
+                                                    97%
+                                                </div>
                                             </CardContent>
                                         </Card>
                                         <Card className="border-none h-[129px]">
-                                            <CardHeader className="pb-5">
+                                            <CardHeader className="lg:pb-5 pb-4">
                                                 <CardTitle className="text-[14px] text-[#000000] font-semibold">
                                                     Pay Rate
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="flex items-center gap-[12px]">
                                                 <img
-                                                    src="/assets/images/cards.png"
-                                                    className="h-[36px] w-[36px]"
+                                                    src="/assets/images/pay-rate.png"
+                                                    className="h-[32px] w-[32px] lg:h-[36px] lg:w-[36px]"
                                                     alt=""
                                                 />
-                                                <div className="text-[32px] text-[#000000] font-bold">
+                                                <div className="lg:text-[32px] text-[25px] text-[#000000] font-bold">
                                                     ${selectedContractor.hourlyRate}/hr
                                                 </div>
                                             </CardContent>
@@ -2201,40 +2211,40 @@ const Contractors = () => {
                                     <div className="rounded-xl border-none">
                                         <div className="bg-[#FFFFFF] rounded-tr-[40px] rounded-tl-[40px] rounded-br-[12px] rounded-bl-[12px]">
                                             <Tabs defaultValue="history">
-                                                <TabsList className="grid h-[64px] rounded-[99px] w-full grid-cols-2 p-[4px] bg-[#DFE9FF] border border-border/50">
+                                                <TabsList className="grid lg:h-[64px] rounded-[99px] w-full grid-cols-2 p-[4px] bg-[#DFE9FF] border border-border/50">
                                                     <TabsTrigger
                                                         value="history"
-                                                        className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
+                                                        className="group lg:h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-xs lg:text-base text-[#000000]"
                                                     >
                                                         <img
                                                             src="/assets/images/job-history.png"
-                                                            className="h-[24px] w-[24px]"
+                                                            className="lg:h-[24px] lg:w-[24px] h-[20px] w-[20px]"
                                                             alt=""
                                                         />
                                                         Job History
                                                     </TabsTrigger>
                                                     <TabsTrigger
                                                         value="documents"
-                                                        className="group h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-[#000000]"
+                                                        className="group lg:h-[56px] rounded-[99px] flex items-center font-semibold justify-center gap-2 data-[state=active]:bg-white data-[state=active]:text-[#0051FE] text-xs lg:text-base text-[#000000]"
                                                     >
                                                         <img
                                                             src="/assets/images/documents.png"
-                                                            className="h-[24px] w-[24px]"
+                                                            className="lg:h-[24px] lg:w-[24px] h-[20px] w-[20px]"
                                                             alt=""
                                                         />
                                                         Documents & Media
                                                     </TabsTrigger>
                                                 </TabsList>
                                                 <TabsContent value="history">
-                                                    <div className="w-full overflow-x-auto p-5">
-                                                        <table className="w-full rounded-t-lg overflow-hidden">
+                                                    <div className="w-full overflow-x-auto lg:p-5">
+                                                        <table className="w-full rounded-t-lg overflow-x-auto">
                                                             <thead className="bg-[#f9f6f6] text-[#6B7280] font-bold text-[10px]">
                                                                 <tr className="text-left">
                                                                     <th className="py-2 px-3 first:rounded-tl-[8px] first:rounded-bl-[8px]">
                                                                         Date
                                                                     </th>
-                                                                    <th className="py-2 px-3">Client Name</th>
-                                                                    <th className="py-2 px-3">Service</th>
+                                                                    <th className="py-2 px-3 ">Client Name</th>
+                                                                    <th className="py-2 px-3 ">Service</th>
                                                                     <th className="py-2 px-3">Job Status</th>
                                                                     <th className="py-2 px-3 last:rounded-tr-[8px] last:rounded-br-[8px]">
                                                                         Amount
@@ -2745,11 +2755,20 @@ const Contractors = () => {
 
             {/* Pending Approval Modal */}
             <Dialog open={isPendingOpen} onOpenChange={setIsPendingOpen}>
-                <DialogContent className="w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                    <DialogHeader>
-                        <DialogTitle className="font-bold text-[30px] text-[#000000]">Pending Approval</DialogTitle>
+                <DialogContent
+                    closeButton={false}
+                    className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] rounded-xl overflow-hidden p-6 sm:p-10 lg:p-14 flex flex-col [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
+                >
+                    <DialogHeader className="mt-0 flex-row items-center justify-between space-y-0 text-left">
+                        <DialogTitle className="font-bold text-2xl lg:text-[30px] text-[#000000]">
+                            Pending Approval
+                        </DialogTitle>
+                        <DialogClose className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0051FE] text-white transition hover:bg-[#003ac0] focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 sm:h-9 sm:w-9">
+                            <X className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                            <span className="sr-only">Close</span>
+                        </DialogClose>
                     </DialogHeader>
-                    <div className="space-y-4 max-h-[70vh] overflow-y-auto">
+                    <div className="mt-2 sm:mt-8 space-y-4 max-h-[70vh] overflow-y-auto pr-1">
                         {pendingContractors.length === 0 ? (
                             <div className="text-center py-8 text-muted-foreground">
                                 {contractors.length === 0
@@ -2760,59 +2779,57 @@ const Contractors = () => {
                             pendingContractors.map((c) => (
                                 <div
                                     key={c.id}
-                                    className="flex h-[96px] items-center justify-between rounded-[12px] border-[#D1D5DB] border-[1px] p-6 bg-[#F6F7F9]"
+                                    className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-[12px] border-[#D1D5DB] border-[1px] p-4 sm:p-6 bg-[#F6F7F9]"
                                 >
-                                    <div className="flex items-center gap-5 flex-1">
-                                        <div className="h-[48px] w-[48px] rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+                                    <div className="flex items-start sm:items-center gap-4 sm:gap-5 flex-1">
+                                        <div className="h-12 w-12 sm:h-[48px] sm:w-[48px] rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                                             {c.firstName.charAt(0)}
                                             {c.lastName.charAt(0)}
                                         </div>
-                                        <div className="grid grid-cols-4 gap-8 text-sm flex-1">
-                                            <div>
-                                                <div className="text-[14px] font-semibold text-[#000000] mb-[16px]">
+                                        <div className="grid grid-cols-2 xs:grid-cols-2 xl:grid-cols-4 gap-4 lg:gap-8 text-sm flex-1 w-full">
+                                            <div className="space-y-1">
+                                                <div className="text-sm font-semibold text-[#000000]">Name</div>
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     Name
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
-                                                    {c.firstName} {c.lastName}
-                                                </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Service Type
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     {c.specializations?.[0] || '—'}
                                                 </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Application Date
                                                 </div>
-                                                <div className="font-medium text-[12px] text-[#000000]">
+                                                <div className="font-medium text-xs sm:text-sm text-[#000000]">
                                                     {c.createdAt || '—'}
                                                 </div>
                                             </div>
-                                            <div>
-                                                <div className="text-[12px] font-semibold text-[#000000] mb-[16px]">
+                                            <div className="space-y-1">
+                                                <div className="text-xs sm:text-sm font-semibold text-[#000000]">
                                                     Status
                                                 </div>
                                                 <Badge
                                                     variant="secondary"
-                                                    className="bg-[#FFDBD9] text-[#DA2323] font-semibold text-[13px] justify-center w-[122.23px] h-[22px] rounded-[3.81px] py-[4px] px-[7.62x]"
+                                                    className="bg-[#FFDBD9] text-[#DA2323] font-semibold whitespace-nowrap text-[11px] lg:text-[13px] justify-center lg:w-[122.23px] lg:h-[22px] rounded-[3.81px] lg:py-[4px] lg:px-[7.62x]"
                                                 >
                                                     Pending Approval
                                                 </Badge>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="flex items-center ml-8">
+                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-0 sm:ml-8 w-full sm:w-auto">
                                         <Button
                                             onClick={() => {
                                                 setSelectedContractor(c)
                                                 setIsPendingOpen(false)
                                                 setIsPendingDetailsOpen(true)
                                             }}
-                                            className="bg-[#0051FE] font-bold text-[14px] w-[149px] h-[39px] rounded-[8px] py-[11px] pr-[20px] pl-[21px] text-white "
+                                            className="bg-[#0051FE] font-bold text-[13px] lg:text-sm w-[141px] h-[35px] lg:w-[149px] lg:h-[39px] rounded-[8px] py-[10px] px-5 text-white"
                                         >
                                             {c.status === 'rejected' ? 'View Details' : 'View Application'}
                                         </Button>
@@ -2826,29 +2843,34 @@ const Contractors = () => {
 
             {/* Pending Details Modal */}
             <Dialog open={isPendingDetailsOpen} onOpenChange={setIsPendingDetailsOpen}>
-                <DialogContent className="w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ">
+                <DialogContent className="w-full sm:w-[90vw] lg:w-[80vw] max-w-none max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] p-6 sm:p-8 lg:p-10">
                     {selectedContractor && (
                         <>
                             <DialogHeader>
-                                <DialogTitle className="font-bold text-[30px] text-[#000000]">
-                                    {selectedContractor.status === 'rejected'
-                                        ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
-                                        : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
+                                <DialogTitle className="font-bold text-2xl sm:text-[30px] text-[#000000] text-center sm:text-left">
+                                    <span className="block sm:hidden">
+                                        {selectedContractor.status === 'rejected' ? 'Rejected' : 'Pending Approval'}
+                                    </span>
+                                    <span className="hidden sm:block">
+                                        {selectedContractor.status === 'rejected'
+                                            ? `Rejected - ${selectedContractor.firstName} ${selectedContractor.lastName}`
+                                            : `Pending Approval - ${selectedContractor.firstName} ${selectedContractor.lastName}`}
+                                    </span>
                                 </DialogTitle>
                             </DialogHeader>
-                            <div className="rounded-xl border p-6">
-                                <div className="flex items-center gap-4 mb-6">
+                            <div className="rounded-xl border p-4 sm:p-6">
+                                <div className="flex flex-col sm:flex-row items-start lg:items-center gap-4 mb-6 text-center sm:text-left">
                                     {selectedContractor.avatarUrl &&
                                     selectedContractor.avatarUrl !== 'null' &&
                                     selectedContractor.avatarUrl !== '' ? (
                                         <img
                                             src={selectedContractor.avatarUrl}
                                             alt="avatar"
-                                            className="h-[79px] w-[79px] rounded-full object-cover"
+                                            className="h-[60px] w-[60px] lg:h-[79px] lg:w-[79px] rounded-full object-cover"
                                         />
                                     ) : (
                                         <div
-                                            className={`h-[79px] w-[79px] rounded-full text-white flex items-center justify-center text-lg font-bold ${
+                                            className={`h-[60px] w-[60px] sm:h-[79px] sm:w-[79px] rounded-full text-white flex items-center justify-center text-lg sm:text-xl font-bold ${
                                                 selectedContractor.status === 'rejected' ? 'bg-red-500' : 'bg-primary'
                                             }`}
                                         >
@@ -2857,82 +2879,94 @@ const Contractors = () => {
                                         </div>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 ">
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Name</div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Profile.svg" alt="" />
                                             </div>
-                                            {selectedContractor.firstName} {selectedContractor.lastName}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.firstName} {selectedContractor.lastName}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">Email</div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="min-h-[36px] min-w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:min-h-[36px] sm:min-w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Message.svg" alt="" />
                                             </div>
-                                            {selectedContractor.email}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.email}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Phone Number
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Call.svg" alt="" />
                                             </div>
-                                            {selectedContractor.phone || 'Not provided'}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.phone || 'Not provided'}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Address
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Location.svg" alt="" />
                                             </div>
-                                            {selectedContractor.homeBaseAddress || 'Not provided'}
+                                            <span className="flex-1 min-w-0 break-words text-left">
+                                                {selectedContractor.homeBaseAddress || 'Not provided'}
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Pay Rate
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Pay.svg" alt="" />
                                             </div>
-                                            ${selectedContractor.hourlyRate || 'Unknown'}/hr
+                                            <span className="flex-1 min-w-0 text-left">
+                                                ${selectedContractor.hourlyRate || 'Unknown'}/hr
+                                            </span>
                                         </div>
                                     </div>
                                     <div>
                                         <div className="text-[14px] text-[#000000] font-semibold mb-[17px]">
                                             Service Type
                                         </div>
-                                        <div className="flex items-center gap-2 font-semibold text-[#000000] text-[22px]">
-                                            <div className="h-[36px] w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
+                                        <div className="flex items-start xl:items-center gap-3 font-semibold text-[#000000] text-base sm:text-xl xl:text-[22px]">
+                                            <div className="h-10 w-10 sm:h-[36px] sm:w-[36px] bg-[#3373FE] rounded-md flex items-center justify-center">
                                                 <img src="/assets/images/Service.svg" alt="" />
                                             </div>
-                                            {selectedContractor.specializations?.[0] || '—'}
+                                            <span className="flex-1 min-w-0 text-left">
+                                                {selectedContractor.specializations?.[0] || '—'}
+                                            </span>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                            <div className="flex items-center justify-end gap-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3 mt-6">
                                 {selectedContractor.status === 'pending' ? (
                                     <Button
                                         variant="destructive"
                                         onClick={() => handleRejectContractor(selectedContractor.id)}
-                                        className="w-[183px] h-[41px] rounded-[8px] font-bold text-[16px] "
+                                        className="w-full sm:w-[183px] h-[41px] rounded-[8px] font-bold text-sm sm:text-[16px]"
                                     >
                                         Reject Contractor
                                     </Button>
                                 ) : selectedContractor.status === 'rejected' ? (
-                                    <div className="text-sm text-muted-foreground px-4 py-2 bg-muted rounded-lg">
+                                    <div className="text-sm text-muted-foreground px-4 py-3 bg-muted rounded-lg text-center sm:text-left w-full sm:w-auto">
                                         Contractor has been rejected and cannot access the system
                                     </div>
                                 ) : null}

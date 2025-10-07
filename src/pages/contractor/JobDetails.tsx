@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, MouseEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
-import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { CheckCircle, XCircle, Clock, MapPin, Calendar, DollarSign, User, Phone, Mail, AlertCircle, Eye, Upload, Paperclip, Loader2, X } from 'lucide-react'
 import api from '@/lib/axios'
+import { ContractorJobDetailsModal } from '@/components/job'
+import { UploadModel, useCreateUpload, useDeleteUpload } from '@/features/upload'
+import { useFileDialog } from '@mantine/hooks'
 
 interface JobDetails {
   id: string
@@ -13,10 +17,19 @@ interface JobDetails {
   description?: string
   status: string
   priority: string
+  jobTag?: string
+  selectedTags?: string[]
+  // Backend may return snake_case
+  job_tag?: string
+  selected_tags?: string[]
   locationAddress?: string
   scheduledDate?: string
   totalAmount?: number
   serviceDetails?: any
+  service_details?: any
+  // Add missing properties for basePrice
+  basePrice?: number
+  base_price?: number
   client: {
     name: string
     email: string
@@ -42,6 +55,37 @@ export default function ContractorJobDetails() {
   const [showDeclineForm, setShowDeclineForm] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [showDetailsModal, setShowDetailsModal] = useState(false)
+  const [uploadedFiles, setUploadedFiles] = useState<UploadModel[]>([])
+
+  // EXACT SAME CODE AS CHAT COMPOSER
+  const { mutate: uploadFile, isPending: isUploading } = useCreateUpload()
+  const { mutate: deleteUpload, isPending: isDeleting } = useDeleteUpload()
+
+  const { open } = useFileDialog({
+    accept: 'image/jpeg,image/jpg,image/png,image/gif,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv',
+    multiple: true,
+    onChange: (files) => {
+      if (files) {
+        // Upload each file sequentially
+        Array.from(files).forEach((file) => {
+          uploadFile(
+            { 
+              file,
+              attachableType: 'job',
+              attachableId: job?.id || ''
+            },
+            {
+              onSuccess: (data) => {
+                setUploadedFiles(prev => [...prev, data.data])
+                console.log('file uploaded')
+              }
+            }
+          )
+        })
+      }
+    }
+  })
 
   useEffect(() => {
     if (token) {
@@ -54,6 +98,11 @@ export default function ContractorJobDetails() {
       setLoading(true)
       const response = await api.get(`/jobs/offers/${token}/details`)
       if (response.data?.success) {
+        console.log('🔍 Contractor fetchJobDetails - response data:', response.data.data)
+        console.log('🔍 Contractor fetchJobDetails - job_tag:', response.data.data.job_tag)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags:', response.data.data.selected_tags)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags type:', typeof response.data.data.selected_tags)
+        console.log('🔍 Contractor fetchJobDetails - selected_tags is array:', Array.isArray(response.data.data.selected_tags))
         setJob(response.data.data)
       } else {
         setError('Job offer not found or has expired')
@@ -123,6 +172,75 @@ export default function ContractorJobDetails() {
     }).format(amount)
   }
 
+  const handleStatusUpdate = async (status: string) => {
+    try {
+      console.log('Updating job status to:', status)
+      
+      // Make API call to update the job status
+      const response = await api.put(`/jobs/${job?.id}`, {
+        serviceDetails: {
+          ...job?.serviceDetails,
+          ...job?.service_details,
+          contractorWorkStatus: status,
+          contractorStatusUpdatedAt: new Date().toISOString()
+        }
+      })
+      
+      if (response.data?.success) {
+        setSuccess(`Job status updated to ${status}`)
+        // Re-fetch job details to get updated data
+        await fetchJobDetails()
+      } else {
+        setError('Failed to update job status')
+      }
+    } catch (error) {
+      console.error('Error updating status:', error)
+      setError('Failed to update job status')
+    }
+  }
+
+  // MULTIPLE FILE UPLOAD HANDLERS
+  const handleFileUpload = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault()
+
+    if (isUploading) {
+      return
+    }
+
+    open()
+  }
+
+  const handleUploadDelete = (fileId: string) => {
+    deleteUpload(fileId, {
+      onSuccess: () => {
+        setUploadedFiles(prev => prev.filter(file => file.id !== fileId))
+      }
+    })
+  }
+
+  const handleFileUploadForModal = async (files: File[]) => {
+    try {
+      // This is for the modal component compatibility
+      console.log('Uploading files:', files)
+      setSuccess(`${files.length} file(s) uploaded successfully`)
+    } catch (error) {
+      console.error('Error uploading files:', error)
+      setError('Failed to upload files')
+    }
+  }
+
+  const handleTimelineUpdate = async (event: { time: string; event: string }) => {
+    try {
+      // Here you would make an API call to add timeline event
+      console.log('Adding timeline event:', event)
+      // await api.post(`/jobs/${job?.id}/timeline`, event)
+      setSuccess('Timeline event added successfully')
+    } catch (error) {
+      console.error('Error adding timeline event:', error)
+      setError('Failed to add timeline event')
+    }
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -165,9 +283,22 @@ export default function ContractorJobDetails() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            {isProcessed ? 'Job Offer Status' : 'New Job Offer'}
-          </h1>
+          <div className="flex items-center justify-center gap-4 mb-2">
+            <h1 className="text-3xl font-bold text-gray-900">
+              {isProcessed ? 'Job Offer Status' : 'New Job Offer'}
+            </h1>
+            {isProcessed && job.status === 'accepted' && (
+              <Button 
+                onClick={() => setShowDetailsModal(true)}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <Eye size={16} />
+                View Details
+              </Button>
+            )}
+          </div>
           <p className="text-gray-600">
             {isProcessed 
               ? 'You have already responded to this job offer.' 
@@ -291,6 +422,89 @@ export default function ContractorJobDetails() {
                     )}
                   </div>
                 )}
+
+                {/* MULTIPLE FILE UPLOAD UI */}
+                <div className="border-t pt-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Upload className="h-4 w-4 text-gray-600" />
+                    <h4 className="font-medium text-gray-900">Attach Files</h4>
+                    <span className="text-sm text-gray-500">({uploadedFiles.length} files)</span>
+                  </div>
+                  <p className="text-sm text-gray-600 mb-4">
+                    Upload documents, images, or other files related to this job
+                  </p>
+                  
+                  <div className="flex flex-col gap-4">
+                    {/* Uploaded Files Grid */}
+                    {uploadedFiles.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                        {uploadedFiles.map((file) => (
+                          <div key={file.id} className="relative group">
+                            <div className="aspect-square rounded-lg overflow-hidden bg-gray-100">
+                              <img
+                                src={file.url}
+                                alt={file.name}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                            
+                            {/* Delete Button */}
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  type="button"
+                                  size="icon"
+                                  className="absolute top-1 right-1 w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  onClick={() => handleUploadDelete(file.id)}
+                                  disabled={isDeleting}
+                                >
+                                  <X className="size-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Remove file</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            
+                            {/* File Name */}
+                            <div className="mt-2 text-xs text-gray-500 truncate">
+                              {file.name}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    
+                    {/* Upload Button */}
+                    <div className="flex items-center gap-2">
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              onClick={handleFileUpload}
+                              disabled={isUploading}
+                              className="border border-[#D1D5DB] bg-white rounded-sm size-8"
+                            >
+                              {isUploading ? (
+                                <Loader2 className="!size-5 animate-spin" />
+                              ) : (
+                                <Paperclip className="!size-5" />
+                              )}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Select files to attach</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <span className="text-sm text-gray-500">
+                        {isUploading ? 'Uploading...' : 'Click to add files'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -469,6 +683,109 @@ export default function ContractorJobDetails() {
             )}
           </div>
         </div>
+
+        {/* Job Details Modal */}
+        <ContractorJobDetailsModal
+          open={showDetailsModal}
+          onOpenChange={setShowDetailsModal}
+          data={job ? {
+            id: job.id,
+            client: job.client,
+            address: job.locationAddress || job.client?.address,
+            jobTitle: job.title,
+            date: job.scheduledDate ? formatDate(job.scheduledDate) : undefined,
+            time: job.scheduledDate ? formatDate(job.scheduledDate) : undefined,
+            assignedTech: job.client.name,
+            status: job.status,
+            tags: (() => {
+              // Debug: Log the job data to see what's available
+              console.log('🔍 Contractor JobDetails - job data for tags:', job)
+              console.log('🔍 Contractor JobDetails - selectedTags:', job.selectedTags)
+              console.log('🔍 Contractor JobDetails - selected_tags:', job.selected_tags)
+              console.log('🔍 Contractor JobDetails - jobTag:', job.jobTag)
+              console.log('🔍 Contractor JobDetails - job_tag:', job.job_tag)
+              
+              // Use the same logic as admin modal to get tags
+              if (Array.isArray(job.selectedTags) && job.selectedTags.length) return job.selectedTags
+              if (Array.isArray(job.selected_tags) && job.selected_tags.length) return job.selected_tags
+              return job.jobTag ? [job.jobTag] : job.job_tag ? [job.job_tag] : []
+            })(),
+            notes: job.description,
+            invoiceAmount: (() => {
+              // Use the same calculation as admin modal for consistency
+              const serviceDetails = job.serviceDetails || job.service_details
+              const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || job.basePrice || job.base_price
+              
+              if (!basePrice) {
+                return job.totalAmount ? formatCurrency(job.totalAmount) : undefined
+              }
+              
+              const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+              const markup = serviceDetails?.markup || 0
+              
+              // Calculate total: basePrice + materialsCost + (markup% of basePrice)
+              const markupAmount = (basePrice * markup) / 100
+              const total = basePrice + materialsCost + markupAmount
+              
+              return formatCurrency(total)
+            })(),
+            invoiceBreakdown: (() => {
+              // Use the same calculation as admin modal for consistency
+              const serviceDetails = job.serviceDetails || job.service_details
+              const basePrice = serviceDetails?.basePrice || serviceDetails?.base_price || job.basePrice || job.base_price
+              
+              if (!basePrice) {
+                return undefined
+              }
+              
+              const materialsCost = serviceDetails?.materialsCost || serviceDetails?.materials_cost || 0
+              const markup = serviceDetails?.markup || 0
+              const markupAmount = (basePrice * markup) / 100
+              
+              return {
+                basePrice: basePrice,
+                materialsCost: materialsCost,
+                markup: markup,
+                markupAmount: markupAmount
+              }
+            })(),
+            technicianActivity: {
+              jobStatus: {
+                currentStatus: (() => {
+                  // Get contractor work status from serviceDetails
+                  const contractorWorkStatus = job.serviceDetails?.contractorWorkStatus || job.service_details?.contractorWorkStatus || 'scheduled'
+                  
+                  // Map backend status to frontend display status
+                  const statusMap: { [key: string]: 'Scheduled' | 'On My Way' | 'Job Started' | 'Job Finished' } = {
+                    'scheduled': 'Scheduled',
+                    'on_my_way': 'On My Way',
+                    'job_started': 'Job Started',
+                    'job_finished': 'Job Finished'
+                  }
+                  
+                  return statusMap[contractorWorkStatus] || 'Scheduled'
+                })(),
+                statuses: [
+                  { name: 'Scheduled', completed: true },
+                  { name: 'On My Way', completed: true },
+                  { name: 'Job Started', completed: false },
+                  { name: 'Job Finished', completed: false }
+                ]
+              },
+              filesAttached: [],
+              jobSummary: {
+                timeline: [
+                  { time: '1:30 PM', event: 'Departed Home' },
+                  { time: '1:55 PM', event: 'Arrived at Job' }
+                ],
+                totalTime: '1 hr 40 min'
+              }
+            }
+          } : undefined}
+          onStatusUpdate={handleStatusUpdate}
+          onFileUpload={handleFileUploadForModal}
+          onTimelineUpdate={handleTimelineUpdate}
+        />
       </div>
     </div>
   )

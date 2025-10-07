@@ -48,6 +48,7 @@ import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
 import ClientPaymentSetup from './pages/ClientPaymentSetup'
+import EstimateResponse from './pages/EstimateResponse'
 import PresenceProvider from './providers/presence-provider'
 
 const App = () => (
@@ -72,6 +73,8 @@ const App = () => (
                             <Route path="/job-offer/:token" element={<ContractorJobDetails />} />
                             <Route path="/client/payment-setup" element={<ClientPaymentSetup />} />
                             <Route path="/client/payment-setup/success" element={<ClientPaymentSetup />} />
+                            <Route path="/estimate/:id/:action" element={<EstimateResponse />} />
+                            <Route path="/estimate/:id" element={<EstimateResponse />} />
 
                             <Route
                                 path="/contractor"
@@ -152,3 +155,4 @@ const App = () => (
 )
 
 export default App
+
