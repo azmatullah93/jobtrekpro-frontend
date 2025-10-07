@@ -47,6 +47,7 @@ import NotFound from './pages/NotFound'
 import Pricing from './pages/Pricing'
 import VASetup from './pages/VASetup'
 import VerifyEmail from './pages/VerifyEmail'
+import ClientPaymentSetup from './pages/ClientPaymentSetup'
 import PresenceProvider from './providers/presence-provider'
 
 const App = () => (
@@ -69,6 +70,8 @@ const App = () => (
                             <Route path="/reset-password" element={<ResetPassword />} />
                             <Route path="/job-approval/:token" element={<JobApproval />} />
                             <Route path="/job-offer/:token" element={<ContractorJobDetails />} />
+                            <Route path="/client/payment-setup" element={<ClientPaymentSetup />} />
+                            <Route path="/client/payment-setup/success" element={<ClientPaymentSetup />} />
 
                             <Route
                                 path="/contractor"

@@ -4,11 +4,21 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Separator } from '@/components/ui/separator'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { useAuth } from '@/contexts/AuthContext'
 import { useToast } from '@/hooks/use-toast'
 import api from '@/lib/axios'
-import { Plus, X } from 'lucide-react'
+import { Plus, X, CreditCard, Send } from 'lucide-react'
 import React, { useState } from 'react'
+import { loadStripe } from '@stripe/stripe-js'
+import { Elements } from '@stripe/react-stripe-js'
+import StripeCardInput from './StripeCardInput'
+
+const stripePublishableKey = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY
+console.log('Stripe publishable key:', stripePublishableKey ? 'Set' : 'Not set')
+
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null
 
 interface AddClientModalProps {
   open: boolean
@@ -31,6 +41,11 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
     tags: [] as string[]
   })
 
+
+  const [sendingPaymentLink, setSendingPaymentLink] = useState(false)
+  const [paymentMode, setPaymentMode] = useState<'none' | 'direct' | 'link'>('none')
+  const [createdClientId, setCreatedClientId] = useState<string | null>(null)
+
   const resetForm = () => {
     setFormData({
       name: '',
@@ -41,6 +56,8 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
       tags: []
     })
     setNewTag('')
+    setPaymentMode('none')
+    setCreatedClientId(null)
   }
 
   const addTag = () => {
@@ -75,15 +92,16 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
     setLoading(true)
     try {
       const response = await api.post('/clients', formData)
+      const clientId = response.data.data.id
 
+      setCreatedClientId(clientId)
+      
       toast({
         title: 'Success',
-        description: 'Client added successfully'
+        description: 'Client created successfully. Now choose how to add payment method.'
       })
 
-      resetForm()
-      onOpenChange(false)
-      onClientAdded()
+      // Don't close modal yet - let user choose payment method option
     } catch (error: any) {
       console.error('Error adding client:', error)
       const errorMessage = error.response?.data?.message || 'Failed to add client. Please try again.'
@@ -96,6 +114,68 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
       setLoading(false)
     }
   }
+
+  const handleSendPaymentLink = async () => {
+    if (!createdClientId) {
+      toast({
+        title: 'Error',
+        description: 'Please create the client first',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    if (!formData.email && !formData.phone) {
+      toast({
+        title: 'Error',
+        description: 'Email or phone number is required to send payment link',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setSendingPaymentLink(true)
+    try {
+      await api.post(`/clients/${createdClientId}/send-payment-link`, {
+        method: formData.email ? 'email' : 'sms'
+      })
+
+      toast({
+        title: 'Success',
+        description: `Payment link sent via ${formData.email ? 'email' : 'SMS'}`
+      })
+
+      resetForm()
+      onOpenChange(false)
+      onClientAdded()
+    } catch (error: any) {
+      console.error('Error sending payment link:', error)
+      const errorMessage = error.response?.data?.message || 'Failed to send payment link. Please try again.'
+      toast({
+        title: 'Error',
+        description: errorMessage,
+        variant: 'destructive'
+      })
+    } finally {
+      setSendingPaymentLink(false)
+    }
+  }
+
+  const handleDirectPaymentSuccess = () => {
+    toast({
+      title: 'Success',
+      description: 'Payment method added successfully'
+    })
+    resetForm()
+    onOpenChange(false)
+    onClientAdded()
+  }
+
+  const handleDirectPaymentCancel = () => {
+    setPaymentMode('none')
+  }
+
+
 
   const suggestedTags = ['VIP', 'Commercial', 'Residential', 'High Priority', 'Recurring', 'New Client']
 
@@ -265,6 +345,148 @@ const AddClientModal: React.FC<AddClientModalProps> = ({ open, onOpenChange, onC
                 />
               </div>
             </div>
+
+            <Separator />
+
+            {/* Payment Method Section */}
+            {createdClientId && (
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <CreditCard className="h-5 w-5" />
+                      Payment Method Setup
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {paymentMode === 'none' && (
+                      <>
+                        <div className="p-4 border rounded-lg bg-green-50 border-green-200">
+                          <div className="flex items-center gap-2 text-green-600 mb-2">
+                            <span className="text-green-600 text-sm">✅</span>
+                            <span className="font-medium text-green-900">Client Created Successfully!</span>
+                          </div>
+                          <p className="text-sm text-green-700">
+                            Now choose how to securely collect the payment method:
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setPaymentMode('direct')}
+                            className="h-auto p-4 flex flex-col items-start gap-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <CreditCard className="h-5 w-5 text-blue-600" />
+                              <span className="font-medium">Direct Entry</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground text-left">
+                              Use Stripe's secure form to enter card details directly
+                            </p>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setPaymentMode('link')}
+                            disabled={!formData.email && !formData.phone}
+                            className="h-auto p-4 flex flex-col items-start gap-2"
+                          >
+                            <div className="flex items-center gap-2">
+                              <Send className="h-5 w-5 text-green-600" />
+                              <span className="font-medium">Send Link</span>
+                            </div>
+                            <p className="text-sm text-muted-foreground text-left">
+                              Email/SMS secure link for self-service entry
+                            </p>
+                          </Button>
+                        </div>
+
+                        {(!formData.email && !formData.phone) && (
+                          <p className="text-sm text-amber-600">
+                            ⚠️ Email or phone number required to send payment link
+                          </p>
+                        )}
+
+                        <div className="text-xs text-muted-foreground space-y-1">
+                          <p>✅ PCI DSS Compliant - All methods use Stripe's secure infrastructure</p>
+                          <p>✅ No card data stored on your servers</p>
+                        </div>
+                      </>
+                    )}
+
+                    {paymentMode === 'direct' && (
+                      <>
+                        {!stripePromise ? (
+                          <div className="p-4 border rounded-lg bg-red-50 border-red-200">
+                            <div className="flex items-center gap-2 text-red-600 mb-2">
+                              <span className="text-red-600 text-sm">❌</span>
+                              <span className="font-medium text-red-900">Stripe Not Configured</span>
+                            </div>
+                            <p className="text-sm text-red-700 mb-3">
+                              The Stripe publishable key is not configured. Please add VITE_STRIPE_PUBLISHABLE_KEY to your .env file.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setPaymentMode('none')}
+                            >
+                              Back
+                            </Button>
+                          </div>
+                        ) : (
+                          <Elements stripe={stripePromise}>
+                            <StripeCardInput
+                              clientId={createdClientId}
+                              clientName={formData.name}
+                              onSuccess={handleDirectPaymentSuccess}
+                              onCancel={handleDirectPaymentCancel}
+                            />
+                          </Elements>
+                        )}
+                      </>
+                    )}
+
+                    {paymentMode === 'link' && (
+                      <div className="space-y-4">
+                        <div className="p-4 border rounded-lg bg-blue-50 border-blue-200">
+                          <div className="flex items-center gap-2 text-blue-600 mb-2">
+                            <Send className="h-5 w-5" />
+                            <span className="font-medium text-blue-900">Send Secure Payment Link</span>
+                          </div>
+                          <p className="text-sm text-blue-700 mb-3">
+                            A secure Stripe link will be sent to {formData.email ? formData.email : formData.phone} 
+                            for the client to enter their payment method safely.
+                          </p>
+                          
+                          <div className="flex gap-3">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setPaymentMode('none')}
+                              disabled={sendingPaymentLink}
+                            >
+                              Back
+                            </Button>
+                            <Button
+                              type="button"
+                              onClick={handleSendPaymentLink}
+                              disabled={sendingPaymentLink}
+                              className="flex-1"
+                            >
+                              <Send className="h-4 w-4 mr-2" />
+                              {sendingPaymentLink ? 'Sending...' : `Send via ${formData.email ? 'Email' : 'SMS'}`}
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+            )}
           </div>
           {/* Actions */}
           <div className="flex gap-3 pb-10 mt-2 items-center justify-center border-gray-200">
